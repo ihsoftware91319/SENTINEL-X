@@ -23,7 +23,11 @@ MODULES = [
     ("android", "Android Security", "Security posture of enrolled Android phones."),
     ("windows", "Windows Security", "Processes, services, startup and Defender state."),
     ("network", "Network Radar", "Live connections, attribution and discovery."),
-    ("threats", "Threat Center", "Indicators, classification and incidents."),
+    (
+        "threats",
+        "Threat Center",
+        "What the detection rules found, why it matters and what to do.",
+    ),
     ("biometric", "Biometric Security", "Biometric gates for sensitive actions."),
     ("sensors", "Sensor Intelligence", "Sensor inventory and fused motion signals."),
     (
@@ -73,8 +77,9 @@ F = [
      "Store apps are not included. " + SERVER_ONLY),
     ("defender", "windows", "Microsoft Defender status", "NOW", "PARTIAL", "defender.status", None,
      "Reads Defender's own state. Does not replace antivirus. " + SERVER_ONLY),
-    ("security-events", "windows", "Windows Security event log", "LIMITED", "PLANNED", "events.security", None,
-     "Reading the Security log needs administrator rights."),
+    ("security-events", "windows", "Sign-ins and account changes", "LIMITED", "PARTIAL", "events.security", None,
+     "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows "
+     "must be set to record failed sign-ins. " + SERVER_ONLY),
     ("ransomware", "windows", "Ransomware early warning", "LIMITED", "PLANNED", "files.watch", None,
      "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
@@ -91,8 +96,11 @@ F = [
      "Isolated listeners on private addresses only."),
     ("intel", "threats", "Threat intelligence lookups", "NOW", "PLANNED", None, None,
      "AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally."),
-    ("classify", "threats", "Threat classification", "NOW", "PLANNED", None, None,
-     "Known malicious, suspicious, unusual or benign. Country alone is never a reason."),
+    ("detect", "threats", "Detection rules and security events", "NOW", "PARTIAL", "system.info", None,
+     "Fixed rules over startup items, services, programs, connections and sign-ins. Computers only. "
+     + SERVER_ONLY),
+    ("classify", "threats", "Threat classification", "NOW", "PARTIAL", None, None,
+     "Rules say suspicious or unusual. Known malicious needs threat intelligence. Country alone is never a reason."),
     ("incidents", "threats", "Incident tracking", "NOW", "PLANNED", None, None, ""),
     ("breach", "threats", "Data breach checks", "LIMITED", "PLANNED", None, None,
      "Passwords use k-anonymity range queries. Email lookups need a paid provider key."),

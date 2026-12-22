@@ -8,13 +8,15 @@ flowchart LR
     B[FastAPI backend] --- DB[(SQLite)]
     D[Dashboard, static files] -. served by .- B
     O[Ollama]:::plan
-    E[Detection, risk and policy engines]:::plan
+    R[Detection rules]
+    E[Risk and policy engines]:::plan
   end
   Browser -- HTTPS or loopback, session cookie --> B
   B -- WebSocket: what changed --> Browser
   W[Windows / Linux agent] -- signed requests --> B
   A[Android app] -- signed requests --> B
   Q[Wearable adapter]:::plan --- A
+  R --- B
   E --- B
   O --- E
   T[Threat intelligence]:::plan --- E
@@ -73,10 +75,26 @@ Any agent, in any language, must:
 
 `backend/tests/test_agent_contract.py` runs the real agent against the real backend.
 
+## Detection
+
+When a list arrives, `services/rules.py` checks it and `services/detection.py` stores the findings in
+the same transaction. Rules are plain functions with no database, network or shell access.
+
+| Decision | Reason |
+|---|---|
+| Rules read whole lists, not only changes | Malware may be older than the agent |
+| The same finding is one event, seen again | A task that runs every minute must not bury the rest |
+| "Expected" silences repeats, "dealt with" does not | One means it is fine, the other that it should be gone |
+| Rules say suspicious or unusual, never malicious | A rule cannot prove intent. That level is kept for threat databases. |
+| An address is never a reason by itself | Neither its country nor being unfamiliar says anything about intent |
+| The screen lists what was not checked | An empty list would otherwise read as safe |
+
+To add a rule, write one function with `@rule` and add cases to `backend/tests/test_detection.py`,
+including ordinary software it must not report.
+
 ## Planned boundaries
 
-- **Engines** are backend modules that read stored events and write findings. They have no network
-  or shell access.
+- **Other engines** read stored events and write findings. They have no network or shell access.
 - **Policy** decides actions using fixed rules. Conditional actions need a policy you turned on.
   Critical actions always need your approval.
 - **The AI analyst** receives selected records and returns text. It has no route to any action.

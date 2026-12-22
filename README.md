@@ -3,12 +3,12 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.2.0, early.** You can enroll a computer and see its real status, processes, services,
-startup items, software and connections, plus a history of what changed. Everything you do is kept in
+**Status: 0.3.0, early.** You can enroll a computer and see its real status, processes, services,
+startup items, software and connections, plus a history of what changed. Fixed rules point out
+suspicious and unusual activity, with the reason, the evidence and what to do. Everything you do is kept in
 a tamper-evident audit log. An
-Android app that enrolls and reports is included but has not run on a real phone. Threat detection
-and most other modules are **not built yet**. The dashboard marks them
-"Planned". See the [feature matrix](docs/FEATURE_MATRIX.md).
+Android app that enrolls and reports is included but has not run on a real phone. Most other
+modules, threat intelligence included, are **not built yet**. The dashboard marks them "Planned". See the [feature matrix](docs/FEATURE_MATRIX.md).
 
 It does not replace antivirus software. Keep Microsoft Defender on.
 

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CapabilityLabel, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import type { Device, Feature } from "@/lib/api";
 import { InventoryModule } from "@/components/inventory";
+import { ThreatCenter } from "@/components/threats";
 import { SensorTable } from "@/components/sensor-table";
 import { sensors } from "@/lib/facts";
 import { useCatalog, useDevices } from "@/lib/hooks";
@@ -49,6 +50,7 @@ export function ModuleView({ id }: { id: string }) {
         Below is what it will do, what limits it, and what your enrolled devices report they support.
       </p>
       {(id === "windows" || id === "network") && devices.data && <div className="mb-5"><Suspense fallback={<Loading />}><InventoryModule key={id} devices={active} module={id} /></Suspense></div>}
+      {id === "threats" && devices.data && <div className="mb-5"><ThreatCenter devices={active} /></div>}
       {listed.map((d) => (
         <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>
       ))}

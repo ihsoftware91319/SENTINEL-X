@@ -10,11 +10,12 @@ import { EnrollDialog } from "@/components/enroll-dialog";
 import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
 import { api, type AuditPage } from "@/lib/api";
 import { ago, findings, PLATFORM_TEXT, unchecked } from "@/lib/facts";
-import { useCatalog, useDevices, useNow } from "@/lib/hooks";
+import { useCatalog, useDetection, useDevices, useNow } from "@/lib/hooks";
 
 export default function Overview() {
   const devices = useDevices();
   const catalog = useCatalog();
+  const detection = useDetection();
   const activity = useQuery({ queryKey: ["audit", "recent"], queryFn: () => api<AuditPage>("/audit?limit=8") });
   const now = useNow();
   const [enrolling, setEnrolling] = useState(false);
@@ -25,6 +26,9 @@ export default function Overview() {
   const reporting = active.filter((d) => d.presence === "online").length;
   const issues = findings(active);
   const skipped = unchecked(active);
+  const open = detection.data?.open;
+  const events = open ? open.malicious + open.suspicious + open.unusual : 0;
+  const attention = issues.length + events;
   const features = catalog.data?.features ?? [];
   const count = (s: string) => features.filter((f) => f.state === s).length;
 
@@ -34,7 +38,7 @@ export default function Overview() {
         {active.length === 0
           ? "No devices are enrolled, so there is nothing to assess yet."
           : `${reporting} of ${active.length} ${active.length === 1 ? "device" : "devices"} reporting. ${
-              issues.length === 0 ? (skipped.length ? "Protection has not been checked on every device." : "No problems in the checks that run today.") : `${issues.length} ${issues.length === 1 ? "thing needs" : "things need"} attention.`}`}
+              attention === 0 ? (!detection.data || skipped.length ? "Protection has not been checked on every device." : "No problems in the checks that run today.") : `${attention} ${attention === 1 ? "thing needs" : "things need"} attention.`}`}
       </PageHeader>
       {devices.error && <div className="mb-4"><ErrorNote error={devices.error} /></div>}
 
@@ -69,13 +73,23 @@ export default function Overview() {
 
           {active.length > 0 && (
             <Panel title="Needs attention" flush>
-              {issues.length === 0 ? (
+              {detection.error && !detection.data && <div className="px-4 py-3 sm:px-5"><ErrorNote error={detection.error} /></div>}
+              {detection.data && attention === 0 ? (
                 <div className="px-4 py-4 sm:px-5">
                   <p>Nothing found by the checks that ran.</p>
-                  <p className="mt-1 max-w-[65ch] text-soft">SENTINEL X currently checks reporting state, Defender and Windows Firewall. Changes on a computer are listed in Windows Security. Threat detection is not built yet, so this does not mean a device is clean.</p>
+                  <p className="mt-1 max-w-[65ch] text-soft">SENTINEL X checks reporting state, Defender, Windows Firewall and a fixed set of <Link href="/m/threats" className="text-accent underline underline-offset-4">detection rules</Link>. It is not an antivirus, so this does not mean a device is clean.</p>
                 </div>
               ) : (
                 <ul>
+                  {open && events > 0 && (
+                    <li className="flex gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
+                      <ShieldAlert size={18} className={`mt-1 shrink-0 ${open.malicious + open.suspicious ? "text-bad" : "text-warn"}`} aria-hidden />
+                      <div>
+                        <Link href="/m/threats" className="underline decoration-edge underline-offset-4 hover:decoration-accent">{events} security {events === 1 ? "event" : "events"} to review</Link>
+                        <p className="text-sm text-soft">{[["malicious", open.malicious], ["suspicious", open.suspicious], ["unusual", open.unusual]].filter(([, n]) => n).map(([l, n]) => `${n} ${l}`).join(", ")}</p>
+                      </div>
+                    </li>
+                  )}
                   {issues.map((f) => {
                     const Icon = f.level === "bad" ? ShieldAlert : TriangleAlert;
                     return (

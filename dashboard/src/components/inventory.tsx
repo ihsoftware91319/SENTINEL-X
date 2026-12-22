@@ -10,12 +10,21 @@ import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 
 const MAX_ROWS = 200;
 const KIND: Record<InventoryKind, string> = {
-  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software",
+  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts",
 };
 
 type Column = [title: string, cell: (i: Item, now: number) => ReactNode];
 const text = (v: Item[string] | undefined) => (v === null || v === undefined || v === "" ? <span className="text-faint">Not readable</span> : String(v));
 const path = (v: Item[string] | undefined) => (v ? <span className="font-mono text-xs break-all">{String(v)}</span> : text(v));
+
+const LOGGED: Record<string, string> = {
+  signin: "Signed in", signin_failed: "Failed sign-in", account_created: "Account created",
+  account_locked: "Account locked", admin_added: "Made administrator", log_cleared: "Security log cleared",
+};
+const METHOD: Record<string, string> = {
+  console: "At this computer", unlock: "Unlocking the screen", network: "Over the network",
+  remote_desktop: "Remote Desktop", other: "Another way",
+};
 
 const COLUMNS: Record<InventoryKind, Column[]> = {
   processes: [
@@ -39,6 +48,12 @@ const COLUMNS: Record<InventoryKind, Column[]> = {
     ["Name", (i) => i.name], ["Type", (i) => (i.source === "task" ? "Scheduled task" : "Startup entry")],
     ["On", (i) => (i.enabled === null ? <span className="text-faint">Not stated</span> : i.enabled ? "Yes" : "No")],
     ["Account", (i) => text(i.user)], ["Location", (i) => path(i.location)], ["Command", (i) => path(i.command)],
+  ],
+  security_log: [
+    ["Event", (i) => LOGGED[String(i.event)] ?? i.event], ["Times", (i) => i.count],
+    ["Account", (i) => (i.account ? i.account : <span className="text-faint">Not sent</span>)],
+    ["From", (i) => (i.source ? i.source : "This computer")], ["Method", (i) => (i.method ? METHOD[String(i.method)] : "")],
+    ["Latest", (i, now) => ago(String(i.last_at), now)],
   ],
   software: [
     ["Program", (i) => i.name], ["Version", (i) => (i.version ? i.version : <span className="text-faint">Not stated</span>)],
@@ -155,7 +170,7 @@ function Defender({ device }: { device: Device }) {
 
 /** The lists for one computer at a time, with a picker when there are several. */
 export function InventoryModule({ devices, module }: { devices: Device[]; module: "windows" | "network" }) {
-  const kinds: InventoryKind[] = module === "windows" ? ["processes", "services", "startup", "software"] : ["connections"];
+  const kinds: InventoryKind[] = module === "windows" ? ["processes", "services", "startup", "software", "security_log"] : ["connections"];
   const linked = useSearchParams().get("device");
   const [chosen, setChosen] = useState(linked);
   const [view, setView] = useState<InventoryKind | "changes">(module === "windows" ? "changes" : "connections");
@@ -181,7 +196,7 @@ export function InventoryModule({ devices, module }: { devices: Device[]; module
       <Panel title={`${view === "changes" ? "Changes" : KIND[view]} on ${device.name}`} flush>
         {view === "changes" ? <Changes key={device.id} device={device} /> : <List key={`${device.id}:${view}`} device={device} kind={view} />}
       </Panel>
-      {module === "network" && <p className="max-w-[75ch] text-sm text-faint">A snapshot taken every minute, so shorter connections can be missed. Only the newest snapshot is kept. No address is rated here: threat classification is not built yet.</p>}
+      {module === "network" && <p className="max-w-[75ch] text-sm text-faint">A snapshot taken every minute, so shorter connections can be missed. Only the newest snapshot is kept. Threat Center lists the ones that match a detection rule. An address is never judged by itself.</p>}
     </div>
   );
 }

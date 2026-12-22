@@ -28,7 +28,7 @@
   {
    "id": "threats",
    "name": "Threat Center",
-   "summary": "Indicators, classification and incidents."
+   "summary": "What the detection rules found, why it matters and what to do."
   },
   {
    "id": "biometric",
@@ -249,14 +249,14 @@
   {
    "id": "security-events",
    "module": "windows",
-   "name": "Windows Security event log",
+   "name": "Sign-ins and account changes",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "events.security",
     "android": null
    },
-   "note": "Reading the Security log needs administrator rights."
+   "note": "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "ransomware",
@@ -355,16 +355,28 @@
    "note": "AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally."
   },
   {
+   "id": "detect",
+   "module": "threats",
+   "name": "Detection rules and security events",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "system.info",
+    "android": null
+   },
+   "note": "Fixed rules over startup items, services, programs, connections and sign-ins. Computers only. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+  },
+  {
    "id": "classify",
    "module": "threats",
    "name": "Threat classification",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": null
    },
-   "note": "Known malicious, suspicious, unusual or benign. Country alone is never a reason."
+   "note": "Rules say suspicious or unusual. Known malicious needs threat intelligence. Country alone is never a reason."
   },
   {
    "id": "incidents",

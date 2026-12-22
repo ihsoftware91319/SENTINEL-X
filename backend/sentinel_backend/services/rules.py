@@ -1,0 +1,545 @@
+"""Fixed detection rules. They read lists an agent reported and return what deserves a look.
+
+Rules are plain functions: no database, network or shell access. They judge behaviour, such as where
+a program runs from. An address is never a reason by itself, and neither is the country it is in.
+"""
+
+import ipaddress
+import re
+from collections import defaultdict
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from ..models import EvidenceClass, InventoryKind, ThreatLevel
+
+Item = dict[str, Any]
+OBSERVED, INFERRED = EvidenceClass.REAL_OBSERVATION, EvidenceClass.INFERRED
+SUSPICIOUS, UNUSUAL = ThreatLevel.SUSPICIOUS, ThreatLevel.UNUSUAL
+
+
+@dataclass(frozen=True)
+class Finding:
+    level: ThreatLevel
+    # REAL_OBSERVATION when the title only repeats what was reported, INFERRED when it concludes.
+    evidence: EvidenceClass
+    title: str
+    reason: str
+    action: str
+    facts: list[tuple[str, str]]
+    # What makes this the same finding next time. A different command is a different finding.
+    identity: tuple[str, ...]
+    # Collected across repeats, such as the addresses a program contacted.
+    seen: str | None = None
+    # When it happened, if the report says so. Otherwise the time of the report is used.
+    first_at: datetime | None = None
+    last_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Lists:
+    """The list that just arrived, plus the processes known at that moment."""
+
+    items: list[Item]
+    processes: list[Item]
+
+
+Check = Callable[[Lists], Iterator[Finding]]
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    kinds: tuple[InventoryKind, ...]
+    name: str
+    check: Check
+
+
+RULES: list[Rule] = []
+
+
+def rule(id: str, name: str, *kinds: InventoryKind) -> Callable[[Check], Check]:
+    def register(fn: Check) -> Check:
+        RULES.append(Rule(id, kinds, name, fn))
+        return fn
+
+    return register
+
+
+# --- Reading Windows commands and paths ---------------------------------------------------
+
+_VARIABLES = {
+    "%systemroot%": r"c:\windows",
+    "%windir%": r"c:\windows",
+    "%programfiles%": r"c:\program files",
+    "%programfiles(x86)%": r"c:\program files (x86)",
+    "%programdata%": r"c:\programdata",
+    "%allusersprofile%": r"c:\programdata",
+    "%public%": r"c:\users\public",
+    "%userprofile%": r"c:\users\user",
+    "%appdata%": r"c:\users\user\appdata\roaming",
+    "%localappdata%": r"c:\users\user\appdata\local",
+    "%temp%": r"c:\users\user\appdata\local\temp",
+    "%tmp%": r"c:\users\user\appdata\local\temp",
+}
+_PROGRAM = r"[^\":;|<>]*?\.(?:exe|dll|com|scr|bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta|cpl|jar|msi)\b"
+# Folders any program can write to and where installed software does not normally live.
+_DROP_FOLDER = re.compile(
+    r"(\\windows\\temp|\\appdata\\local(?:low)?\\temp|\\users\\public|\\users\\[^\\]+\\downloads"
+    r"|[a-z]:\\\$recycle\.bin|[a-z]:\\temp|[a-z]:\\tmp|[a-z]:\\perflogs)\\" + _PROGRAM
+)
+_WINDOWS = r"(?:[a-z]:|\\device\\harddiskvolume\d+)\\windows\\"
+_SYSTEM_FOLDER = re.compile(rf"^{_WINDOWS}(?:system32|syswow64|winsxs)\\")
+_EXPLORER = re.compile(rf"^{_WINDOWS}(?:explorer\.exe$|syswow64\\|winsxs\\)")
+
+_SHELL = r"(?:powershell|pwsh)(?:\.exe)?\"?\s"
+_ENCODED = re.compile(_SHELL + r".*?[-/]e(?:c|n[a-z]*)?\s+[\"']?[a-z0-9+/]{20,}")
+_HIDDEN = re.compile(_SHELL + r".*?[-/]w[a-z]*\s+(?:hidden|1)\b")
+_DOWNLOADER = re.compile(
+    r"\b(?:powershell|pwsh|mshta|regsvr32|rundll32|wscript|cscript|certutil|bitsadmin|msiexec|cmd|"
+    r"curl)(?:\.exe)?\b.*?(?:https?://|javascript:|vbscript:)"
+)
+
+
+def plain(value: Any) -> str:
+    """Lower case, with prefixes and common variables resolved, so one pattern fits them all."""
+    out = str(value or "").lower().replace("/??/", "").replace("\\??\\", "").replace("\\\\?\\", "")
+    out = re.sub(r"^(\"?)\\systemroot\\", r"\1c:\\windows\\", out)
+    for name, folder in _VARIABLES.items():
+        out = out.replace(name, folder)
+    return out
+
+
+def drop_folder(command: str) -> str | None:
+    match = _DROP_FOLDER.search(command)
+    return match[1] if match else None
+
+
+def is_public(address: Any) -> bool:
+    try:
+        ip = ipaddress.ip_address(str(address).split("%")[0])
+    except ValueError:
+        return False
+    return (getattr(ip, "ipv4_mapped", None) or ip).is_global
+
+
+def is_loopback(address: Any) -> bool:
+    try:
+        ip = ipaddress.ip_address(str(address).split("%")[0])
+    except ValueError:
+        return False
+    return (getattr(ip, "ipv4_mapped", None) or ip).is_loopback
+
+
+def endpoint(address: Any, port: Any) -> str:
+    return f"[{address}]:{port}" if ":" in str(address) else f"{address}:{port}"
+
+
+def known(*facts: tuple[str, Any]) -> list[tuple[str, str]]:
+    """Leaves out what the device could not read, rather than showing a blank."""
+    return [(name, str(value)) for name, value in facts if value not in (None, "")]
+
+
+# --- Services, startup entries and tasks --------------------------------------------------
+
+
+def _autostarts(items: list[Item]) -> Iterator[tuple[Item, str, str, str]]:
+    """Whatever Windows starts by itself: item, what to call it, raw command, plain command."""
+    for i in items:
+        if i.get("start_type") == "disabled" or i.get("enabled") is False:
+            continue
+        what = {"run": "Startup entry", "task": "Scheduled task"}.get(i.get("source"), "Service")
+        command = i.get("command") or i.get("path")
+        if command:
+            yield i, what, command, plain(command)
+
+
+def _autostart_facts(i: Item, command: str) -> list[tuple[str, str]]:
+    return known(
+        ("Command", command), ("Location", i.get("location")),
+        ("Account", i.get("account") or i.get("user")),
+    )  # fmt: skip
+
+
+_CHECK_AUTOSTART = (
+    "If you do not know what installed it, turn it off in Task Manager, Services or Task Scheduler "
+    "and scan the file with Microsoft Defender."
+)
+
+
+@rule(
+    "autostart.drop_folder",
+    "Something starts by itself from a temporary, download or public folder",
+    InventoryKind.SERVICES, InventoryKind.STARTUP,
+)  # fmt: skip
+def _autostart_drop_folder(lists: Lists) -> Iterator[Finding]:
+    for i, what, command, text in _autostarts(lists.items):
+        if folder := drop_folder(text):
+            yield Finding(
+                SUSPICIOUS, INFERRED,
+                f"{what} runs from a folder any program can write to: {i['name']}",
+                "Installed software normally starts from Program Files or Windows. Malware often "
+                f"starts from places like {folder} because no permission is needed to write there.",
+                _CHECK_AUTOSTART, _autostart_facts(i, command), (i["key"], text),
+            )  # fmt: skip
+
+
+@rule(
+    "autostart.script",
+    "Something starts a hidden, encoded or downloading script by itself",
+    InventoryKind.SERVICES, InventoryKind.STARTUP,
+)  # fmt: skip
+def _autostart_script(lists: Lists) -> Iterator[Finding]:
+    for i, what, command, text in _autostarts(lists.items):
+        if _ENCODED.search(text):
+            level, how = SUSPICIOUS, "an encoded PowerShell command"
+            why = "Encoding hides what a command does. Few ordinary programs need that."
+        elif _DOWNLOADER.search(text):
+            level, how = SUSPICIOUS, "a command that loads code from outside"
+            why = "The content on the other side can change at any time without a new install."
+        elif _HIDDEN.search(text):
+            level, how = UNUSUAL, "PowerShell in a hidden window"
+            why = "Some computer makers and update tools do this, and so does malware."
+        else:
+            continue
+        yield Finding(
+            level, INFERRED, f"{what} runs {how}: {i['name']}", why, _CHECK_AUTOSTART,
+            _autostart_facts(i, command), (i["key"], text),
+        )  # fmt: skip
+
+
+_PROTECTION = {
+    "windefend": "Microsoft Defender Antivirus",
+    "mpssvc": "Windows Firewall",
+    "wscsvc": "Windows Security Center",
+    "eventlog": "Windows Event Log",
+}
+
+
+@rule("protection.disabled", "A Windows protection service is disabled", InventoryKind.SERVICES)
+def _protection_disabled(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        name = _PROTECTION.get(i["name"].lower())
+        if name and i["start_type"] == "disabled":
+            yield Finding(
+                SUSPICIOUS, OBSERVED, f"{name} is disabled",
+                "This service starts with Windows by default. Malware disables it to stay "
+                "unnoticed, and some tweaking tools disable it too.",
+                "Unless you or another antivirus turned it off, set it back to Automatic in "
+                "Services and run a full Microsoft Defender scan.",
+                known(("Service", i["name"]), ("State", i["state"])), (i["name"].lower(),),
+            )  # fmt: skip
+
+
+# --- Processes ----------------------------------------------------------------------------
+
+_SYSTEM_PROGRAMS = {
+    "csrss.exe", "dllhost.exe", "lsass.exe", "lsm.exe", "runtimebroker.exe", "services.exe",
+    "sihost.exe", "smss.exe", "spoolsv.exe", "svchost.exe", "taskhostw.exe", "wininit.exe",
+    "winlogon.exe",
+}  # fmt: skip
+_DOUBLE_EXTENSION = re.compile(
+    r"\.(?:pdf|docx?|xlsx?|pptx?|txt|rtf|jpe?g|png|gif|mp[34]|avi|zip|rar)\s*\.(?:exe|scr|com|pif)$"
+)
+_CHECK_PROCESS = (
+    "Do not open the file again. Scan it with Microsoft Defender, and disconnect from the network "
+    "if the scan finds something."
+)
+
+
+@rule(
+    "process.masquerade",
+    "A program uses the name of a Windows component but runs from elsewhere",
+    InventoryKind.PROCESSES,
+)
+def _masquerade(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        name, path = i["name"].lower(), plain(i["path"])
+        expected = _EXPLORER if name == "explorer.exe" else _SYSTEM_FOLDER
+        if "\\" not in path or (name not in _SYSTEM_PROGRAMS and name != "explorer.exe"):
+            continue
+        if not expected.match(path):
+            yield Finding(
+                SUSPICIOUS, INFERRED, f"{i['name']} is running from the wrong folder",
+                "The real program with this name runs only from the Windows folder. A copy "
+                "elsewhere is usually an attempt to hide.",
+                _CHECK_PROCESS, known(("File", i["path"]), ("Account", i["user"])), (path,),
+            )  # fmt: skip
+
+
+@rule(
+    "process.double_extension",
+    "A program is disguised as a document or picture",
+    InventoryKind.PROCESSES,
+)
+def _double_extension(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        if _DOUBLE_EXTENSION.search(i["name"].lower()):
+            yield Finding(
+                SUSPICIOUS, INFERRED, f"A program is disguised as a document: {i['name']}",
+                "Windows hides the last part of a file name by default, so this program looks like "
+                "a document. That is a common way to get people to open malware.",
+                _CHECK_PROCESS, known(("File", i["path"]), ("Account", i["user"])),
+                (i["name"].lower(), plain(i["path"])),
+            )  # fmt: skip
+
+
+# --- Connections --------------------------------------------------------------------------
+
+_REMOTE_CONTROL = {
+    23: "Telnet",
+    3389: "Remote Desktop",
+    5900: "VNC screen sharing",
+    5985: "Windows Remote Management",
+    5986: "Windows Remote Management",
+}
+_DATABASES = {
+    1433: "SQL Server", 3306: "MySQL", 5432: "PostgreSQL", 6379: "Redis", 9200: "Elasticsearch",
+    27017: "MongoDB",
+}  # fmt: skip
+# Defaults of well-known attack tools. Anything may use them, so they are only unusual.
+_TOOL_PORTS = {4444: "Metasploit", 31337: "Back Orifice and similar tools"}
+# Script and system tools that rarely have a reason to talk to the internet themselves.
+_SCRIPT_TOOLS = {
+    "certutil.exe": SUSPICIOUS, "cscript.exe": SUSPICIOUS, "mshta.exe": SUSPICIOUS,
+    "regsvr32.exe": SUSPICIOUS, "wscript.exe": SUSPICIOUS,
+    "powershell.exe": UNUSUAL, "pwsh.exe": UNUSUAL, "rundll32.exe": UNUSUAL,
+}  # fmt: skip
+
+
+def _peers(lists: Lists) -> Iterator[tuple[Item, str, str]]:
+    """Connections with a program and another side: item, program in lower case, endpoint."""
+    for i in lists.items:
+        if i["process"] and i["remote_address"] and i["state"] != "listen":
+            peer = endpoint(i["remote_address"], i["remote_port"])
+            yield i, i["process"].lower(), peer
+
+
+@rule(
+    "network.open_service",
+    "A remote control or database port is open to the network",
+    InventoryKind.CONNECTIONS,
+)
+def _open_service(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        port = i["local_port"]
+        name = _REMOTE_CONTROL.get(port) or _DATABASES.get(port)
+        listening = i["protocol"] == "tcp" and i["state"] == "listen"
+        if not name or not listening or is_loopback(i["local_address"]):
+            continue
+        yield Finding(
+            UNUSUAL, OBSERVED, f"Port {port} is open, normally used by {name}",
+            "Other devices on the same network may be able to reach it, unless a firewall blocks "
+            "them. The port number suggests the service but does not prove it.",
+            "Turn the service off if you do not use it from another device. If only this computer "
+            "needs it, set it to listen on 127.0.0.1.",
+            known(("Program", i["process"])), (str(port), (i["process"] or "").lower()),
+            seen=f"Listening on {endpoint(i['local_address'], port)}",
+        )  # fmt: skip
+
+
+@rule(
+    "network.script_tool",
+    "A script or system tool talks to the internet",
+    InventoryKind.CONNECTIONS,
+)
+def _script_tool(lists: Lists) -> Iterator[Finding]:
+    for i, program, peer in _peers(lists):
+        level = _SCRIPT_TOOLS.get(program)
+        if level and is_public(i["remote_address"]):
+            yield Finding(
+                level, INFERRED, f"{i['process']} is connected to the internet",
+                "This tool is part of Windows or used for scripts, and malware uses it to download "
+                "code. It is also normal while you run a script or an installer yourself.",
+                "Think about what you were running at that time. If nothing fits, look for the "
+                "program that started it under Startup and tasks.",
+                known(("Program", i["process"])), (program,), seen=f"Connected to {peer}",
+            )  # fmt: skip
+
+
+@rule(
+    "network.drop_folder",
+    "A program in a temporary, download or public folder talks to the internet",
+    InventoryKind.CONNECTIONS,
+)
+def _drop_folder_peer(lists: Lists) -> Iterator[Finding]:
+    paths = {(p["pid"], p["name"].lower()): p["path"] for p in lists.processes if p["path"]}
+    for i, program, peer in _peers(lists):
+        path = paths.get((i["pid"], program))
+        if path and drop_folder(plain(path)) and is_public(i["remote_address"]):
+            yield Finding(
+                UNUSUAL, INFERRED, f"A program outside the usual folders is online: {i['process']}",
+                "It runs from a folder that any program can write to. Installers do this for a few "
+                "minutes, and so does malware.",
+                "If you were not installing something, scan the file with Microsoft Defender.",
+                known(("File", path)), (plain(path),), seen=f"Connected to {peer}",
+            )  # fmt: skip
+
+
+@rule(
+    "network.tool_port",
+    "A program uses the default port of an attack tool",
+    InventoryKind.CONNECTIONS,
+)
+def _tool_port(lists: Lists) -> Iterator[Finding]:
+    for i, program, peer in _peers(lists):
+        tool = _TOOL_PORTS.get(i["remote_port"])
+        if tool and i["protocol"] == "tcp" and not is_loopback(i["remote_address"]):
+            yield Finding(
+                UNUSUAL, INFERRED, f"{i['process']} is connected to port {i['remote_port']}",
+                f"This is the default port of {tool}. Ordinary programs can use it as well, so the "
+                "port alone proves nothing.",
+                "Check that you know this program and why it is online.",
+                known(("Program", i["process"])), (program, str(i["remote_port"])),
+                seen=f"Connected to {peer}",
+            )  # fmt: skip
+
+
+# --- Sign-ins and accounts ----------------------------------------------------------------
+
+GUESSES_REMOTE, GUESSES_LOCAL = 10, 5
+_METHOD = {
+    "console": "At this computer", "unlock": "Unlocking the screen", "network": "Over the network",
+    "remote_desktop": "Remote Desktop", "other": "Another way",
+}  # fmt: skip
+
+
+def _day(i: Item) -> str:
+    """Part of the identity, so marking today's event as expected does not hide next month's."""
+    return i["last_at"][:10]
+
+
+def _span(items: list[Item]) -> dict[str, datetime]:
+    return {
+        "first_at": min(datetime.fromisoformat(i["first_at"]) for i in items),
+        "last_at": max(datetime.fromisoformat(i["last_at"]) for i in items),
+    }
+
+
+def _named(items: list[Item], field: str) -> str:
+    return ", ".join(sorted({i[field] for i in items if i[field]})[:10])
+
+
+@rule(
+    "signin.guessing",
+    f"Many failed sign-ins in a day: {GUESSES_REMOTE} from one address, or {GUESSES_LOCAL} at the"
+    " computer",
+    InventoryKind.SECURITY_LOG,
+)
+def _guessing(lists: Lists) -> Iterator[Finding]:
+    failed: dict[str | None, list[Item]] = defaultdict(list)
+    entered: dict[str | None, list[Item]] = defaultdict(list)
+    for i in lists.items:
+        if i["event"] == "signin_failed":
+            failed[i["source"]].append(i)
+        elif i["event"] == "signin":
+            entered[i["source"]].append(i)
+    for source, items in failed.items():
+        count = sum(i["count"] for i in items)
+        if count < (GUESSES_REMOTE if source else GUESSES_LOCAL):
+            continue
+        span = _span(items)
+        newest = max(items, key=lambda i: i["last_at"])
+        facts = known(
+            ("Failed sign-ins in 24 hours", count), ("From", source or "This computer"),
+            ("Existing accounts tried", _named(items, "account")),
+            ("Method", ", ".join(sorted({_METHOD[i["method"]] for i in items if i["method"]}))),
+        )  # fmt: skip
+        if source is None:
+            yield Finding(
+                UNUSUAL, INFERRED, "Repeated wrong passwords at this computer",
+                "Someone may have tried to guess your password. A forgotten password, or a saved "
+                "one that is out of date, looks the same.",
+                "If it was not you, change your password and lock the screen when you leave.",
+                facts, ("local", _day(newest)), **span,
+            )  # fmt: skip
+            continue
+        # A success inside or after the failures. One before them says nothing.
+        inside = [
+            i for i in entered[source] if datetime.fromisoformat(i["last_at"]) > span["first_at"]
+        ]
+        if inside:
+            yield Finding(
+                SUSPICIOUS, INFERRED, f"A sign-in succeeded after many failures from {source}",
+                "The password may have been guessed. A person or program with an old saved "
+                "password that was then corrected looks the same.",
+                "If you do not recognise the address, disconnect the network, change the password "
+                "of the account and check for new accounts.",
+                [*facts, *known(("Account that got in", _named(inside, "account")))],
+                ("entered", source, _day(newest)), **span,
+            )  # fmt: skip
+        else:
+            yield Finding(
+                SUSPICIOUS, INFERRED, f"Repeated failed sign-ins from {source}",
+                "Many failures from one address look like password guessing. A device with an old "
+                "saved password looks the same.",
+                "Find out which device has this address. Turn off Remote Desktop and file sharing "
+                "if you do not need them.",
+                facts, ("guessing", source, _day(newest)), **span,
+            )  # fmt: skip
+
+
+@rule("signin.remote_desktop", "Someone signed in with Remote Desktop", InventoryKind.SECURITY_LOG)
+def _remote_desktop(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        if i["event"] == "signin" and i["method"] == "remote_desktop" and i["source"]:
+            yield Finding(
+                UNUSUAL, OBSERVED, f"Remote Desktop sign-in from {i['source']}",
+                "Someone controlled this computer from another device.",
+                "If it was not you, disconnect the network, change your password and turn off "
+                "Remote Desktop.",
+                known(("Account", i["account"]), ("From", i["source"])),
+                (i["account"] or "", i["source"]), **_span([i]),
+            )  # fmt: skip
+
+
+# event: level, title, reason, action
+_ACCOUNT_EVENTS = {
+    "account_created": (
+        UNUSUAL, "A Windows account was created",
+        "Attackers add accounts to keep access. Setting up a new user, and some programs, do too.",
+        "If you did not expect it, remove the account in Settings under Accounts.",
+    ),
+    "admin_added": (
+        SUSPICIOUS, "An account became an administrator",
+        "An administrator can change anything on this computer, including its protection.",
+        "If you did not do this, remove the account from the Administrators group and change your "
+        "own password.",
+    ),
+    "account_locked": (
+        UNUSUAL, "An account was locked after wrong passwords",
+        "Windows locks an account when too many wrong passwords are entered.",
+        "If it was not you, find out who or what tried to sign in.",
+    ),
+    "log_cleared": (
+        SUSPICIOUS, "The Windows Security log was cleared",
+        "This erases the record of sign-ins and account changes. Attackers do it to hide, and "
+        "cleaning tools do it as well.",
+        "If you did not clear it, treat the computer as compromised until a full scan is clean.",
+    ),
+}  # fmt: skip
+
+
+@rule(
+    "account.changed",
+    "An account was created, locked or made administrator, or the Security log was cleared",
+    InventoryKind.SECURITY_LOG,
+)
+def _account_events(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        if i["event"] not in _ACCOUNT_EVENTS:
+            continue
+        level, title, reason, action = _ACCOUNT_EVENTS[i["event"]]
+        yield Finding(
+            level, OBSERVED, f"{title}: {i['account']}" if i["account"] else title, reason, action,
+            known(("Account", i["account"]), ("Times in 24 hours", i["count"])),
+            (i["event"], i["account"] or "", _day(i)), **_span([i]),
+        )  # fmt: skip
+
+
+def evaluate(kind: str, lists: Lists) -> Iterator[tuple[str, Finding]]:
+    for r in RULES:
+        if kind in r.kinds:
+            for finding in r.check(lists):
+                yield r.id, finding

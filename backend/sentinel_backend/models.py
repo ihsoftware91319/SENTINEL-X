@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     TypeDecorator,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -53,6 +54,23 @@ class InventoryKind(StrEnum):
     SERVICES = "services"
     STARTUP = "startup"
     SOFTWARE = "software"
+    SECURITY_LOG = "security_log"
+
+
+class ThreatLevel(StrEnum):
+    """Rules give at most SUSPICIOUS. MALICIOUS is reserved for a match in a threat database."""
+
+    MALICIOUS = "malicious"
+    SUSPICIOUS = "suspicious"
+    UNUSUAL = "unusual"
+
+
+class EventState(StrEnum):
+    OPEN = "open"
+    # The owner recognised it. Repeats stay quiet.
+    EXPECTED = "expected"
+    # The owner dealt with it. It opens again if it comes back.
+    RESOLVED = "resolved"
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -245,6 +263,39 @@ class DeviceChange(Base):
     name: Mapped[str] = mapped_column(String(200))
     before: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
     after: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+
+
+class SecurityEvent(Base):
+    """What a detection rule found. One row per distinct finding, however often it repeats."""
+
+    __tablename__ = "security_events"
+    __table_args__ = (
+        CheckConstraint(_in("level", ThreatLevel), name="level"),
+        CheckConstraint(_in("evidence", EvidenceClass), name="evidence"),
+        CheckConstraint(_in("state", EventState), name="state"),
+        UniqueConstraint("device_id", "fingerprint"),
+        Index("ix_security_events_state_level_id", "state", "level", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    rule: Mapped[str] = mapped_column(String(48))
+    level: Mapped[str] = mapped_column(String(16))
+    evidence: Mapped[str] = mapped_column(String(24))
+    title: Mapped[str] = mapped_column(String(300))
+    reason: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    facts: Mapped[list[dict[str, str]]] = mapped_column(JSON)
+    seen: Mapped[list[str]] = mapped_column(JSON)
+    # When it happened, as far as the device could tell, and when the backend noticed.
+    first_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    last_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
+    noticed_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    state: Mapped[str] = mapped_column(String(16))
+    reviewed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class RequestNonce(Base):
