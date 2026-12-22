@@ -1,0 +1,234 @@
+import type { AuditEntry, Capability, Device, Reading } from "./api";
+
+export const CAPABILITY_TEXT: Record<Capability, string> = {
+  AVAILABLE: "Available",
+  LIMITED: "Limited",
+  UNAVAILABLE: "Unavailable",
+  PERMISSION_REQUIRED: "Needs permission",
+  HARDWARE_REQUIRED: "Needs hardware",
+  OS_RESTRICTED: "Blocked by OS",
+  FUTURE_COMPATIBLE: "Future device",
+  NOT_TESTED: "Not tested",
+};
+
+export const PRESENCE_TEXT: Record<Device["presence"], string> = {
+  online: "Reporting",
+  delayed: "Late",
+  offline: "Not reporting",
+  never: "Never reported",
+  revoked: "Revoked",
+};
+
+export const PLATFORM_TEXT = { android: "Android", windows: "Windows", linux: "Linux" } as const;
+
+/** Names for the capability keys agents report. */
+export const CAPABILITY_NAME: Record<string, string> = {
+  "system.info": "System information",
+  "system.processes": "Running processes",
+  "system.services": "Services",
+  "system.startup": "Startup entries and tasks",
+  "system.software": "Installed software",
+  "net.connections": "Network connections",
+  "net.bandwidth": "Traffic counters",
+  "net.dns": "DNS cache",
+  "net.capture": "Packet capture (Npcap)",
+  "firewall.read": "Firewall state",
+  "firewall.manage": "Firewall changes",
+  "defender.status": "Microsoft Defender status",
+  "events.security": "Windows Security log",
+  "files.watch": "File monitoring",
+  "power.battery": "Battery",
+  "bluetooth.adapter": "Bluetooth",
+  "biometric.hello": "Windows Hello sensor",
+  "identity.key": "Device key protection",
+  "security.config": "Security settings",
+  "biometric.prompt": "Biometrics",
+  "sensors.motion": "Motion sensors",
+  "sensors.registry": "Sensor list",
+  "bluetooth.companion": "Bluetooth",
+  "location.gps": "GPS",
+  "telephony.sim": "SIM",
+  "notifications.post": "Notifications",
+  "apps.inventory": "Installed apps",
+  "net.vpn": "Connection monitoring",
+  "net.usage": "Traffic counters",
+};
+
+export interface Finding {
+  id: string;
+  device: Device;
+  level: "bad" | "warn";
+  title: string;
+  action: string;
+}
+
+export interface SensorRow {
+  name: string; vendor: string; type: string;
+  max_rate_hz: number | null; power_ma: number | null; max_range: number | null; resolution: number | null;
+}
+
+export function sensors(device: Device): SensorRow[] {
+  const rows = device.capabilities.find((c) => c.key === "sensors.registry")?.data.sensors;
+  return Array.isArray(rows) ? (rows as SensorRow[]) : [];
+}
+
+/** Only states a device directly reported, or the absence of its reports. No scoring. */
+export function findings(devices: Device[], now = Date.now()): Finding[] {
+  const out: Finding[] = [];
+  for (const device of devices) {
+    if (device.status === "revoked") continue;
+    const add = (id: string, level: Finding["level"], title: string, action: string) =>
+      out.push({ id: `${device.id}:${id}`, device, level, title, action });
+    const data = (key: string) => device.capabilities.find((c) => c.key === key)?.data;
+
+    if (device.presence === "offline" || device.presence === "never") {
+      add("silent", "warn", "Not reporting", "Start the agent on this device, or check that it is switched on.");
+    }
+    const phone = data("security.config");
+    if (phone?.screen_lock === false) {
+      add("lock", "bad", "No screen lock is set", "Set a PIN, pattern or password in the phone's security settings.");
+    }
+    if (phone?.storage_encrypted === false) {
+      add("encryption", "bad", "Storage is not encrypted", "Turn on encryption in the phone's security settings, if it offers it.");
+    }
+    if (typeof phone?.security_patch === "string") {
+      const months = Math.floor((now - Date.parse(phone.security_patch)) / (30.44 * 86_400_000));
+      if (months >= 6) {
+        add("patch", "warn", `Android security patch is ${months} months old`,
+          "Check for a system update. If none exists, avoid banking and unknown apps on this phone.");
+      }
+    }
+    if (phone?.usb_debugging === true) {
+      add("adb", "warn", "USB debugging is on", "Turn it off in Developer options when you are not using it.");
+    }
+    const defender = data("defender.status");
+    if (defender?.realtime_enabled === false) {
+      add("defender", "bad", "Defender real-time protection is off",
+        "Turn it on in Windows Security, unless another antivirus is in charge.");
+    }
+    const age = defender?.signature_age_days;
+    if (typeof age === "number" && age > 7) {
+      add("signatures", "warn", `Defender definitions are ${age} days old`, "Check for updates in Windows Security.");
+    }
+    const profiles = data("firewall.read")?.profiles;
+    if (profiles && typeof profiles === "object") {
+      const off = Object.entries(profiles).filter(([, on]) => on === false).map(([name]) => name);
+      if (off.length) {
+        add("firewall", "bad", `Firewall is off for ${off.join(", ")} networks`,
+          "Turn it on in Windows Security under Firewall and network protection.");
+      }
+    }
+  }
+  return out.sort((a, b) => a.level.localeCompare(b.level));
+}
+
+/** Devices whose protection was never actually checked. Silence about them would read as "fine". */
+export function unchecked(devices: Device[]): { device: Device; missing: string }[] {
+  return devices.filter((d) => d.status === "active").flatMap((device) => {
+    const seen = (key: string) =>
+      device.capabilities.some((c) => c.key === key && (c.status === "AVAILABLE" || c.status === "LIMITED"));
+    const missing = device.platform === "android" ? [!seen("security.config") && "security settings"].filter((x) => x !== false) : [
+      !seen("defender.status") && "antivirus",
+      !seen("firewall.read") && "firewall",
+    ].filter((x) => x !== false);
+    return missing.length ? [{ device, missing: missing.join(" and ") }] : [];
+  });
+}
+
+/** Chart window: the chosen range, shortened while a device has less history than that. */
+export function timeWindow(times: number[], minutes: number, now: number): [from: number, to: number] {
+  const to = Math.max(now, times.at(-1) ?? 0);
+  const start = to - minutes * 60_000;
+  const first = times[0];
+  return [first === undefined ? start : Math.max(start, Math.min(first, to - 5 * 60_000)), to];
+}
+
+const ACTIONS: Record<string, [success: string, denied?: string]> = {
+  "auth.setup": ["Created the owner account"],
+  "auth.login": ["Signed in", "Failed sign-in attempt"],
+  "auth.logout": ["Signed out"],
+  "auth.password_changed": ["Changed the password"],
+  "auth.password_reset_locally": ["Password was reset from the backend computer"],
+  "auth.session_ended": ["Ended another session"],
+  "enrollment.code_created": ["Created an enrollment code"],
+  "device.enroll": ["Enrolled", "Enrollment refused"],
+  "device.renamed": ["Renamed a device"],
+  "device.revoked": ["Revoked a device"],
+  "device.deleted": ["Deleted a device and its data"],
+  "device.capabilities_reported": ["Reported its capabilities"],
+  "device.capabilities_changed": ["Capabilities changed"],
+};
+
+export function describeAudit(e: AuditEntry): string {
+  const [success, denied] = ACTIONS[e.action] ?? [e.action];
+  const text = e.outcome === "denied" ? (denied ?? `${success} (denied)`) : success;
+  if (e.action === "device.renamed") return `Renamed ${e.detail.from} to ${e.detail.to}`;
+  if (e.action === "device.revoked" || e.action === "device.deleted") return `${text}: ${e.detail.name}`;
+  return text;
+}
+
+export interface Point { t: number; value: number | null }
+
+/** Breaks the line wherever reports are missing, so an outage never looks like a flat reading. */
+export function withGaps(points: Point[], intervalSeconds: number): Point[] {
+  const out: Point[] = [];
+  for (const p of points) {
+    const prev = out.at(-1);
+    if (prev && p.t - prev.t > intervalSeconds * 3000) out.push({ t: prev.t + 1, value: null });
+    out.push(p);
+  }
+  return out;
+}
+
+/** Bytes per second between consecutive counters. A counter that went backwards means a restart. */
+export function rates(readings: Reading[]): Point[] {
+  const out: Point[] = [];
+  let prev: { t: number; total: number } | null = null;
+  for (const r of readings) {
+    const t = Date.parse(r.received_at);
+    if (r.net_recv_bytes === null || r.net_sent_bytes === null) {
+      prev = null;
+      out.push({ t, value: null });
+      continue;
+    }
+    const total = r.net_recv_bytes + r.net_sent_bytes;
+    if (prev && t > prev.t) {
+      out.push({ t, value: total >= prev.total ? ((total - prev.total) * 1000) / (t - prev.t) : null });
+    }
+    prev = { t, total };
+  }
+  return out;
+}
+
+export function bytes(n: number | null): string {
+  if (n === null) return "Not measured";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return `${n < 10 && i > 0 ? n.toFixed(1) : Math.round(n)} ${units[i]}`;
+}
+
+export function percent(n: number | null | undefined): string {
+  return n === null || n === undefined ? "Not measured" : `${Math.round(n)}%`;
+}
+
+export function duration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return "Not measured";
+  const d = Math.floor(seconds / 86400), h = Math.floor((seconds % 86400) / 3600), m = Math.floor((seconds % 3600) / 60);
+  if (d) return `${d} d ${h} h`;
+  return h ? `${h} h ${m} min` : `${m} min`;
+}
+
+export function ago(iso: string | null, now = Date.now()): string {
+  if (!iso) return "Never";
+  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (s < 10) return "Just now";
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
+export function dateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
+}

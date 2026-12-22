@@ -1,0 +1,32 @@
+"""Objects shared by every request."""
+
+import json
+import secrets
+from dataclasses import dataclass, field
+from importlib.resources import files
+from typing import Any
+
+from .config import Settings
+from .db import Database
+from .hub import Hub
+from .security import ServerKey
+from .services.ratelimit import RateLimiter
+
+
+def load_catalog() -> dict[str, Any]:
+    return json.loads(files("sentinel_backend").joinpath("data/catalog.json").read_text("utf-8"))
+
+
+@dataclass
+class AppState:
+    settings: Settings
+    db: Database
+    key: ServerKey
+    hub: Hub = field(default_factory=Hub)
+    catalog: dict[str, Any] = field(default_factory=load_catalog)
+    login_limit: RateLimiter = field(default_factory=lambda: RateLimiter(5, 300))
+    login_ip_limit: RateLimiter = field(default_factory=lambda: RateLimiter(30, 300))
+    enroll_limit: RateLimiter = field(default_factory=lambda: RateLimiter(10, 60))
+    # Held in memory and printed to the console. Proves the person claiming a fresh install
+    # controls the machine it runs on. None once an owner exists.
+    setup_token: str | None = field(default_factory=lambda: secrets.token_urlsafe(18))

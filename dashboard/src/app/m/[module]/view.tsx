@@ -1,0 +1,68 @@
+"use client";
+
+import { CapabilityLabel, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
+import type { Device, Feature } from "@/lib/api";
+import { SensorTable } from "@/components/sensor-table";
+import { sensors } from "@/lib/facts";
+import { useCatalog, useDevices } from "@/lib/hooks";
+
+const PLAN: Record<Feature["classification"], string> = {
+  NOW: "Can be built fully", LIMITED: "Can be built with limits", ADAPTER: "Adapter for hardware that supports it",
+  VENDOR: "Waiting on the manufacturer", NOT_POSSIBLE: "Not possible with current OS permissions",
+};
+const STATE: Record<Feature["state"], string> = { WORKING: "Working", PARTIAL: "Partly working", PLANNED: "Not built yet" };
+
+function Support({ feature, devices }: { feature: Feature; devices: Device[] }) {
+  const { windows, android } = feature.capability;
+  const rows = devices.flatMap((d) => {
+    const key = d.platform === "android" ? android : windows;
+    const found = key ? d.capabilities.find((c) => c.key === key) : undefined;
+    return found ? [{ d, found }] : [];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <ul className="mt-2 space-y-1">
+      {rows.map(({ d, found }) => (
+        <li key={d.id} className="flex flex-wrap items-center gap-x-3 text-sm"><span className="text-soft">{d.name}</span><CapabilityLabel value={found.status} /></li>
+      ))}
+    </ul>
+  );
+}
+
+export function ModuleView({ id }: { id: string }) {
+  const catalog = useCatalog();
+  const devices = useDevices();
+  if (catalog.isPending) return <Loading />;
+  if (!catalog.data) return <ErrorNote error={catalog.error} />;
+  const module = catalog.data.modules.find((m) => m.id === id);
+  const features = catalog.data.features.filter((f) => f.module === id);
+  const active = devices.data?.filter((d) => d.status === "active") ?? [];
+  const started = features.some((f) => f.state !== "PLANNED");
+  const listed = id === "sensors" ? active.filter((d) => sensors(d).length > 0) : [];
+  return (
+    <>
+      <PageHeader title={module?.name ?? id}>{module?.summary}</PageHeader>
+      <p className="mb-5 max-w-[70ch] border-l-2 border-accent pl-4">
+        {started ? "Only part of this module is built. " : "This module is not built yet, so it shows no data. "}
+        Below is what it will do, what limits it, and what your enrolled devices report they support.
+      </p>
+      {listed.map((d) => (
+        <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>
+      ))}
+      <Panel title={started ? "Features" : "Planned features"} flush>
+        <ul>
+          {features.map((f) => (
+            <li key={f.id} className="grid gap-x-8 gap-y-1 border-t border-line px-4 py-4 first:border-t-0 sm:px-5 md:grid-cols-[minmax(0,1fr)_17rem]">
+              <div>
+                <p className="font-medium">{f.name}</p>
+                {f.note && <p className="mt-0.5 max-w-[65ch] text-soft">{f.note}</p>}
+                <Support feature={f} devices={active} />
+              </div>
+              <p className="text-sm text-soft md:text-right">{PLAN[f.classification]}<span className="block text-faint">{STATE[f.state]}</span></p>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </>
+  );
+}

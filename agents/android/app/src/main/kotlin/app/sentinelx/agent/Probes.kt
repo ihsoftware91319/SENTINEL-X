@@ -1,0 +1,218 @@
+package app.sentinelx.agent
+
+import android.Manifest
+import android.app.ActivityManager
+import android.app.KeyguardManager
+import android.app.admin.DevicePolicyManager
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
+import android.net.TrafficStats
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import android.os.SystemClock
+import android.provider.Settings
+import android.telephony.TelephonyManager
+import androidx.biometric.BiometricManager
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class Status {
+    AVAILABLE, LIMITED, UNAVAILABLE, PERMISSION_REQUIRED, HARDWARE_REQUIRED, OS_RESTRICTED,
+    FUTURE_COMPATIBLE, NOT_TESTED,
+}
+
+data class Capability(val key: String, val status: Status, val detail: String, val data: JSONObject = JSONObject()) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("key", key).put("status", status.name).put("detail", detail.take(500)).put("data", data)
+}
+
+/** What this phone can support. Each check only reads, and a failed check is reported as NOT_TESTED. */
+class Probes(private val context: Context, private val keyStorage: String?) {
+    private val packages: PackageManager = context.packageManager
+
+    private fun granted(permission: String) =
+        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    fun detect(): List<Capability> = listOf(
+        check("system.info") { info() },
+        check("security.config") { security() },
+        check("identity.key") { key() },
+        check("biometric.prompt") { biometric() },
+        check("sensors.motion") { motion() },
+        check("sensors.registry") { registry() },
+        check("bluetooth.companion") { bluetooth() },
+        check("location.gps") { location() },
+        check("telephony.sim") { sim() },
+        check("notifications.post") { notifications() },
+        check("apps.inventory") {
+            result(Status.LIMITED, "Android shows this app only part of the installed list until broader access is declared.")
+        },
+        check("net.vpn") {
+            if (Build.VERSION.SDK_INT >= 29) result(Status.PERMISSION_REQUIRED, "You must approve the local VPN when that module is built.")
+            else result(Status.LIMITED, "A local VPN is possible, but linking traffic to apps needs Android 10.")
+        },
+        check("net.usage") {
+            if (TrafficStats.getTotalRxBytes() == TrafficStats.UNSUPPORTED.toLong()) result(Status.UNAVAILABLE, "This phone does not report traffic totals.")
+            else result(Status.LIMITED, "Phone totals are readable. Totals for each app need usage access.")
+        },
+        check("power.battery") {
+            if (battery() == null) result(Status.UNAVAILABLE, "Android reported no battery state.")
+            else result(Status.AVAILABLE, "Battery level and charging state are readable.")
+        },
+    )
+
+    private class Outcome(val status: Status, val detail: String, val data: JSONObject)
+
+    private fun result(status: Status, detail: String, data: JSONObject = JSONObject()) = Outcome(status, detail, data)
+
+    private fun check(key: String, block: () -> Outcome): Capability = try {
+        block().let { Capability(key, it.status, it.detail, it.data) }
+    } catch (_: SecurityException) {
+        Capability(key, Status.PERMISSION_REQUIRED, "Android denied access.")
+    } catch (e: Exception) {
+        Capability(key, Status.NOT_TESTED, "The check failed: ${e.javaClass.simpleName}")
+    }
+
+    private fun info() = result(
+        Status.AVAILABLE, "Android ${Build.VERSION.RELEASE}, API level ${Build.VERSION.SDK_INT}.",
+        JSONObject().put("api_level", Build.VERSION.SDK_INT).put("build", Build.DISPLAY),
+    )
+
+    private fun security(): Outcome {
+        val lock = context.getSystemService(KeyguardManager::class.java).isDeviceSecure
+        val encryption = context.getSystemService(DevicePolicyManager::class.java).storageEncryptionStatus
+        val encrypted = encryption == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE ||
+            encryption == DevicePolicyManager.ENCRYPTION_STATUS_ACTIVE_PER_USER
+        val debugging = Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+        return result(
+            Status.AVAILABLE,
+            "Screen lock ${if (lock) "is set" else "is NOT set"}. Security patch ${Build.VERSION.SECURITY_PATCH}.",
+            JSONObject().put("screen_lock", lock).put("security_patch", Build.VERSION.SECURITY_PATCH)
+                .put("storage_encrypted", encrypted).put("usb_debugging", debugging),
+        )
+    }
+
+    private fun key() = when (keyStorage) {
+        null -> result(Status.NOT_TESTED, "No device key exists yet.")
+        "android_software" -> result(Status.LIMITED, "Android keeps the device key in software on this phone.")
+        else -> result(
+            Status.AVAILABLE, "The device key is held in secure hardware and cannot be exported.",
+            JSONObject().put("storage", keyStorage),
+        )
+    }
+
+    private fun biometric(): Outcome =
+        when (BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> result(Status.AVAILABLE, "A strong biometric is enrolled. Android returns only success or failure.")
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> result(Status.LIMITED, "The sensor works, but no fingerprint or face is enrolled.")
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> result(Status.HARDWARE_REQUIRED, "No strong biometric sensor was found.")
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> result(Status.UNAVAILABLE, "The biometric sensor is busy or switched off.")
+            else -> result(Status.NOT_TESTED, "Android could not say whether biometrics work.")
+        }
+
+    private fun motion(): Outcome {
+        val sensors = context.getSystemService(SensorManager::class.java)
+        val present = MOTION.filterValues { sensors.getDefaultSensor(it) != null }.keys
+        val missing = MOTION.keys - present
+        val data = JSONObject().put("present", JSONArray(present)).put("missing", JSONArray(missing))
+        return when {
+            "accelerometer" !in present -> result(Status.HARDWARE_REQUIRED, "No accelerometer was found.", data)
+            missing.isEmpty() -> result(Status.AVAILABLE, "All five sensors used for motion sensing are present.", data)
+            else -> result(Status.LIMITED, "Missing: ${missing.joinToString()}.", data)
+        }
+    }
+
+    private fun registry(): Outcome {
+        val all = context.getSystemService(SensorManager::class.java).getSensorList(Sensor.TYPE_ALL)
+        if (all.isEmpty()) return result(Status.HARDWARE_REQUIRED, "Android reports no sensors.")
+        val rows = JSONArray()
+        all.take(80).forEach { s ->
+            rows.put(
+                JSONObject()
+                    .put("name", s.name.take(80)).put("vendor", s.vendor.take(80))
+                    .put("type", s.stringType.removePrefix("android.sensor.").take(80))
+                    .put("max_range", finite(s.maximumRange)).put("resolution", finite(s.resolution))
+                    .put("power_ma", finite(s.power))
+                    // Zero means "reports on change", which has no fixed rate.
+                    .put("max_rate_hz", if (s.minDelay > 0) 1_000_000 / s.minDelay else JSONObject.NULL),
+            )
+        }
+        return result(Status.AVAILABLE, "${all.size} sensors listed by Android.", JSONObject().put("sensors", rows))
+    }
+
+    /** JSON has no NaN or infinity, and some drivers report them. */
+    private fun finite(value: Float): Any = if (value.isFinite()) value.toDouble() else JSONObject.NULL
+
+    private fun bluetooth(): Outcome {
+        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+        return when {
+            adapter == null -> result(Status.HARDWARE_REQUIRED, "No Bluetooth adapter was found.")
+            !packages.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> result(Status.LIMITED, "Bluetooth is present without low energy support.")
+            else -> result(Status.PERMISSION_REQUIRED, "Bluetooth low energy is present. Access is requested when the watch module is built.")
+        }
+    }
+
+    private fun location() = when {
+        !packages.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS) -> result(Status.HARDWARE_REQUIRED, "No GPS receiver was found.")
+        granted(Manifest.permission.ACCESS_FINE_LOCATION) -> result(Status.AVAILABLE, "GPS is present and allowed.")
+        else -> result(Status.PERMISSION_REQUIRED, "GPS is present. Location is not requested until you turn that feature on.")
+    }
+
+    private fun sim(): Outcome {
+        val telephony = context.getSystemService(TelephonyManager::class.java)
+        return if (telephony == null || telephony.phoneType == TelephonyManager.PHONE_TYPE_NONE) {
+            result(Status.HARDWARE_REQUIRED, "This device has no mobile radio.")
+        } else {
+            result(Status.LIMITED, "SIM presence is readable. Android hides the SIM serial number from normal apps.")
+        }
+    }
+
+    private fun notifications(): Outcome =
+        if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
+            result(Status.PERMISSION_REQUIRED, "Android asks you before this app may notify.")
+        } else {
+            result(Status.AVAILABLE, "Notifications can be posted.")
+        }
+
+    private fun battery(): Intent? =
+        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.takeIf { it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) >= 0 && it.getIntExtra(BatteryManager.EXTRA_SCALE, 0) > 0 }
+
+    /** One heartbeat. Android 8 and later hide total CPU use from apps, so it is null. */
+    fun reading(): JSONObject {
+        val memory = ActivityManager.MemoryInfo().also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo)
+        val disk = StatFs(Environment.getDataDirectory().path)
+        val battery = battery()
+        val sent = TrafficStats.getTotalTxBytes()
+        val received = TrafficStats.getTotalRxBytes()
+        return JSONObject()
+            .put("cpu_percent", JSONObject.NULL)
+            .put("memory_percent", share(memory.totalMem - memory.availMem, memory.totalMem))
+            .put("memory_total_bytes", memory.totalMem)
+            .put("disk_percent", share(disk.totalBytes - disk.availableBytes, disk.totalBytes))
+            .put("disk_total_bytes", disk.totalBytes)
+            .put("battery_percent", battery?.let { share(it.getIntExtra(BatteryManager.EXTRA_LEVEL, 0).toLong(), it.getIntExtra(BatteryManager.EXTRA_SCALE, 100).toLong()) } ?: JSONObject.NULL)
+            .put("battery_charging", battery?.let { it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 } ?: JSONObject.NULL)
+            .put("net_sent_bytes", if (sent >= 0) sent else JSONObject.NULL)
+            .put("net_recv_bytes", if (received >= 0) received else JSONObject.NULL)
+            .put("uptime_seconds", SystemClock.elapsedRealtime() / 1000)
+    }
+
+    private fun share(part: Long, whole: Long): Any =
+        if (whole <= 0) JSONObject.NULL else (part * 1000 / whole / 10.0).coerceIn(0.0, 100.0)
+
+    companion object {
+        private val MOTION = linkedMapOf(
+            "accelerometer" to Sensor.TYPE_ACCELEROMETER, "gyroscope" to Sensor.TYPE_GYROSCOPE,
+            "proximity" to Sensor.TYPE_PROXIMITY, "light" to Sensor.TYPE_LIGHT,
+            "magnetometer" to Sensor.TYPE_MAGNETIC_FIELD,
+        )
+    }
+}

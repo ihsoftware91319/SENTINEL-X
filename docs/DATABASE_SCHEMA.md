@@ -1,0 +1,39 @@
+# Database
+
+SQLite now, designed to move to PostgreSQL. PostgreSQL has not been tested. Alembic migrations run
+at start, and a test fails if the models and migrations disagree.
+
+```mermaid
+erDiagram
+  users ||--o{ user_sessions : has
+  users ||--o{ devices : owns
+  users ||--o{ enrollment_codes : creates
+  devices ||--o{ device_capabilities : reports
+  devices ||--o{ device_heartbeats : sends
+  devices ||--o{ request_nonces : uses
+  devices |o--o| enrollment_codes : "enrolled with"
+```
+
+| Table | Holds | Kept for |
+|---|---|---|
+| `users` | Name, Argon2id hash, role | Until removed |
+| `user_sessions` | Hash of the session token, address, browser | Until expiry |
+| `devices` | Identity, public key, status | Until you delete it |
+| `enrollment_codes` | Keyed hash of the code | 1 day after expiry |
+| `device_capabilities` | Latest status per capability | With the device |
+| `device_heartbeats` | Readings, with nulls for unmeasured values | 7 days |
+| `request_nonces` | Replay protection | 6 minutes |
+| `audit_logs`, `audit_head` | Chained audit entries | Never removed automatically |
+
+Deleting a device erases its telemetry. Audit entries stay and contain its name and key
+fingerprint.
+
+## Planned tables
+
+Added with the module that needs them, so no empty tables exist: `sensor_inventory`,
+`sensor_events`, `network_connections`, `applications`, `application_permissions`,
+`security_events`, `threat_indicators`, `threat_intel_cache`, `risk_assessments`, `incidents`,
+`security_policies`, `approval_requests`, `wearable_devices`, `notifications`, `vault_metadata`.
+
+Every table that feeds the screen will carry the `evidence` column: `REAL_OBSERVATION`,
+`EXTERNAL_INTEL`, `INFERRED` or `DEMO`.

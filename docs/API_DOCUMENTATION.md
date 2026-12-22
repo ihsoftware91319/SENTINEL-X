@@ -1,0 +1,47 @@
+# API
+
+Base path `/api/v1`. For the full schema run `sentinel-backend openapi`. It is not served over HTTP.
+
+Errors always look like `{"error": {"code": "...", "message": "..."}}`.
+
+## Dashboard endpoints
+
+Session cookie required, except where noted. Anything other than GET also needs the header
+`X-Sentinel-Request: 1`.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /health` | Version and whether setup is needed. Public. |
+| `POST /auth/setup` | Create the owner with the console token. Public, works once. |
+| `POST /auth/login` | Sign in. Public. |
+| `POST /auth/logout`, `GET /auth/me`, `POST /auth/password` | Account |
+| `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Sessions |
+| `POST /enrollment/codes`, `GET /enrollment/codes/{id}` | Issue a code and watch it. Owner. |
+| `GET /devices`, `GET /devices/{id}` | Devices with latest reading and capabilities |
+| `GET /devices/{id}/heartbeats?minutes=60` | Raw readings, 5 to 1440 minutes |
+| `PATCH /devices/{id}` | Rename. Owner. |
+| `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
+| `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
+| `GET /catalog` | Feature inventory |
+| `GET /system` | Runtime settings. Owner. |
+| `WS /live` | `{"topic": "devices" \| "audit" \| "ping"}` |
+
+## Agent endpoints
+
+| Method and path | Purpose |
+|---|---|
+| `POST /agent/enroll` | Exchange a code for a device id |
+| `POST /agent/heartbeat` | One reading |
+| `PUT /agent/capabilities` | Replace the capability report |
+
+Headers: `X-Sentinel-Device`, `X-Sentinel-Timestamp`, `X-Sentinel-Nonce` (16 to 64 characters from
+`A-Z a-z 0-9 _ -`) and `X-Sentinel-Signature`. The signed text is defined in the
+[adapter contract](PROJECT_ARCHITECTURE.md#device-adapter-contract).
+
+| Code | Meaning |
+|---|---|
+| `bad_signature` | Unknown device or wrong key. Deliberately the same answer. |
+| `clock_skew` | More than 120 seconds apart |
+| `replayed` | This nonce was already used |
+| `device_revoked` | Stop reporting |
+| `bad_code` | Wrong, used or expired code |

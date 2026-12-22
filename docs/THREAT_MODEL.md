@@ -1,0 +1,25 @@
+# Threat model
+
+**Protects:** device status and history, the ability to manage devices, and the audit record.
+**Trusts:** the backend computer's operating system and the owner's account on it.
+
+| Threat | Defence | Tested | What remains |
+|---|---|---|---|
+| Someone claims a fresh install first | Console token | Yes | Anyone who can see the console |
+| Password guessing | Argon2id, rate limits | Yes | Slow guessing. No second factor. |
+| Stolen session cookie | HttpOnly, expiry, password for critical actions | Yes | Reading data until expiry |
+| Malicious website targets the local server | Header, origin and host checks | Yes | A browser flaw |
+| Fake device enrolls | One-time code, key possession, fingerprint shown | Yes | Someone who sees a live code. Compare the fingerprint. |
+| Forged or altered agent request | Signature | Yes | Stolen device key |
+| Recorded request sent again | Nonce and time window | Yes | None known |
+| Eavesdropping on the LAN | TLS required, pinned certificate | Yes | Copying the wrong certificate at setup |
+| Lost or stolen device | Revoke | Yes | Data already on the device |
+| Audit log edited or truncated | HMAC chain and head record | Yes | Attacker with the server key |
+| Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
+| Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |
+
+**Out of scope:** an attacker with administrator rights on the backend computer, and physical
+attacks on an unlocked computer.
+
+Future modules need their own review before release, above all remote lock and wipe, the VPN
+monitor, the honeypot and the AI analyst (prompt injection through logged data).

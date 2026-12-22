@@ -1,0 +1,109 @@
+"use client";
+
+import { useState } from "react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { Point } from "@/lib/facts";
+import { Button, Panel } from "./ui";
+
+const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+
+/** One measure over time. Breaks in the line are periods without a reading. */
+export function TimeChart({
+  title, points, format, max, from, to,
+}: {
+  title: string; points: Point[]; format: (n: number) => string; max?: number; from: number; to: number;
+}) {
+  const [table, setTable] = useState(false);
+  const measured = points.filter((p): p is { t: number; value: number } => p.value !== null);
+  const latest = measured.at(-1);
+  return (
+    <Panel
+      title={title}
+      action={
+        measured.length > 0 && (
+          <Button kind="quiet" onClick={() => setTable(!table)} aria-pressed={table}>
+            {table ? "Show chart" : "Show table"}
+          </Button>
+        )
+      }
+    >
+      {!latest ? (
+        <p className="py-12 text-soft">No readings in this period.</p>
+      ) : table ? (
+        <div className="max-h-56 overflow-auto" tabIndex={0} role="region" aria-label={`${title} readings`}>
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-panel text-left text-faint">
+              <tr><th className="py-1 font-medium">Time</th><th className="py-1 text-right font-medium">Reading</th></tr>
+            </thead>
+            <tbody className="tabular-nums">
+              {[...measured].reverse().map((p) => (
+                <tr key={p.t} className="border-t border-line">
+                  <td className="py-1">{new Date(p.t).toLocaleTimeString()}</td>
+                  <td className="py-1 text-right">{format(p.value)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <>
+          <p className="mb-3 text-sm text-soft">
+            Latest <span className="ml-1 text-lg font-medium text-ink tabular-nums">{format(latest.value)}</span>
+          </p>
+          <div className="h-44" role="img" aria-label={`${title}, latest reading ${format(latest.value)}. Use Show table for all readings.`}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--color-line)" />
+                <XAxis
+                  dataKey="t" type="number" domain={[from, to]} tickFormatter={clock} minTickGap={48}
+                  tick={{ fill: "var(--color-faint)", fontSize: 12 }} stroke="var(--color-line)" tickLine={false}
+                />
+                <YAxis
+                  domain={[0, max ?? "auto"]} tickFormatter={format} width={64} tickCount={max ? 5 : 4}
+                  tick={{ fill: "var(--color-faint)", fontSize: 12 }} axisLine={false} tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ stroke: "var(--color-edge)" }}
+                  isAnimationActive={false}
+                  content={({ active, payload }) => {
+                    const p = payload?.[0]?.payload as Point | undefined;
+                    if (!active || !p || p.value === null) return null;
+                    return (
+                      <div className="rounded-md border border-line bg-raised px-3 py-2 text-sm">
+                        <p className="font-medium tabular-nums">{format(p.value)}</p>
+                        <p className="text-soft">{new Date(p.t).toLocaleTimeString()}</p>
+                      </div>
+                    );
+                  }}
+                />
+                <Line
+                  dataKey="value" stroke="var(--color-accent)" strokeWidth={2} isAnimationActive={false} connectNulls={false}
+                  dot={measured.length < 3 ? { r: 4, fill: "var(--color-accent)", strokeWidth: 0 } : false}
+                  activeDot={{ r: 5, stroke: "var(--color-panel)", strokeWidth: 2 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/** A labelled share of a whole. Unmeasured values say so instead of drawing an empty bar. */
+export function Meter({ label, value }: { label: string; value: number | null | undefined }) {
+  const known = value !== null && value !== undefined;
+  return (
+    <div className="min-w-24">
+      <div className="flex justify-between gap-3 text-sm">
+        <span className="text-faint">{label}</span>
+        <span className="tabular-nums">{known ? `${Math.round(value)}%` : "Not measured"}</span>
+      </div>
+      {known && (
+        <div className="mt-1.5 h-1 overflow-hidden rounded-sm bg-line" aria-hidden>
+          <div className="h-full rounded-sm bg-accent" style={{ width: `${value}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}

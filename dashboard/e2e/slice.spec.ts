@@ -1,0 +1,166 @@
+/**
+ * The first vertical slice, with nothing mocked: real backend process, real database, real agent
+ * process on this machine, real browser. Build the dashboard first (npm run build).
+ */
+import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { expect, test, type Page } from "@playwright/test";
+
+const run = promisify(execFile);
+const bin = resolve(process.cwd(), "..", ".venv", process.platform === "win32" ? "Scripts" : "bin");
+const SHOTS = process.env.SCREENSHOT_DIR;
+const PASSWORD = "an end to end password";
+
+let backend: ChildProcess, agent: ChildProcess | undefined;
+let dir: string, base: string, token: string;
+const agentEnv = () => ({ ...process.env, SENTINEL_AGENT_DIR: join(dir, "agent") });
+
+const freePort = () =>
+  new Promise<number>((done) => {
+    const s = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => done(port));
+    });
+  });
+
+test.beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), "sentinel-e2e-"));
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  backend = spawn(join(bin, "sentinel-backend"), ["serve"], {
+    env: { ...process.env, SENTINEL_DATA_DIR: join(dir, "data"), SENTINEL_PORT: String(port), SENTINEL_HEARTBEAT_INTERVAL_SECONDS: "5" },
+  });
+  token = await new Promise<string>((done, fail) => {
+    let out = "";
+    const read = (chunk: Buffer) => {
+      out += String(chunk);
+      const found = /Setup token: (\S+)/.exec(out)?.[1];
+      if (found && out.includes("Uvicorn running")) done(found);
+    };
+    backend.stdout?.on("data", read);
+    backend.stderr?.on("data", read);
+    backend.on("exit", () => fail(new Error(out)));
+  });
+});
+
+test.afterAll(() => {
+  agent?.kill();
+  backend.kill();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+});
+
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
+};
+
+test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => {
+    // 401 before sign-in is expected; anything else, CSP violations included, is a defect.
+    if (m.type() === "error" && !m.text().includes("401")) problems.push(m.text());
+  });
+
+  await test.step("setup", async () => {
+    await page.goto(base);
+    await expect(page.getByRole("heading", { name: "Create the owner account" })).toBeVisible();
+    await shot(page, "01-setup");
+    await page.getByLabel("Setup token").fill(token);
+    await page.getByLabel("Username").fill("owner");
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Repeat password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByText("No devices are enrolled")).toBeVisible();
+    await expect(page.getByText("Live", { exact: true })).toBeVisible();
+    await shot(page, "02-empty");
+  });
+
+  await test.step("enroll with the real agent", async () => {
+    await page.getByRole("button", { name: "Enroll a device" }).first().click();
+    const command = await page.locator("dialog code").first().innerText();
+    await shot(page, "03-enroll");
+    await run(join(bin, "sentinel-agent"), [...command.split(" ").slice(1), "--name", "E2E machine"], { env: agentEnv() });
+    await expect(page.getByText("E2E machine is enrolled")).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+  });
+
+  await test.step("live telemetry arrives without a reload", async () => {
+    agent = spawn(join(bin, "sentinel-agent"), ["run"], { env: agentEnv(), stdio: "ignore" });
+    await expect(page.getByText("1 of 1 device reporting")).toBeVisible();
+    await expect(page.getByText("CPU")).toBeVisible({ timeout: 30_000 });
+    if (process.platform !== "win32") await expect(page.getByText("E2E machine: antivirus and firewall not checked")).toBeVisible();
+    await shot(page, "04-overview");
+    await page.getByRole("link", { name: "E2E machine" }).click();
+    await expect(page.getByRole("heading", { name: "Capabilities" })).toBeVisible();
+    await expect(page.getByText(/processes visible/)).toBeVisible();
+    await expect(page.getByRole("img", { name: /^CPU, latest reading \d+%/ })).toBeVisible();
+    await page.waitForTimeout(12_000);
+    await shot(page, "05-device");
+    await page.getByRole("button", { name: "Show table" }).first().click();
+    await expect(page.getByRole("region", { name: "CPU readings" })).toBeVisible();
+  });
+
+  await test.step("every navigation entry opens a page", async () => {
+    const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
+    expect(await links.count()).toBe(20);
+    for (const link of await links.all()) {
+      const name = (await link.innerText()).split("\n")[0]!;
+      await link.click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      if (["Smartwatch Integration", "Device Intelligence", "Settings"].includes(name)) await shot(page, `06-${name}`);
+    }
+  });
+
+  await test.step("deep link and mobile layout", async () => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable"]) {
+      await page.goto(base + path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.locator("#main").getByText("Loading")).toHaveCount(0);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+      if (path === "/") await shot(page, "07-mobile");
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+  });
+
+  await test.step("revoke, and the agent stops", async () => {
+    await page.goto(`${base}/manager`);
+    await page.getByRole("button", { name: "Revoke E2E machine" }).click();
+    await page.getByLabel("Your password").fill("wrong");
+    await page.getByRole("button", { name: "Revoke device" }).click();
+    await expect(page.getByText("That password is not correct.")).toBeVisible();
+    await shot(page, "08-revoke");
+    const stopped = new Promise((done) => agent!.on("exit", done));
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Revoke device" }).click();
+    await expect(page.getByRole("button", { name: "Delete E2E machine and its data" })).toBeVisible();
+    expect(await stopped).toBe(1);
+    await expect(run(join(bin, "sentinel-agent"), ["run", "--once"], { env: agentEnv() })).rejects.toThrow(/revoked/);
+  });
+
+  await test.step("audit log verifies", async () => {
+    await page.goto(`${base}/audit`);
+    await page.getByRole("button", { name: "Verify log" }).click();
+    await expect(page.getByText(/Log intact/)).toBeVisible();
+    await expect(page.getByText("Revoked a device: E2E machine")).toBeVisible();
+    await shot(page, "09-audit");
+  });
+
+  await test.step("sign out and back in", async () => {
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await page.goto(`${base}/devices`);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await page.getByLabel("Username").fill("owner");
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  });
+
+  expect(problems.filter((p) => !p.includes("403"))).toEqual([]);
+});

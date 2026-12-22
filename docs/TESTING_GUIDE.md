@@ -1,0 +1,61 @@
+# Testing
+
+```bash
+bash scripts/test.sh
+```
+
+Add `--fast` to skip the browser test. That test needs Chromium once:
+
+```bash
+cd dashboard && npx playwright install chromium
+```
+
+| Suite | Covers |
+|---|---|
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup |
+| `agents/windows/tests` | Probes on the current machine, failure handling, key storage, retry loop |
+| `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation |
+
+The Android tests need JDK 17+ and the Android SDK:
+
+```bash
+bash scripts/test-android.sh
+```
+
+## Report for 0.1.0
+
+Run on 22 December 2026 on Ubuntu 24.04 with Python 3.13 and Node.js 22.
+
+| Suite | Result |
+|---|---|
+| Backend | 77 passed |
+| Agent | 22 passed, 4 skipped (Windows only) |
+| Dashboard unit | 9 passed |
+| Android, on simulated Android 9, 10, 14 and 16 | 35 passed, lint clean, release build succeeds |
+| Kotlin client against a real TLS backend | Passed. Included in the 35. |
+| End to end, including 375 px layouts and Content Security Policy errors | 1 scenario passed |
+| `pip-audit`, `npm audit` | No known vulnerabilities |
+
+| Measurement | Result |
+|---|---|
+| Heartbeat round trip, 500 requests, other tests running | median 12 ms, 95th percentile 26 ms |
+| Device list | median 9 ms, 95th percentile 20 ms |
+| Backend memory, idle CPU | 98 MB, 0.1% |
+| Agent memory | about 50 MB |
+
+Defects found by testing and fixed: page prefetching was refused, shutdown hung while a dashboard was
+open, the live socket mishandled cancellation, new devices had unreadable charts, and the overview
+implied that unchecked devices were fine. In the Android app, refusals lost their explanation and a
+failing system service could block "Forget this phone".
+
+### Not tested
+
+- Windows 10 or 11, including DPAPI key storage and every PowerShell check. Four Windows-only tests
+  are skipped on Linux.
+- Any real phone, its hardware key storage and background reporting. Simulated Android has no
+  keystore, so enrolling from the app's own screen has never run from start to finish.
+- The Qube
+- PostgreSQL
+- The CI workflow itself, which has not run yet
+- Load, long-running stability and screen readers
