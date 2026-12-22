@@ -415,25 +415,40 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
     # Windows shortens the temporary folder to RUNNER~1, which a scanner may not accept.
     folder = tmp_path.resolve() / "scan"
     folder.mkdir()
+
+    def powershell(script):
+        command = ["powershell", "-NoProfile", "-Command", script]
+        run = subprocess.run(command, capture_output=True, text=True)
+        return f"{run.stdout}{run.stderr}"
+
+    # GitHub turns most of Defender off and excludes whole drives. Turn it back on
+    # before the file is written, so that nothing remembers the file as excluded.
+    log = powershell("""
+      foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
+      Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
+      Start-Sleep 10
+      Get-MpComputerStatus | Format-List AM*, *Enabled, AntivirusSignature*
+      Get-MpPreference | Format-List Excl*, Disable*, *Action*, *Threat*, MAPS*
+    """)
     (folder / "test.com").write_text(eicar)
-    # GitHub excludes whole drives from scanning. Undo that, then scan only this folder.
-    script = f"""
-      foreach ($p in (Get-MpPreference).ExclusionPath) {{ Remove-MpPreference -ExclusionPath $p }}
-      "excluded: $((Get-MpPreference).ExclusionPath)"
-      Get-MpComputerStatus | Format-List AMRunningMode, AntivirusEnabled, AntivirusSignatureAge
-      & "$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe" -Scan -ScanType 3 -File '{folder}'
-      "scan exit code: $LASTEXITCODE, file still there: $(Test-Path '{folder}\\test.com')"
-      Get-MpThreat | Format-List ThreatName, SeverityID, Resources
-    """
-    scan = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True
-    )
+    log += powershell(f"""
+      foreach ($i in 1..3) {{
+        & "$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe" -Scan -ScanType 3 -File '{folder}'
+        "exit code $LASTEXITCODE, file still there: $(Test-Path '{folder}\\test.com')"
+        if (Get-MpThreatDetection) {{ break }}
+        Start-Sleep 10
+      }}
+      Get-MpThreatDetection | Format-List *
+      Get-MpThreat | Format-List *
+      Get-WinEvent 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 15 |
+        Format-List TimeCreated, Id, Message
+    """)
     for _ in range(20):
         listing = defender.defender()
         found = [i for i in listing.items if "EICAR" in i["name"].upper()]
         if found:
             break
         time.sleep(3)
-    assert found, f"{listing.detail} {scan.stdout} {scan.stderr}"
+    assert found, f"{listing.detail} {log}"
     warnings.warn(str(found), stacklevel=1)
     assert found[0]["severity"] == "high" and found[0]["path"].lower().endswith("test.com")
