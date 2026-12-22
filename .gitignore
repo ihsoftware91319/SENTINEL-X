@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+test-results/
+playwright-report/
+.gradle/
+local.properties
+# runtime data and secrets must never be committed
+.sentinel/
+*.db
+*.db-*
+*.key
+*.pem
+.env
+.env.*
+!.env.example

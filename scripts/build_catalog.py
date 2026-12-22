@@ -1,0 +1,185 @@
+"""Single source for the feature inventory. Writes the backend catalogue and docs/FEATURE_MATRIX.md.
+
+Edit the tables below, then run:  python scripts/build_catalog.py
+"""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+CLASSES = {
+    "NOW": "Implement now",
+    "LIMITED": "Implement with limitations",
+    "ADAPTER": "Build adapter for future hardware",
+    "VENDOR": "Await manufacturer integration",
+    "NOT_POSSIBLE": "Not possible under current permissions",
+}
+STATES = {"WORKING": "Working", "PARTIAL": "Partly working", "PLANNED": "Not built yet"}
+
+MODULES = [
+    ("overview", "Overview", "Devices, their reporting state and recent activity."),
+    ("devices", "Device Intelligence", "What each enrolled device is and can do."),
+    ("android", "Android Security", "Security posture of enrolled Android phones."),
+    ("windows", "Windows Security", "Processes, services, startup and Defender state."),
+    ("network", "Network Radar", "Live connections, attribution and discovery."),
+    ("threats", "Threat Center", "Indicators, classification and incidents."),
+    ("biometric", "Biometric Security", "Biometric gates for sensitive actions."),
+    ("sensors", "Sensor Intelligence", "Sensor inventory and fused motion signals."),
+    (
+        "presence",
+        "Owner Presence",
+        "An estimate, never proof, that the owner has the device.",
+    ),
+    ("wearable", "Smartwatch Integration", "Qube companion and wearable adapters."),
+    ("antitheft", "Anti-Theft", "Theft risk, protective locking and recovery."),
+    ("apps", "Application Security", "Installed apps, permissions and changes."),
+    ("firewall", "Firewall", "Windows Defender Firewall rules with approval."),
+    ("forensics", "Digital Forensics", "Timelines, evidence and integrity."),
+    ("vault", "Secure Vault", "Encrypted file storage."),
+    ("analyst", "AI Analyst", "Local-first explanation of recorded evidence."),
+    ("automation", "Automation Center", "Policies, approvals and actions."),
+    ("reports", "Reports", "Exportable summaries."),
+    ("manager", "Device Manager", "Enroll, rename, revoke and delete devices."),
+    ("settings", "Settings", "Account, sessions, system and audit log."),
+]
+
+# id, module, name, class, state, windows capability, android capability, note
+F = [
+    ("status", "overview", "Live device status", "NOW", "PARTIAL", "system.info", "system.info",
+     "From signed heartbeats. Run for real on Linux only. Android hides total CPU use from apps."),
+    ("activity", "overview", "Recent activity", "NOW", "WORKING", None, None,
+     "Read from the tamper-evident audit log."),
+    ("capabilities", "devices", "Capability detection", "NOW", "PARTIAL", "system.info", "system.info",
+     "Windows, Android and Linux checks are written. Only Linux has run on a real machine."),
+    ("history", "devices", "Resource history", "NOW", "WORKING", "system.info", "system.info",
+     "Up to 24 hours. Gaps are shown as gaps."),
+    ("android-info", "android", "Device and OS facts", "NOW", "PARTIAL", None, "system.info",
+     "Patch level, encryption, screen lock and USB debugging appear on the device page and the overview. Not yet run on a real phone."),
+    ("android-config", "android", "Security configuration review", "LIMITED", "PLANNED", None, "security.config",
+     "Accessibility services and device admins are readable. Per-app unknown-source grants are only partly visible."),
+    ("privacy-indicators", "android", "Camera and microphone use by other apps", "NOT_POSSIBLE", "PLANNED", None, None,
+     "Normal apps cannot see which other app is using the camera or microphone."),
+    ("processes", "windows", "Process monitoring", "NOW", "PLANNED", "system.processes", None,
+     "Details of protected processes need an elevated agent."),
+    ("services", "windows", "Service monitoring", "NOW", "PLANNED", "system.services", None, ""),
+    ("startup", "windows", "Startup and scheduled task changes", "NOW", "PLANNED", "system.startup", None, ""),
+    ("software", "windows", "Installed software inventory", "NOW", "PLANNED", "system.software", None, ""),
+    ("defender", "windows", "Microsoft Defender status", "NOW", "PLANNED", "defender.status", None,
+     "Reads Defender's own state. Does not replace antivirus."),
+    ("security-events", "windows", "Windows Security event log", "LIMITED", "PLANNED", "events.security", None,
+     "Reading the Security log needs administrator rights."),
+    ("ransomware", "windows", "Ransomware early warning", "LIMITED", "PLANNED", "files.watch", None,
+     "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."),
+    ("connections", "network", "Live connections by application", "NOW", "PLANNED", "net.connections", "net.vpn", ""),
+    ("bandwidth", "network", "Bandwidth per device", "NOW", "PLANNED", "net.bandwidth", "net.usage",
+     "Totals are already collected in heartbeats; the module and its chart are not built."),
+    ("dns", "network", "DNS visibility", "LIMITED", "PLANNED", "net.dns", "net.vpn",
+     "Apps that use their own encrypted DNS are not visible."),
+    ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,
+     "Needs Npcap. Encrypted payloads stay unreadable."),
+    ("discovery", "network", "Unknown devices on your network", "LIMITED", "PLANNED", "net.connections", None,
+     "Only on networks you confirm you administer."),
+    ("honeypot", "network", "Decoy services", "LIMITED", "PLANNED", None, None,
+     "Isolated listeners on private addresses only."),
+    ("intel", "threats", "Threat intelligence lookups", "NOW", "PLANNED", None, None,
+     "AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally."),
+    ("classify", "threats", "Threat classification", "NOW", "PLANNED", None, None,
+     "Known malicious, suspicious, unusual or benign. Country alone is never a reason."),
+    ("incidents", "threats", "Incident tracking", "NOW", "PLANNED", None, None, ""),
+    ("breach", "threats", "Data breach checks", "LIMITED", "PLANNED", None, None,
+     "Passwords use k-anonymity range queries. Email lookups need a paid provider key."),
+    ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",
+     "The OS returns only success or failure. Templates are never available to apps."),
+    ("bio-events", "biometric", "Device unlock events", "LIMITED", "PLANNED", None, "security.config",
+     "Failed unlock counts need the device admin role."),
+    ("sensor-registry", "sensors", "Sensor registry", "NOW", "PARTIAL", None, "sensors.registry",
+     "Vendor, type, rate and power for each sensor the phone lists. Not yet run on a real phone."),
+    ("fusion", "sensors", "Motion fusion", "LIMITED", "PLANNED", None, "sensors.motion",
+     "Android 9 and later stop sensor events in the background without a foreground service."),
+    ("presence-score", "presence", "Owner confidence", "LIMITED", "PLANNED", None, "sensors.motion",
+     "An inference with its reasons shown. Never treated as identity."),
+    ("qube-link", "wearable", "Qube connection monitoring", "ADAPTER", "PLANNED", None, "bluetooth.companion",
+     "Possible only if the watch keeps a standard Bluetooth bond. Needs a test with the watch."),
+    ("qube-notify", "wearable", "Alerts on the Qube", "LIMITED", "PLANNED", None, "notifications.post",
+     "Indirect: the vendor app mirrors phone notifications. Needs a test with the watch."),
+    ("qube-battery", "wearable", "Qube battery level", "ADAPTER", "PLANNED", None, "bluetooth.companion",
+     "Only if the watch exposes the standard Battery Service."),
+    ("qube-health", "wearable", "Qube health data", "VENDOR", "PLANNED", None, None,
+     "No public API or SDK from Zero Lifestyle was found."),
+    ("lock", "antitheft", "Protective screen lock", "LIMITED", "PLANNED", None, "security.config",
+     "Needs the device admin role, which you grant and can remove at any time."),
+    ("theft-score", "antitheft", "Theft risk assessment", "LIMITED", "PLANNED", None, "sensors.motion", ""),
+    ("sim", "antitheft", "SIM change notice", "LIMITED", "PLANNED", None, "telephony.sim",
+     "SIM state is visible. SIM serial numbers are not available to normal apps since Android 10."),
+    ("locate", "antitheft", "Device location", "LIMITED", "PLANNED", None, "location.gps",
+     "Needs location permission, power and a connection."),
+    ("app-inventory", "apps", "App inventory and changes", "NOW", "PLANNED", "system.software", "apps.inventory", ""),
+    ("app-permissions", "apps", "Permission analysis", "NOW", "PLANNED", None, "apps.inventory", ""),
+    ("fw-view", "firewall", "View firewall state and rules", "NOW", "PLANNED", "firewall.read", None, ""),
+    ("fw-manage", "firewall", "Create and toggle rules", "LIMITED", "PLANNED", "firewall.manage", None,
+     "Needs an elevated agent and your approval for each change."),
+    ("timeline", "forensics", "Event timeline", "NOW", "PLANNED", None, None, ""),
+    ("fim", "forensics", "File integrity monitoring", "NOW", "PLANNED", "files.watch", None, ""),
+    ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),
+    ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PLANNED", None, None,
+     "Runs on Ollama. Read-only: it can never run commands."),
+    ("policies", "automation", "Policies and approvals", "NOW", "PLANNED", None, None,
+     "Fixed rules decide. AI output never triggers an action."),
+    ("wipe", "automation", "Remote wipe", "LIMITED", "PLANNED", None, "security.config",
+     "Always needs approval. Recent Android versions limit it to managed devices."),
+    ("reports-export", "reports", "Exportable reports", "NOW", "PLANNED", None, None, ""),
+    ("enroll", "manager", "Secure enrollment", "NOW", "WORKING", "identity.key", "identity.key",
+     "One-time code plus a private key that never leaves the device."),
+    ("revoke", "manager", "Rename, revoke and delete", "NOW", "WORKING", None, None, ""),
+    ("account", "settings", "Account and sessions", "NOW", "WORKING", None, None, ""),
+    ("audit", "settings", "Tamper-evident audit log", "NOW", "WORKING", None, None, ""),
+]  # fmt: skip
+
+
+def main() -> None:
+    modules = [dict(zip(("id", "name", "summary"), m, strict=True)) for m in MODULES]
+    features = [
+        {
+            "id": f[0], "module": f[1], "name": f[2], "classification": f[3], "state": f[4],
+            "capability": {"windows": f[5], "android": f[6]}, "note": f[7],
+        }
+        for f in F
+    ]  # fmt: skip
+    ids = {m["id"] for m in modules}
+    assert all(f["module"] in ids for f in features), "unknown module"
+    assert len({f["id"] for f in features}) == len(features), "duplicate id"
+    out = ROOT / "backend/sentinel_backend/data/catalog.json"
+    out.write_text(
+        json.dumps({"modules": modules, "features": features}, indent=1) + "\n",
+        encoding="utf-8", newline="\n",
+    )  # fmt: skip
+
+    lines = [
+        "# Feature matrix", "",
+        "Generated by `scripts/build_catalog.py`. The dashboard shows the same data.", "",
+        "**Plan** is what can honestly be built. **Build state** is what exists today.", "",
+        "Whether a device supports a feature is measured by its agent, not assumed here.", "",
+    ]  # fmt: skip
+    for m in modules:
+        rows = [f for f in features if f["module"] == m["id"]]
+        lines += [
+            f"## {m['name']}",
+            "",
+            "| Feature | Plan | Build state | Notes |",
+            "|---|---|---|---|",
+        ]
+        lines += [
+            f"| {f['name']} | {CLASSES[f['classification']]} | {STATES[f['state']]} | {f['note']} |"
+            for f in rows
+        ]
+        lines.append("")
+    (ROOT / "docs/FEATURE_MATRIX.md").write_text(
+        "\n".join(lines), encoding="utf-8", newline="\n"
+    )
+    counts = {s: sum(f["state"] == s for f in features) for s in STATES}
+    print(f"{len(features)} features: {counts}")
+
+
+if __name__ == "__main__":
+    main()

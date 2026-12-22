@@ -1,0 +1,164 @@
+"""Endpoints called by device agents. Every request is signed by the device's own key."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+from sqlalchemy import delete, select, update
+
+from ..errors import ApiError, too_many
+from ..models import (
+    Device,
+    DeviceCapability,
+    DeviceHeartbeat,
+    EnrollmentCode,
+    EvidenceClass,
+)
+from ..schemas import CapabilityReportIn, EnrollIn, EnrollOut, HeartbeatAck, HeartbeatIn
+from ..security import key_fingerprint, load_device_key, normalize_code, utcnow, verify_signature
+from ..services import audit
+from ..services.audit import Actor
+from .deps import CurrentDevice, Signed, State, client_ip
+
+router = APIRouter(prefix="/agent", tags=["agent"])
+
+
+def _limit(request: Request, state: State) -> None:
+    if wait := state.enroll_limit.hit(client_ip(request)):
+        raise too_many(wait)
+
+
+@router.post("/enroll", status_code=201)
+def enroll(
+    data: EnrollIn,
+    request: Request,
+    state: State,
+    signed: Signed,
+    _: Annotated[None, Depends(_limit)],
+) -> EnrollOut:
+    """Exchange a one-time code for a device identity.
+
+    The request is signed with the new key, which proves the caller holds the private half.
+    """
+    try:
+        key = load_device_key(data.public_key)
+    except ValueError as exc:
+        raise ApiError(422, "bad_key", str(exc)) from exc
+    if signed.device_id != "enroll" or not verify_signature(key, signed.signature, signed.message):
+        raise ApiError(401, "bad_signature", "The request signature is not valid.")
+
+    ip = client_ip(request)
+    now = utcnow()
+    fingerprint = key_fingerprint(key)
+    error: ApiError | None = None
+    device_id = ""
+    with state.db.write() as db:
+        code = db.scalar(
+            select(EnrollmentCode)
+            .where(
+                EnrollmentCode.code_mac
+                == state.key.mac("enroll", normalize_code(data.code).encode())
+            )
+            .with_for_update()
+        )
+        if code is None or code.used_at or now >= code.expires_at:
+            error = ApiError(403, "bad_code", "That enrollment code is wrong, used or expired.")
+        elif db.scalar(select(Device.id).where(Device.key_fingerprint == fingerprint)):
+            error = ApiError(409, "key_in_use", "This device key is already enrolled.")
+        if error or code is None:
+            audit.record(
+                db, state.key, Actor("anonymous", None, "Unknown device", ip), "device.enroll",
+                outcome="denied",
+                detail={"reason": error.code if error else "bad_code", "platform": data.platform},
+            )  # fmt: skip
+        else:
+            device = Device(
+                owner_id=code.created_by, status="active", enrolled_at=now, last_seen_at=now,
+                key_fingerprint=fingerprint,
+                **data.model_dump(exclude={"code"}),
+            )  # fmt: skip
+            db.add(device)
+            db.flush()
+            code.used_at, code.device_id = now, device.id
+            device_id = device.id
+            audit.record(
+                db, state.key, Actor("device", device.id, device.name, ip), "device.enroll",
+                target_id=device.id,
+                detail={"platform": data.platform, "key_fingerprint": fingerprint},
+            )  # fmt: skip
+    state.hub.publish("audit" if error else "devices")
+    if error:
+        raise error
+    return EnrollOut(
+        device_id=device_id,
+        heartbeat_interval_seconds=state.settings.report_interval(data.platform),
+    )
+
+
+@router.post("/heartbeat")
+def heartbeat(data: HeartbeatIn, device: CurrentDevice, state: State) -> HeartbeatAck:
+    now = utcnow()
+    with state.db.write() as db:
+        db.add(
+            DeviceHeartbeat(
+                device_id=device.id,
+                received_at=now,
+                evidence=EvidenceClass.REAL_OBSERVATION,
+                **data.model_dump(),
+            )
+        )
+        db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
+        platform = db.get_one(Device, device.id).platform
+    state.hub.publish("devices")
+    return HeartbeatAck(heartbeat_interval_seconds=state.settings.report_interval(platform))
+
+
+@router.put("/capabilities", status_code=204)
+def capabilities(data: CapabilityReportIn, device: CurrentDevice, state: State) -> None:
+    """Replace this device's capability report. Status changes are audited."""
+    now = utcnow()
+    with state.db.write() as db:
+        row = db.get_one(Device, device.id)
+        before = {
+            c.key: c.status
+            for c in db.scalars(
+                select(DeviceCapability).where(DeviceCapability.device_id == device.id)
+            )
+        }
+        db.execute(delete(DeviceCapability).where(DeviceCapability.device_id == device.id))
+        db.expunge_all()
+        db.add_all(
+            DeviceCapability(
+                device_id=device.id,
+                evidence=EvidenceClass.REAL_OBSERVATION,
+                checked_at=now,
+                **c.model_dump(),
+            )
+            for c in data.capabilities
+        )
+        db.execute(
+            update(Device)
+            .where(Device.id == device.id)
+            .values(
+                capabilities_at=now,
+                last_seen_at=now,
+                agent_version=data.agent_version,
+                os_version=data.os_version or row.os_version,
+            )
+        )
+        after = {c.key: c.status.value for c in data.capabilities}
+        changed = {
+            k: {"from": before.get(k), "to": after.get(k)}
+            for k in sorted(before.keys() | after.keys())
+            if before.get(k) != after.get(k)
+        }
+        if not before:
+            audit.record(
+                db, state.key, device, "device.capabilities_reported", target_id=device.id,
+                detail={"count": len(after)},
+            )  # fmt: skip
+        elif changed:
+            audit.record(
+                db, state.key, device, "device.capabilities_changed", target_id=device.id,
+                detail={"changes": changed},
+            )  # fmt: skip
+    state.hub.publish("devices")

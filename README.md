@@ -1,1 +1,57 @@
-# SENTINEL-X
+# SENTINEL X
+
+Personal security for devices you own. It runs on your own computer, needs no cloud account, and
+says plainly what it can and cannot do.
+
+**Status: 0.1.0, first vertical slice.** You can run the backend, sign in, enroll a computer, see
+its real status and capabilities, revoke it, and check a tamper-evident audit log. An
+Android app that enrolls and reports is included but has not run on a real phone. Threat detection
+and most other modules are **not built yet**. The dashboard marks them
+"Planned". See the [feature matrix](docs/FEATURE_MATRIX.md).
+
+It does not replace antivirus software. Keep Microsoft Defender on.
+
+## Quick start
+
+You need Python 3.11+, Node.js 20.9+ and Git Bash (on Windows).
+
+```bash
+bash scripts/setup.sh
+```
+
+```bash
+bash scripts/start.sh
+```
+
+1. Open <http://127.0.0.1:8765> and enter the setup token printed in the terminal.
+2. Choose **Enroll a device** and copy the command.
+3. In a second terminal, run it with the path to the agent: `.venv/Scripts/sentinel-agent` on
+   Windows, `.venv/bin/sentinel-agent` on Linux.
+4. Start reporting: `.venv/Scripts/sentinel-agent run`
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `backend/` | FastAPI service, database, migrations. Also serves the built dashboard. |
+| `dashboard/` | Next.js dashboard, exported as static files |
+| `agents/windows/` | Agent for Windows 10/11. Runs on Linux too. |
+| `agents/android/` | Android app |
+| `scripts/` | Setup, start, development, tests, feature catalogue |
+| `docs/` | Documentation |
+
+## Documentation
+
+[Installation](docs/INSTALLATION.md) ·
+[Android](docs/ANDROID_SETUP.md) ·
+[Architecture](docs/PROJECT_ARCHITECTURE.md) ·
+[Feature matrix](docs/FEATURE_MATRIX.md) ·
+[Device research](docs/COMPATIBILITY.md) ·
+[API](docs/API_DOCUMENTATION.md) ·
+[Database](docs/DATABASE_SCHEMA.md) ·
+[Security model](docs/SECURITY_MODEL.md) ·
+[Threat model](docs/THREAT_MODEL.md) ·
+[Design system](docs/DESIGN_SYSTEM.md) ·
+[Testing](docs/TESTING_GUIDE.md) ·
+[Roadmap](docs/ROADMAP.md) ·
+[Changelog](CHANGELOG.md)

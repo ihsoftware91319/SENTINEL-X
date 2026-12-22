@@ -1,0 +1,128 @@
+/** Types mirror backend/sentinel_backend/schemas.py. */
+
+export type Capability =
+  | "AVAILABLE" | "LIMITED" | "UNAVAILABLE" | "PERMISSION_REQUIRED"
+  | "HARDWARE_REQUIRED" | "OS_RESTRICTED" | "FUTURE_COMPATIBLE" | "NOT_TESTED";
+export type Evidence = "REAL_OBSERVATION" | "EXTERNAL_INTEL" | "INFERRED" | "DEMO";
+export type Presence = "online" | "delayed" | "offline" | "never" | "revoked";
+
+export interface User { id: string; username: string; role: "owner" | "viewer" }
+export interface Health { status: "ok"; version: string; setup_required: boolean }
+
+export interface Reading {
+  received_at: string;
+  evidence: Evidence;
+  cpu_percent: number | null;
+  memory_percent: number | null;
+  memory_total_bytes: number | null;
+  disk_percent: number | null;
+  disk_total_bytes: number | null;
+  battery_percent: number | null;
+  battery_charging: boolean | null;
+  net_sent_bytes: number | null;
+  net_recv_bytes: number | null;
+  uptime_seconds: number | null;
+}
+
+export interface DeviceCapability {
+  key: string;
+  status: Capability;
+  evidence: Evidence;
+  detail: string;
+  data: Record<string, unknown>;
+  checked_at: string;
+}
+
+export interface Device {
+  id: string;
+  name: string;
+  platform: "android" | "windows" | "linux";
+  status: "active" | "revoked";
+  presence: Presence;
+  report_interval_seconds: number;
+  manufacturer: string | null;
+  model: string | null;
+  os_version: string | null;
+  agent_version: string;
+  key_fingerprint: string;
+  key_storage: string;
+  enrolled_at: string;
+  last_seen_at: string | null;
+  capabilities_at: string | null;
+  revoked_at: string | null;
+  latest: Reading | null;
+  capabilities: DeviceCapability[];
+}
+
+export interface Feature {
+  id: string;
+  module: string;
+  name: string;
+  classification: "NOW" | "LIMITED" | "ADAPTER" | "VENDOR" | "NOT_POSSIBLE";
+  state: "WORKING" | "PARTIAL" | "PLANNED";
+  capability: { windows: string | null; android: string | null };
+  note: string;
+}
+export interface Catalog {
+  modules: { id: string; name: string; summary: string }[];
+  features: Feature[];
+}
+
+export interface AuditEntry {
+  seq: number;
+  at: string;
+  actor_type: "user" | "device" | "system" | "anonymous";
+  actor_label: string;
+  action: string;
+  outcome: "success" | "denied";
+  target_id: string | null;
+  detail: Record<string, unknown>;
+  ip: string | null;
+}
+export interface AuditPage { items: AuditEntry[]; next_before: number | null }
+export interface AuditVerification { ok: boolean; entries: number; broken_at: number | null; reason: string | null }
+
+export interface Session {
+  id: string; created_at: string; last_seen_at: string; expires_at: string;
+  ip: string; user_agent: string; current: boolean;
+}
+export interface SystemInfo {
+  version: string; listen: string; tls: boolean; tls_fingerprint: string | null; database: string; database_bytes: number | null;
+  data_dir: string; heartbeat_interval_seconds: number; heartbeat_retention_days: number;
+  session_idle_minutes: number; session_absolute_hours: number;
+}
+export interface IssuedCode { id: string; code: string; expires_at: string }
+export interface CodeStatus { state: "waiting" | "used" | "expired"; device_id: string | null }
+
+export class ApiError extends Error {
+  constructor(readonly status: number, readonly code: string, message: string) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: {
+        "X-Sentinel-Request": "1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "unreachable", "Cannot reach the SENTINEL X backend. Check that it is running.");
+  }
+  if (response.status === 204) return undefined as T;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      data?.error?.code ?? "unknown",
+      data?.error?.message ?? `The backend answered with status ${response.status}.`,
+    );
+  }
+  return data as T;
+}

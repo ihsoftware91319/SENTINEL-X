@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import type { Device, Reading } from "./api";
+import { ago, bytes, duration, findings, percent, rates, timeWindow, unchecked, withGaps } from "./facts";
+
+const device = (over: Partial<Device>): Device =>
+  ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
+const cap = (key: string, data: Record<string, unknown>) =>
+  ({ key, data, status: "AVAILABLE" }) as unknown as Device["capabilities"][number];
+const reading = (sec: number, total: number | null) =>
+  ({ received_at: new Date(sec * 1000).toISOString(), net_recv_bytes: total, net_sent_bytes: total === null ? null : 0 }) as Reading;
+
+describe("findings", () => {
+  it("reports nothing when nothing was observed", () => {
+    expect(findings([device({})])).toEqual([]);
+  });
+  it("lists serious facts first and ignores revoked devices", () => {
+    const caps = [
+      cap("defender.status", { realtime_enabled: true, signature_age_days: 12 }),
+      cap("firewall.read", { profiles: { Domain: true, Public: false } }),
+    ];
+    const found = findings([device({ presence: "offline", capabilities: caps }), device({ id: "r", status: "revoked", capabilities: caps })]);
+    expect(found.map((f) => f.title)).toEqual([
+      "Firewall is off for Public networks", "Not reporting", "Defender definitions are 12 days old",
+    ]);
+  });
+});
+
+it("reads phone security settings", () => {
+  const config = { screen_lock: false, storage_encrypted: true, usb_debugging: true, security_patch: "2020-06-05" };
+  const phone = device({ platform: "android", capabilities: [cap("security.config", config)] });
+  expect(findings([phone], Date.parse("2020-08-01")).map((f) => f.id)).toEqual(["d:lock", "d:adb"]);
+  expect(findings([phone], Date.parse("2021-07-01")).map((f) => f.title)).toContain("Android security patch is 12 months old");
+  expect(unchecked([phone])).toEqual([]);
+  expect(unchecked([device({ platform: "android" })])[0]?.missing).toBe("security settings");
+});
+
+it("names devices whose protection was not checked", () => {
+  const untested = { ...cap("firewall.read", {}), status: "NOT_TESTED" as const };
+  expect(unchecked([device({ capabilities: [cap("defender.status", {}), untested] })]).map((u) => u.missing)).toEqual(["firewall"]);
+  expect(unchecked([device({ capabilities: [cap("defender.status", {}), cap("firewall.read", {})] })])).toEqual([]);
+});
+
+describe("series", () => {
+  it("shortens the window for a new device but never below five minutes", () => {
+    const m = 60_000;
+    expect(timeWindow([90 * m], 60, 100 * m)).toEqual([90 * m, 100 * m]);
+    expect(timeWindow([99 * m], 60, 100 * m)).toEqual([95 * m, 100 * m]);
+    expect(timeWindow([1 * m], 60, 100 * m)).toEqual([40 * m, 100 * m]);
+    expect(timeWindow([], 60, 100 * m)).toEqual([40 * m, 100 * m]);
+  });
+  it("breaks the line across missing reports only", () => {
+    const p = (t: number) => ({ t: t * 1000, value: 1 });
+    expect(withGaps([p(0), p(30), p(300)], 30).map((x) => x.value)).toEqual([1, 1, null, 1]);
+  });
+  it("computes rates and never shows a negative one after a restart", () => {
+    expect(rates([reading(0, 1000), reading(10, 2000), reading(20, 50), reading(30, 150)]).map((p) => p.value))
+      .toEqual([100, null, 10]);
+  });
+  it("keeps unmeasured counters unmeasured", () => {
+    expect(rates([reading(0, 0), reading(10, null), reading(20, 500)]).map((p) => p.value)).toEqual([null]);
+  });
+});
+
+it("formats, without turning missing values into zero", () => {
+  expect(percent(null)).toBe("Not measured");
+  expect(bytes(null)).toBe("Not measured");
+  expect(bytes(0)).toBe("0 B");
+  expect(bytes(1536)).toBe("1.5 KB");
+  expect(duration(90061)).toBe("1 d 1 h");
+  expect(ago(new Date(0).toISOString(), 125_000)).toBe("2 min ago");
+});

@@ -1,0 +1,730 @@
+{
+ "modules": [
+  {
+   "id": "overview",
+   "name": "Overview",
+   "summary": "Devices, their reporting state and recent activity."
+  },
+  {
+   "id": "devices",
+   "name": "Device Intelligence",
+   "summary": "What each enrolled device is and can do."
+  },
+  {
+   "id": "android",
+   "name": "Android Security",
+   "summary": "Security posture of enrolled Android phones."
+  },
+  {
+   "id": "windows",
+   "name": "Windows Security",
+   "summary": "Processes, services, startup and Defender state."
+  },
+  {
+   "id": "network",
+   "name": "Network Radar",
+   "summary": "Live connections, attribution and discovery."
+  },
+  {
+   "id": "threats",
+   "name": "Threat Center",
+   "summary": "Indicators, classification and incidents."
+  },
+  {
+   "id": "biometric",
+   "name": "Biometric Security",
+   "summary": "Biometric gates for sensitive actions."
+  },
+  {
+   "id": "sensors",
+   "name": "Sensor Intelligence",
+   "summary": "Sensor inventory and fused motion signals."
+  },
+  {
+   "id": "presence",
+   "name": "Owner Presence",
+   "summary": "An estimate, never proof, that the owner has the device."
+  },
+  {
+   "id": "wearable",
+   "name": "Smartwatch Integration",
+   "summary": "Qube companion and wearable adapters."
+  },
+  {
+   "id": "antitheft",
+   "name": "Anti-Theft",
+   "summary": "Theft risk, protective locking and recovery."
+  },
+  {
+   "id": "apps",
+   "name": "Application Security",
+   "summary": "Installed apps, permissions and changes."
+  },
+  {
+   "id": "firewall",
+   "name": "Firewall",
+   "summary": "Windows Defender Firewall rules with approval."
+  },
+  {
+   "id": "forensics",
+   "name": "Digital Forensics",
+   "summary": "Timelines, evidence and integrity."
+  },
+  {
+   "id": "vault",
+   "name": "Secure Vault",
+   "summary": "Encrypted file storage."
+  },
+  {
+   "id": "analyst",
+   "name": "AI Analyst",
+   "summary": "Local-first explanation of recorded evidence."
+  },
+  {
+   "id": "automation",
+   "name": "Automation Center",
+   "summary": "Policies, approvals and actions."
+  },
+  {
+   "id": "reports",
+   "name": "Reports",
+   "summary": "Exportable summaries."
+  },
+  {
+   "id": "manager",
+   "name": "Device Manager",
+   "summary": "Enroll, rename, revoke and delete devices."
+  },
+  {
+   "id": "settings",
+   "name": "Settings",
+   "summary": "Account, sessions, system and audit log."
+  }
+ ],
+ "features": [
+  {
+   "id": "status",
+   "module": "overview",
+   "name": "Live device status",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "system.info",
+    "android": "system.info"
+   },
+   "note": "From signed heartbeats. Run for real on Linux only. Android hides total CPU use from apps."
+  },
+  {
+   "id": "activity",
+   "module": "overview",
+   "name": "Recent activity",
+   "classification": "NOW",
+   "state": "WORKING",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Read from the tamper-evident audit log."
+  },
+  {
+   "id": "capabilities",
+   "module": "devices",
+   "name": "Capability detection",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "system.info",
+    "android": "system.info"
+   },
+   "note": "Windows, Android and Linux checks are written. Only Linux has run on a real machine."
+  },
+  {
+   "id": "history",
+   "module": "devices",
+   "name": "Resource history",
+   "classification": "NOW",
+   "state": "WORKING",
+   "capability": {
+    "windows": "system.info",
+    "android": "system.info"
+   },
+   "note": "Up to 24 hours. Gaps are shown as gaps."
+  },
+  {
+   "id": "android-info",
+   "module": "android",
+   "name": "Device and OS facts",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": "system.info"
+   },
+   "note": "Patch level, encryption, screen lock and USB debugging appear on the device page and the overview. Not yet run on a real phone."
+  },
+  {
+   "id": "android-config",
+   "module": "android",
+   "name": "Security configuration review",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "security.config"
+   },
+   "note": "Accessibility services and device admins are readable. Per-app unknown-source grants are only partly visible."
+  },
+  {
+   "id": "privacy-indicators",
+   "module": "android",
+   "name": "Camera and microphone use by other apps",
+   "classification": "NOT_POSSIBLE",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Normal apps cannot see which other app is using the camera or microphone."
+  },
+  {
+   "id": "processes",
+   "module": "windows",
+   "name": "Process monitoring",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "system.processes",
+    "android": null
+   },
+   "note": "Details of protected processes need an elevated agent."
+  },
+  {
+   "id": "services",
+   "module": "windows",
+   "name": "Service monitoring",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "system.services",
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "startup",
+   "module": "windows",
+   "name": "Startup and scheduled task changes",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "system.startup",
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "software",
+   "module": "windows",
+   "name": "Installed software inventory",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "system.software",
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "defender",
+   "module": "windows",
+   "name": "Microsoft Defender status",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "defender.status",
+    "android": null
+   },
+   "note": "Reads Defender's own state. Does not replace antivirus."
+  },
+  {
+   "id": "security-events",
+   "module": "windows",
+   "name": "Windows Security event log",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "events.security",
+    "android": null
+   },
+   "note": "Reading the Security log needs administrator rights."
+  },
+  {
+   "id": "ransomware",
+   "module": "windows",
+   "name": "Ransomware early warning",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "files.watch",
+    "android": null
+   },
+   "note": "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."
+  },
+  {
+   "id": "connections",
+   "module": "network",
+   "name": "Live connections by application",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "net.connections",
+    "android": "net.vpn"
+   },
+   "note": ""
+  },
+  {
+   "id": "bandwidth",
+   "module": "network",
+   "name": "Bandwidth per device",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "net.bandwidth",
+    "android": "net.usage"
+   },
+   "note": "Totals are already collected in heartbeats; the module and its chart are not built."
+  },
+  {
+   "id": "dns",
+   "module": "network",
+   "name": "DNS visibility",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "net.dns",
+    "android": "net.vpn"
+   },
+   "note": "Apps that use their own encrypted DNS are not visible."
+  },
+  {
+   "id": "capture",
+   "module": "network",
+   "name": "Packet metadata capture",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "net.capture",
+    "android": null
+   },
+   "note": "Needs Npcap. Encrypted payloads stay unreadable."
+  },
+  {
+   "id": "discovery",
+   "module": "network",
+   "name": "Unknown devices on your network",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "net.connections",
+    "android": null
+   },
+   "note": "Only on networks you confirm you administer."
+  },
+  {
+   "id": "honeypot",
+   "module": "network",
+   "name": "Decoy services",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Isolated listeners on private addresses only."
+  },
+  {
+   "id": "intel",
+   "module": "threats",
+   "name": "Threat intelligence lookups",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally."
+  },
+  {
+   "id": "classify",
+   "module": "threats",
+   "name": "Threat classification",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Known malicious, suspicious, unusual or benign. Country alone is never a reason."
+  },
+  {
+   "id": "incidents",
+   "module": "threats",
+   "name": "Incident tracking",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "breach",
+   "module": "threats",
+   "name": "Data breach checks",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Passwords use k-anonymity range queries. Email lookups need a paid provider key."
+  },
+  {
+   "id": "bio-gate",
+   "module": "biometric",
+   "name": "Biometric app gate",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "biometric.hello",
+    "android": "biometric.prompt"
+   },
+   "note": "The OS returns only success or failure. Templates are never available to apps."
+  },
+  {
+   "id": "bio-events",
+   "module": "biometric",
+   "name": "Device unlock events",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "security.config"
+   },
+   "note": "Failed unlock counts need the device admin role."
+  },
+  {
+   "id": "sensor-registry",
+   "module": "sensors",
+   "name": "Sensor registry",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": "sensors.registry"
+   },
+   "note": "Vendor, type, rate and power for each sensor the phone lists. Not yet run on a real phone."
+  },
+  {
+   "id": "fusion",
+   "module": "sensors",
+   "name": "Motion fusion",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "sensors.motion"
+   },
+   "note": "Android 9 and later stop sensor events in the background without a foreground service."
+  },
+  {
+   "id": "presence-score",
+   "module": "presence",
+   "name": "Owner confidence",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "sensors.motion"
+   },
+   "note": "An inference with its reasons shown. Never treated as identity."
+  },
+  {
+   "id": "qube-link",
+   "module": "wearable",
+   "name": "Qube connection monitoring",
+   "classification": "ADAPTER",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "bluetooth.companion"
+   },
+   "note": "Possible only if the watch keeps a standard Bluetooth bond. Needs a test with the watch."
+  },
+  {
+   "id": "qube-notify",
+   "module": "wearable",
+   "name": "Alerts on the Qube",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "notifications.post"
+   },
+   "note": "Indirect: the vendor app mirrors phone notifications. Needs a test with the watch."
+  },
+  {
+   "id": "qube-battery",
+   "module": "wearable",
+   "name": "Qube battery level",
+   "classification": "ADAPTER",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "bluetooth.companion"
+   },
+   "note": "Only if the watch exposes the standard Battery Service."
+  },
+  {
+   "id": "qube-health",
+   "module": "wearable",
+   "name": "Qube health data",
+   "classification": "VENDOR",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "No public API or SDK from Zero Lifestyle was found."
+  },
+  {
+   "id": "lock",
+   "module": "antitheft",
+   "name": "Protective screen lock",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "security.config"
+   },
+   "note": "Needs the device admin role, which you grant and can remove at any time."
+  },
+  {
+   "id": "theft-score",
+   "module": "antitheft",
+   "name": "Theft risk assessment",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "sensors.motion"
+   },
+   "note": ""
+  },
+  {
+   "id": "sim",
+   "module": "antitheft",
+   "name": "SIM change notice",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "telephony.sim"
+   },
+   "note": "SIM state is visible. SIM serial numbers are not available to normal apps since Android 10."
+  },
+  {
+   "id": "locate",
+   "module": "antitheft",
+   "name": "Device location",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "location.gps"
+   },
+   "note": "Needs location permission, power and a connection."
+  },
+  {
+   "id": "app-inventory",
+   "module": "apps",
+   "name": "App inventory and changes",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "system.software",
+    "android": "apps.inventory"
+   },
+   "note": ""
+  },
+  {
+   "id": "app-permissions",
+   "module": "apps",
+   "name": "Permission analysis",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "apps.inventory"
+   },
+   "note": ""
+  },
+  {
+   "id": "fw-view",
+   "module": "firewall",
+   "name": "View firewall state and rules",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "firewall.read",
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "fw-manage",
+   "module": "firewall",
+   "name": "Create and toggle rules",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "firewall.manage",
+    "android": null
+   },
+   "note": "Needs an elevated agent and your approval for each change."
+  },
+  {
+   "id": "timeline",
+   "module": "forensics",
+   "name": "Event timeline",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "fim",
+   "module": "forensics",
+   "name": "File integrity monitoring",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": "files.watch",
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "vault-files",
+   "module": "vault",
+   "name": "Encrypted vault",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "identity.key"
+   },
+   "note": "AES-256-GCM."
+  },
+  {
+   "id": "ai-explain",
+   "module": "analyst",
+   "name": "Explain recorded evidence",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Runs on Ollama. Read-only: it can never run commands."
+  },
+  {
+   "id": "policies",
+   "module": "automation",
+   "name": "Policies and approvals",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Fixed rules decide. AI output never triggers an action."
+  },
+  {
+   "id": "wipe",
+   "module": "automation",
+   "name": "Remote wipe",
+   "classification": "LIMITED",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": "security.config"
+   },
+   "note": "Always needs approval. Recent Android versions limit it to managed devices."
+  },
+  {
+   "id": "reports-export",
+   "module": "reports",
+   "name": "Exportable reports",
+   "classification": "NOW",
+   "state": "PLANNED",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "enroll",
+   "module": "manager",
+   "name": "Secure enrollment",
+   "classification": "NOW",
+   "state": "WORKING",
+   "capability": {
+    "windows": "identity.key",
+    "android": "identity.key"
+   },
+   "note": "One-time code plus a private key that never leaves the device."
+  },
+  {
+   "id": "revoke",
+   "module": "manager",
+   "name": "Rename, revoke and delete",
+   "classification": "NOW",
+   "state": "WORKING",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "account",
+   "module": "settings",
+   "name": "Account and sessions",
+   "classification": "NOW",
+   "state": "WORKING",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": ""
+  },
+  {
+   "id": "audit",
+   "module": "settings",
+   "name": "Tamper-evident audit log",
+   "classification": "NOW",
+   "state": "WORKING",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": ""
+  }
+ ]
+}

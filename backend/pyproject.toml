@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinel-backend"
+version = "0.1.0"
+description = "SENTINEL X central backend"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.34,<1",
+  "websockets>=14",
+  "sqlalchemy>=2.0.36,<3",
+  "alembic>=1.14,<2",
+  "pydantic>=2.10,<3",
+  "pydantic-settings>=2.7,<3",
+  "anyio>=4.6",
+  "argon2-cffi>=23.1",
+  "cryptography>=44",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.28", "ruff>=0.9", "pip-audit>=2.7"]
+
+[project.scripts]
+sentinel-backend = "sentinel_backend.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sentinel_backend*"]
+
+[tool.setuptools.package-data]
+sentinel_backend = ["data/*.json", "migrations/*.mako"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"sentinel_backend/migrations/*" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
