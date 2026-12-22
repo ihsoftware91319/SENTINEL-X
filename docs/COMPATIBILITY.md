@@ -63,6 +63,10 @@ laptop (22H2), for about 13 minutes at the time of this record:
 | Change history | No change happened, so not shown to work there |
 | Installed software | Not looked at |
 
+Version 0.4.0 ran on the same laptop later that day. It read Defender's detections completely, 273
+running programs (3 without a file path) and 121 connections (13 not linked to a program). Again no
+rule found anything, so a real detection or incident has not been seen on Windows 10.
+
 Windows 11 has not been tried. Any check that fails reports "Not tested" with the reason.
 
 Microsoft documents Defender's severity 3 as high and 4 as severe, while Defender itself is known to

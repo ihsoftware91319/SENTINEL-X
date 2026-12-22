@@ -364,7 +364,7 @@
     "windows": "defender.status",
     "android": null
    },
-   "note": "What Defender found in the last 30 days and what became of it. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
+   "note": "What Defender found in the last 30 days and what became of it. Seen reading a real detection only on Windows Server. A Windows 10 laptop reads the list too, but had nothing on it to show."
   },
   {
    "id": "detect",
