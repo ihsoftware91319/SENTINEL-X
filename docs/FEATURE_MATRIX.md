@@ -56,7 +56,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Threat intelligence lookups | Implement now | Partly working | AbuseIPDB, URLhaus and AlienVault OTX, each off until you add your own key. Only addresses are sent. Tested with stand-ins, not yet with a real key. |
-| Microsoft Defender's detections | Implement now | Partly working | What Defender found in the last 30 days and what became of it. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| Microsoft Defender's detections | Implement now | Partly working | What Defender found in the last 30 days and what became of it. Seen reading a real detection only on Windows Server. A Windows 10 laptop reads the list too, but had nothing on it to show. |
 | Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10. |
 | Threat classification | Implement now | Partly working | Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a serious detection by Microsoft Defender. Country alone is never a reason. |
 | Incident tracking | Implement now | Partly working | Joins events about the same file, address or account. Tested with made-up events, not yet with a real incident. |
