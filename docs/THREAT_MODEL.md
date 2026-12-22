@@ -20,6 +20,9 @@
 | A compromised device hides or floods events | At most 500 open events per device | Yes | A device can always leave things out |
 | A threat database is hostile or broken | Fixed addresses, no redirects, size limit, strict reading | Yes, with stand-ins | It can still lie about an address |
 | A device makes the backend ask about many addresses | Daily limit, limited queue, public addresses only | Yes | That day's lookups are used up |
+| Someone makes the backend change a computer | Password per change, only blocking changes exist | Yes | Unwanted blocks, by someone who knows the password |
+| A false backend gives an agent orders | Signed changes, bound to device and time | Yes | First contact after updating an old agent |
+| A block cuts the computer off | Router, DNS, DHCP, home network and Windows files are refused | Yes | Blocking an address or program you need. Undo it. |
 | Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
 | Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |
 

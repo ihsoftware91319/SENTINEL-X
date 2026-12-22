@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CircleHelp, ShieldAlert, TriangleAlert } from "lucide-react";
+import { CircleHelp, ClipboardCheck, ShieldAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { AuditList } from "@/components/audit-list";
@@ -10,12 +10,13 @@ import { EnrollDialog } from "@/components/enroll-dialog";
 import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
 import { api, type AuditPage } from "@/lib/api";
 import { ago, findings, PLATFORM_TEXT, unchecked, waiting } from "@/lib/facts";
-import { useCatalog, useDetection, useDevices, useNow } from "@/lib/hooks";
+import { useActions, useCatalog, useDetection, useDevices, useNow } from "@/lib/hooks";
 
 export default function Overview() {
   const devices = useDevices();
   const catalog = useCatalog();
   const detection = useDetection();
+  const actions = useActions();
   const activity = useQuery({ queryKey: ["audit", "recent"], queryFn: () => api<AuditPage>("/audit?limit=8") });
   const now = useNow();
   const [enrolling, setEnrolling] = useState(false);
@@ -30,7 +31,8 @@ export default function Overview() {
   const events = open ? open.malicious + open.suspicious + open.unusual : 0;
   const pending = waiting(detection.data?.coverage ?? []);
   const incidents = detection.data?.open_incidents ?? 0;
-  const attention = issues.length + events;
+  const decisions = actions.data?.waiting.filter((a) => a.state === "waiting").length ?? 0;
+  const attention = issues.length + events + decisions;
   const features = catalog.data?.features ?? [];
   const count = (s: string) => features.filter((f) => f.state === s).length;
 
@@ -89,6 +91,15 @@ export default function Overview() {
                       <div>
                         <Link href="/m/threats" className="underline decoration-edge underline-offset-4 hover:decoration-accent">{events} security {events === 1 ? "event" : "events"} to review</Link>
                         <p className="text-sm text-soft">{[["malicious", open.malicious], ["suspicious", open.suspicious], ["unusual", open.unusual]].filter(([, n]) => n).map(([l, n]) => `${n} ${l}`).join(", ")}{incidents > 0 && `. ${incidents} open ${incidents === 1 ? "incident" : "incidents"}.`}</p>
+                      </div>
+                    </li>
+                  )}
+                  {decisions > 0 && (
+                    <li className="flex gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
+                      <ClipboardCheck size={18} className="mt-1 shrink-0 text-accent" aria-hidden />
+                      <div>
+                        <Link href="/m/automation" className="underline decoration-edge underline-offset-4 hover:decoration-accent">{decisions} {decisions === 1 ? "change waits" : "changes wait"} for your decision</Link>
+                        <p className="text-sm text-soft">Nothing happens until you approve.</p>
                       </div>
                     </li>
                   )}

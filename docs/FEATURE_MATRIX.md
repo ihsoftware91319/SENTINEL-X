@@ -111,8 +111,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| View firewall state and rules | Implement now | Not built yet |  |
-| Create and toggle rules | Implement with limitations | Not built yet | Needs an elevated agent and your approval for each change. |
+| View firewall state and rules | Implement now | Partly working | Every rule in Windows Firewall, read every 15 minutes. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| Block, undo and turn on | Implement with limitations | Partly working | Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 
 ## Digital Forensics
 
@@ -137,7 +137,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Policies and approvals | Implement now | Not built yet | Fixed rules decide. AI output never triggers an action. |
+| Policies and approvals | Implement now | Partly working | Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. So far the only changes are to the firewall. AI output never triggers an action. |
 | Remote wipe | Implement with limitations | Not built yet | Always needs approval. Recent Android versions limit it to managed devices. |
 
 ## Reports

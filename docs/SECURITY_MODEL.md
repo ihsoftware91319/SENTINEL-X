@@ -14,7 +14,8 @@
 | Device identity | P-256 key generated on the device. One-time enrollment code. |
 | Agent requests | Signed over method, path, time, nonce and body. Replays rejected. |
 | Transport | Loopback only, unless TLS is configured. Agents pin the certificate. |
-| Critical actions | Revoke and delete ask for the password again |
+| Critical actions | Revoke, delete and every change to a computer ask for the password again |
+| Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
 | Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
 | API keys | Encrypted with `server.key`, never shown again, never logged |
@@ -41,6 +42,14 @@
   remove one. Your verdicts are in the audit log.
 - **Masking of secrets in commands is a best effort.** It covers names such as `password`, `token`
   and `api-key`, not a bare secret without a name.
+- **The agent runs as administrator from a folder you can write to.** Malware running as you could
+  change the agent itself. The signature does not protect against that.
+- **An agent updated from before 0.5.0 trusts the first server key it receives.** New enrollments get
+  the key together with the one-time code.
+- **A block stops an address, port or program, not an attacker.** Malware can use another address or
+  file name. A program that updates into another folder is no longer covered.
+- **Blocks stay when you revoke or delete a device.** Undo them first, or run
+  `sentinel-agent remove-blocks` on that computer as administrator.
 - **Rate limits reset** when the backend restarts.
 - **No second factor** for the dashboard yet.
 - **No signed updates** yet. Install only from a source you trust.

@@ -10,7 +10,7 @@ import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 
 const MAX_ROWS = 200;
 const KIND: Record<InventoryKind, string> = {
-  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts", defender: "Defender detections",
+  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts", defender: "Defender detections", firewall: "Firewall rules",
 };
 
 type Column = [title: string, cell: (i: Item, now: number) => ReactNode];
@@ -65,13 +65,22 @@ const COLUMNS: Record<InventoryKind, Column[]> = {
     ["It had run", (i) => (i.executed === null ? <span className="text-faint">Not stated</span> : i.executed ? "Yes" : "No")],
     ["Latest", (i, now) => ago(String(i.last_at), now)], ["File", (i) => path(i.path)],
   ],
+  firewall: [
+    ["Rule", (i) => <>{i.name}{i.action_id && <span className="block text-xs text-accent">Made by SENTINEL X</span>}</>],
+    ["On", (i) => (i.enabled ? "Yes" : "No")],
+    ["Effect", (i) => `${i.action === "block" ? "Blocks" : "Allows"} ${i.direction === "in" ? "incoming" : "outgoing"}`],
+    ["Networks", (i) => i.profiles],
+    ["Ports", (i) => `${i.protocol ?? "Any"}${i.local_ports ? ` ${i.local_ports}` : ""}${i.remote_ports ? ` to ${i.remote_ports}` : ""}`],
+    ["Other side", (i) => (i.remote_addresses ? <span className="break-all">{String(i.remote_addresses)}</span> : "Any")],
+    ["Program", (i) => (i.program ? path(i.program) : i.service ? `Service ${i.service}` : "Any")],
+  ],
   software: [
     ["Program", (i) => i.name], ["Version", (i) => (i.version ? i.version : <span className="text-faint">Not stated</span>)],
     ["Publisher", (i) => (i.publisher ? i.publisher : <span className="text-faint">Not stated</span>)],
   ],
 };
 
-function List({ device, kind }: { device: Device; kind: InventoryKind }) {
+export function List({ device, kind }: { device: Device; kind: InventoryKind }) {
   const now = useNow();
   const [search, setSearch] = useState("");
   const query = useQuery({

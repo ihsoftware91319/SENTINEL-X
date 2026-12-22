@@ -28,11 +28,18 @@
 - [x] What Microsoft Defender detected, as security events
 - [x] Related events joined into incidents, with notes
 
+## Done in 0.5.0
+
+- [x] Fixed policy on what may be changed, and requests that wait for your approval
+- [x] Firewall rules listed. Block an address, port or program, undo it, and turn the firewall on
+- [x] Optional policies that prepare a request
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
   sign-ins, Defender and the firewall, and no rule gave a false alarm in the first 13 minutes.
 - [ ] Compare what it shows with Windows itself, and correct any check that misreads it
+- [ ] Block and unblock one address on the Windows 10 laptop
 - [ ] Try each threat database once with a real key
 - [ ] Run the agent as administrator for a day and correct any rule that is too noisy
 - [ ] Run the app on your Infinix using the list in [ANDROID_SETUP.md](ANDROID_SETUP.md)
@@ -40,11 +47,10 @@
 
 ## Next, in order
 
-1. **Policies, approvals and firewall changes**
-2. **AI analyst** on Ollama, read-only
-3. **Anti-theft, owner presence and the Qube adapter,** after the watch test in
+1. **AI analyst** on Ollama, read-only
+2. **Anti-theft, owner presence and the Qube adapter,** after the watch test in
    [COMPATIBILITY.md](COMPATIBILITY.md)
-4. **Vault, file integrity, ransomware warning, reports**
+3. **Vault, file integrity, ransomware warning, reports**
 
 ## Technical debt
 

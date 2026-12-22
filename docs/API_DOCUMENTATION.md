@@ -19,7 +19,7 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /enrollment/codes`, `GET /enrollment/codes/{id}` | Issue a code and watch it. Owner. |
 | `GET /devices`, `GET /devices/{id}` | Devices with latest reading and capabilities |
 | `GET /devices/{id}/heartbeats?minutes=60` | Raw readings, 5 to 1440 minutes |
-| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`, `defender`. |
+| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`, `defender`, `firewall`. |
 | `GET /devices/{id}/changes?limit=50&before=` | Changes to services, startup items and software, newest first |
 | `GET /events?reviewed=false&level=&limit=50&before=` | Security events, newest first |
 | `POST /events/{id}/review` | Set `state` to `open`, `expected` or `resolved`. Owner. Audited. |
@@ -30,12 +30,17 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `GET /intel` | Threat databases and their state. Keys are never returned. |
 | `PUT /intel/{id}`, `DELETE /intel/{id}` | Save `key` and `every_address`, or turn off. Ids: `abuseipdb`, `urlhaus`, `otx`. Owner. Audited. |
 | `POST /intel/check` | Look up one public `address` now. Owner. |
+| `GET /actions` | Changes that wait, blocks in place and the last 50 others |
+| `POST /actions` | Ask for a `change` on `device_id`. Kinds: `block_address`, `block_port`, `block_program`, `firewall_on`. Owner. Audited. |
+| `POST /actions/{id}/approve` | Owner, password required again. Audited. |
+| `POST /actions/{id}/decline`, `/undo` | Decline, or ask to take a block back. Owner. Audited. |
+| `GET /policies`, `PUT /policies/{id}` | Optional policies. Changing one: owner, audited. |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |
-| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "audit" \| "ping"}` |
+| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "actions" \| "audit" \| "ping"}` |
 
 ## Agent endpoints
 
@@ -45,6 +50,10 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /agent/heartbeat` | One reading |
 | `PUT /agent/capabilities` | Replace the capability report |
 | `PUT /agent/inventory` | Replace one list. A failed list is sent with its status and no items. |
+| `POST /agent/actions` | Collect approved changes. Each has a `payload` text and its Ed25519 `signature`. |
+| `POST /agent/actions/{id}/result` | `ok` and `detail` |
+
+The heartbeat answer says with `actions_waiting` whether there is something to collect.
 
 Headers: `X-Sentinel-Device`, `X-Sentinel-Timestamp`, `X-Sentinel-Nonce` (16 to 64 characters from
 `A-Z a-z 0-9 _ -`) and `X-Sentinel-Signature`. The signed text is defined in the

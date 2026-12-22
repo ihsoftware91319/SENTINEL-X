@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, type Catalog, type Detection, type Device, type User } from "./api";
+import { api, type Actions, type Catalog, type Detection, type Device, type User } from "./api";
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<User>("/auth/me") });
 
@@ -12,6 +12,9 @@ export const useDevices = () =>
 
 export const useDetection = () =>
   useQuery({ queryKey: ["events", "detection"], queryFn: () => api<Detection>("/detection"), refetchInterval: 60_000 });
+
+export const useActions = () =>
+  useQuery({ queryKey: ["actions"], queryFn: () => api<Actions>("/actions"), refetchInterval: 20_000 });
 
 export const useCatalog = () =>
   useQuery({ queryKey: ["catalog"], queryFn: () => api<Catalog>("/catalog"), staleTime: Infinity });
@@ -48,6 +51,10 @@ export function useLive(enabled: boolean): boolean {
         if (topic === "intel") {
           void client.invalidateQueries({ queryKey: ["intel"] });
           return;
+        }
+        if (topic === "actions") {
+          void client.invalidateQueries({ queryKey: ["actions"] });
+          void client.invalidateQueries({ queryKey: ["policies"] });
         }
         if (topic === "events") void client.invalidateQueries({ queryKey: ["events"] });
         void client.invalidateQueries({ queryKey: ["audit"] });

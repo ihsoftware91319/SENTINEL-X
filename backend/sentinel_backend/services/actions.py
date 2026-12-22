@@ -129,7 +129,9 @@ def request(
     for other in _same(db, device.id, kind, target):
         current = state_of(other, now)
         if current in (S.WAITING, S.APPROVED, S.SENT):
-            raise ApiError(409, "already_requested", "This change has already been requested.")
+            raise ApiError(
+                409, "already_requested", "This change is already under way. See Automation Center."
+            )
         if (
             kind in policy.BLOCKS
             and current == S.DONE
