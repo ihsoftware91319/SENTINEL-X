@@ -71,6 +71,7 @@ def system(_: Owner, state: State) -> SystemOut:
         data_dir=str(s.data_dir),
         heartbeat_interval_seconds=s.heartbeat_interval_seconds,
         heartbeat_retention_days=s.heartbeat_retention_days,
+        change_retention_days=s.change_retention_days,
         session_idle_minutes=s.session_idle_minutes,
         session_absolute_hours=s.session_absolute_hours,
     )

@@ -47,6 +47,14 @@ class Platform(StrEnum):
     LINUX = "linux"
 
 
+class InventoryKind(StrEnum):
+    PROCESSES = "processes"
+    CONNECTIONS = "connections"
+    SERVICES = "services"
+    STARTUP = "startup"
+    SOFTWARE = "software"
+
+
 class UtcDateTime(TypeDecorator[datetime]):
     """SQLite drops timezones; this keeps every value timezone-aware UTC on both engines."""
 
@@ -185,6 +193,58 @@ class DeviceHeartbeat(Base):
     net_sent_bytes: Mapped[int | None] = mapped_column(BigInteger)
     net_recv_bytes: Mapped[int | None] = mapped_column(BigInteger)
     uptime_seconds: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class DeviceInventory(Base):
+    """The newest list of each kind. Older lists are not kept, only what changed between them."""
+
+    __tablename__ = "device_inventories"
+    __table_args__ = (
+        CheckConstraint(_in("kind", InventoryKind), name="kind"),
+        CheckConstraint(_in("status", CapabilityStatus), name="status"),
+        CheckConstraint(_in("evidence", EvidenceClass), name="evidence"),
+    )
+
+    device_id: Mapped[str] = mapped_column(
+        ForeignKey("devices.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(16), primary_key=True)
+    # The latest attempt. It can fail while an older list is still held.
+    status: Mapped[str] = mapped_column(String(24))
+    detail: Mapped[str] = mapped_column(String(500))
+    checked_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    # The list itself. Null collected_at means no list was ever received.
+    evidence: Mapped[str] = mapped_column(String(24))
+    collected_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    scope: Mapped[str | None] = mapped_column(String(16))
+    truncated: Mapped[bool]
+    items: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+
+
+class DeviceChange(Base):
+    """A difference between two lists. `at` is when it was noticed, not when it happened."""
+
+    __tablename__ = "device_changes"
+    __table_args__ = (
+        CheckConstraint(_in("kind", InventoryKind), name="kind"),
+        CheckConstraint("change IN ('added', 'removed', 'changed')", name="change"),
+        CheckConstraint(_in("evidence", EvidenceClass), name="evidence"),
+        Index("ix_device_changes_device_id_id", "device_id", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(16))
+    # The change happened after this list and before `at`.
+    since: Mapped[datetime] = mapped_column(UtcDateTime)
+    at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
+    evidence: Mapped[str] = mapped_column(String(24))
+    change: Mapped[str] = mapped_column(String(8))
+    name: Mapped[str] = mapped_column(String(200))
+    before: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+    after: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
 
 
 class RequestNonce(Base):

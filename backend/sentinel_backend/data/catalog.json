@@ -112,7 +112,7 @@
     "windows": "system.info",
     "android": "system.info"
    },
-   "note": "From signed heartbeats. Run for real on Linux only. Android hides total CPU use from apps."
+   "note": "From signed heartbeats. Run on Linux and Windows Server, not yet on a real phone. Android hides total CPU use from apps."
   },
   {
    "id": "activity",
@@ -136,7 +136,7 @@
     "windows": "system.info",
     "android": "system.info"
    },
-   "note": "Windows, Android and Linux checks are written. Only Linux has run on a real machine."
+   "note": "Run on Linux and Windows Server. The Android checks have not run on a real phone."
   },
   {
    "id": "history",
@@ -191,60 +191,60 @@
    "module": "windows",
    "name": "Process monitoring",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "system.processes",
     "android": null
    },
-   "note": "Details of protected processes need an elevated agent."
+   "note": "Details of protected processes need an elevated agent. Command lines are not collected. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "services",
    "module": "windows",
    "name": "Service monitoring",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "system.services",
     "android": null
    },
-   "note": ""
+   "note": "Lists services and records added, removed and altered ones. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "startup",
    "module": "windows",
    "name": "Startup and scheduled task changes",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "system.startup",
     "android": null
    },
-   "note": ""
+   "note": "Other accounts' tasks need an elevated agent. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "software",
    "module": "windows",
    "name": "Installed software inventory",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "system.software",
     "android": null
    },
-   "note": ""
+   "note": "Store apps are not included. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "defender",
    "module": "windows",
    "name": "Microsoft Defender status",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "defender.status",
     "android": null
    },
-   "note": "Reads Defender's own state. Does not replace antivirus."
+   "note": "Reads Defender's own state. Does not replace antivirus. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "security-events",
@@ -275,12 +275,12 @@
    "module": "network",
    "name": "Live connections by application",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "net.connections",
     "android": "net.vpn"
    },
-   "note": ""
+   "note": "Computers only, one snapshot a minute. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
   },
   {
    "id": "bandwidth",

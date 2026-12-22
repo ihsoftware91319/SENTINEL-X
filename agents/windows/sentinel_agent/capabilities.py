@@ -214,9 +214,11 @@ def _software() -> Result:
 def _defender() -> Result:
     data = powershell(
         "Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,"
-        "AntivirusSignatureAge | ConvertTo-Json -Compress"
+        "AntivirusSignatureAge,IsTamperProtected,AMRunningMode,QuickScanAge | "
+        "ConvertTo-Json -Compress"
     )
     on = data["RealTimeProtectionEnabled"]
+    scan_age = data["QuickScanAge"]
     return Result(
         "AVAILABLE",
         f"Defender status is readable. Real-time protection is {'on' if on else 'off'}.",
@@ -224,6 +226,11 @@ def _defender() -> Result:
             "antivirus_enabled": data["AntivirusEnabled"],
             "realtime_enabled": on,
             "signature_age_days": data["AntivirusSignatureAge"],
+            "tamper_protected": data["IsTamperProtected"],
+            # "Passive Mode" means another antivirus is in charge.
+            "running_mode": data["AMRunningMode"],
+            # Windows reports a huge number when no quick scan has ever run.
+            "quick_scan_age_days": scan_age if scan_age is not None and scan_age < 36500 else None,
         },
     )
 

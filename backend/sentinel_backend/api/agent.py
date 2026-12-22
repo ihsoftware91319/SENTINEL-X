@@ -13,9 +13,16 @@ from ..models import (
     EnrollmentCode,
     EvidenceClass,
 )
-from ..schemas import CapabilityReportIn, EnrollIn, EnrollOut, HeartbeatAck, HeartbeatIn
+from ..schemas import (
+    CapabilityReportIn,
+    EnrollIn,
+    EnrollOut,
+    HeartbeatAck,
+    HeartbeatIn,
+    InventoryIn,
+)
 from ..security import key_fingerprint, load_device_key, normalize_code, utcnow, verify_signature
-from ..services import audit
+from ..services import audit, inventory
 from ..services.audit import Actor
 from .deps import CurrentDevice, Signed, State, client_ip
 
@@ -162,3 +169,13 @@ def capabilities(data: CapabilityReportIn, device: CurrentDevice, state: State) 
                 detail={"changes": changed},
             )  # fmt: skip
     state.hub.publish("devices")
+
+
+@router.put("/inventory", status_code=204)
+def put_inventory(data: InventoryIn, device: CurrentDevice, state: State) -> None:
+    """Replace one list and record what changed since the previous one."""
+    now = utcnow()
+    with state.db.write() as db:
+        inventory.store(db, device.id, data, now)
+        db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
+    state.hub.publish("inventory")

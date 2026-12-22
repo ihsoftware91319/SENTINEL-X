@@ -5,14 +5,25 @@ from fastapi import APIRouter, Query
 from sqlalchemy import delete, select
 
 from ..errors import ApiError
-from ..models import Device, DeviceHeartbeat, EnrollmentCode, RequestNonce
+from ..models import (
+    Device,
+    DeviceChange,
+    DeviceHeartbeat,
+    DeviceInventory,
+    EnrollmentCode,
+    InventoryKind,
+    RequestNonce,
+)
 from ..schemas import (
+    ChangeOut,
+    ChangePage,
     ConfirmIn,
     DeviceOut,
     DeviceRenameIn,
     EnrollmentCodeOut,
     EnrollmentCodeStatus,
     HeartbeatOut,
+    InventoryOut,
 )
 from ..security import new_enrollment_code, normalize_code, utcnow
 from ..services import audit
@@ -92,6 +103,36 @@ def heartbeats(
             .order_by(DeviceHeartbeat.received_at)
         ).all()
         return [HeartbeatOut.model_validate(r) for r in rows]
+
+
+@router.get("/devices/{device_id}/inventory/{kind}")
+def get_inventory(
+    device_id: str, kind: InventoryKind, _: CurrentUser, state: State
+) -> InventoryOut | None:
+    """The newest list of one kind, or null when the device never reported one."""
+    with state.db.read() as db:
+        _get(db, device_id)
+        row = db.get(DeviceInventory, (device_id, kind))
+        return InventoryOut.model_validate(row) if row else None
+
+
+@router.get("/devices/{device_id}/changes")
+def list_changes(
+    device_id: str,
+    _: CurrentUser,
+    state: State,
+    before: Annotated[int | None, Query(ge=1)] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> ChangePage:
+    """Changes to services, startup items and software, newest first."""
+    query = select(DeviceChange).where(DeviceChange.device_id == device_id)
+    if before:
+        query = query.where(DeviceChange.id < before)
+    with state.db.read() as db:
+        _get(db, device_id)
+        rows = db.scalars(query.order_by(DeviceChange.id.desc()).limit(limit + 1)).all()
+        items = [ChangeOut.model_validate(r) for r in rows[:limit]]
+    return ChangePage(items=items, next_before=items[-1].id if len(rows) > limit else None)
 
 
 @router.patch("/devices/{device_id}")

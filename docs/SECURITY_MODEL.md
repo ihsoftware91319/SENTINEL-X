@@ -27,6 +27,11 @@
 - **A device can lie.** The signature proves which device sent a reading, not that it is true. An
   administrator-level attacker on that device controls what it reports.
 - **The Windows device key uses DPAPI, not a TPM.** Malware running as you could use it.
+- **Change history has blind spots.** A change made and undone between two reports is not seen. The
+  first report, and the first one after switching the agent to or from administrator, only set a
+  starting point.
+- **Masking of secrets in commands is a best effort.** It covers names such as `password`, `token`
+  and `api-key`, not a bare secret without a name.
 - **Rate limits reset** when the backend restarts.
 - **No second factor** for the dashboard yet.
 - **No signed updates** yet. Install only from a source you trust.
@@ -34,5 +39,7 @@
 
 ## Never collected
 
-Fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
+Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
 traffic is not decrypted.
+
+Remote addresses are kept only in the newest connection snapshot, so there is no browsing history.

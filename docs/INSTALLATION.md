@@ -71,6 +71,7 @@ Environment variables, read at start:
 | `SENTINEL_HEARTBEAT_INTERVAL_SECONDS` | `30` | How often devices report |
 | `SENTINEL_ANDROID_INTERVAL_SECONDS` | `900` | How often phones are expected to report |
 | `SENTINEL_HEARTBEAT_RETENTION_DAYS` | `7` | How long readings are kept |
+| `SENTINEL_CHANGE_RETENTION_DAYS` | `90` | How long the change history is kept |
 | `SENTINEL_SESSION_IDLE_MINUTES` | `60` | Sign out after inactivity |
 | `SENTINEL_SESSION_ABSOLUTE_HOURS` | `24` | Sign out regardless of activity |
 

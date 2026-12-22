@@ -72,7 +72,7 @@ export default function SettingsPage() {
   const rows: [string, string][] = s ? [
     ["Version", s.version], ["Address", s.listen], ["Encrypted connections (TLS)", s.tls ? "On" : "Off, this computer only"],
     ["Database", `${s.database}${s.database_bytes === null ? "" : `, ${bytes(s.database_bytes)}`}`], ["Data folder", s.data_dir],
-    ["Devices report every", `${s.heartbeat_interval_seconds} seconds`], ["Readings kept for", `${s.heartbeat_retention_days} days`],
+    ["Devices report every", `${s.heartbeat_interval_seconds} seconds`], ["Readings kept for", `${s.heartbeat_retention_days} days`], ["Changes kept for", `${s.change_retention_days} days`],
     ["Sign out after", `${s.session_idle_minutes} idle minutes or ${s.session_absolute_hours} hours`],
   ] : [];
   return (

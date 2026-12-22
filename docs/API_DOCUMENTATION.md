@@ -19,12 +19,14 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /enrollment/codes`, `GET /enrollment/codes/{id}` | Issue a code and watch it. Owner. |
 | `GET /devices`, `GET /devices/{id}` | Devices with latest reading and capabilities |
 | `GET /devices/{id}/heartbeats?minutes=60` | Raw readings, 5 to 1440 minutes |
+| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`. |
+| `GET /devices/{id}/changes?limit=50&before=` | Changes to services, startup items and software, newest first |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |
-| `WS /live` | `{"topic": "devices" \| "audit" \| "ping"}` |
+| `WS /live` | `{"topic": "devices" \| "inventory" \| "audit" \| "ping"}` |
 
 ## Agent endpoints
 
@@ -33,6 +35,7 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /agent/enroll` | Exchange a code for a device id |
 | `POST /agent/heartbeat` | One reading |
 | `PUT /agent/capabilities` | Replace the capability report |
+| `PUT /agent/inventory` | Replace one list. A failed list is sent with its status and no items. |
 
 Headers: `X-Sentinel-Device`, `X-Sentinel-Timestamp`, `X-Sentinel-Nonce` (16 to 64 characters from
 `A-Z a-z 0-9 _ -`) and `X-Sentinel-Signature`. The signed text is defined in the

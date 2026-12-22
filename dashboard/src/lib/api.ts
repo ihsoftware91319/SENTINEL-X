@@ -54,6 +54,19 @@ export interface Device {
   capabilities: DeviceCapability[];
 }
 
+export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software";
+/** Fields differ per kind and are listed in schemas.py. Null means the device could not read it. */
+export type Item = { key: string } & Record<string, string | number | boolean | null>;
+export interface Inventory {
+  kind: InventoryKind; status: Capability; detail: string; checked_at: string; evidence: Evidence;
+  collected_at: string | null; truncated: boolean; items: Item[];
+}
+export interface Change {
+  id: number; kind: InventoryKind; since: string; at: string; evidence: Evidence;
+  change: "added" | "removed" | "changed"; name: string; before: Item | null; after: Item | null;
+}
+export interface ChangePage { items: Change[]; next_before: number | null }
+
 export interface Feature {
   id: string;
   module: string;
@@ -88,7 +101,7 @@ export interface Session {
 }
 export interface SystemInfo {
   version: string; listen: string; tls: boolean; tls_fingerprint: string | null; database: string; database_bytes: number | null;
-  data_dir: string; heartbeat_interval_seconds: number; heartbeat_retention_days: number;
+  data_dir: string; heartbeat_interval_seconds: number; heartbeat_retention_days: number; change_retention_days: number;
   session_idle_minutes: number; session_absolute_hours: number;
 }
 export interface IssuedCode { id: string; code: string; expires_at: string }

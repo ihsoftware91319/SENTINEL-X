@@ -1,11 +1,18 @@
 """Request and response bodies."""
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Generic, Literal, Self, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
-from .models import CapabilityStatus, EvidenceClass, Platform
+from .models import CapabilityStatus, EvidenceClass, InventoryKind, Platform
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Username = Annotated[
@@ -150,6 +157,124 @@ class CapabilityOut(Out):
     checked_at: datetime
 
 
+Key = Annotated[str, StringConstraints(min_length=1, max_length=700)]
+Label = Annotated[str, StringConstraints(max_length=200)]
+Line = Annotated[str, StringConstraints(max_length=500)]
+Port = Annotated[int, Field(ge=0, le=65535)]
+
+
+class Item(In):
+    key: Key
+
+
+class ProcessItem(Item):
+    name: Label
+    pid: Count
+    path: Line | None
+    user: Label | None
+    started_at: datetime | None
+    memory_bytes: Count | None
+
+
+class ConnectionItem(Item):
+    protocol: Literal["tcp", "udp"]
+    local_address: Label
+    local_port: Port
+    remote_address: Label | None
+    remote_port: Port | None
+    state: Label | None
+    pid: Count | None
+    process: Label | None
+
+
+class ServiceItem(Item):
+    name: Label
+    display_name: Label | None
+    state: Label | None
+    start_type: Label | None
+    path: Line | None
+    account: Label | None
+
+
+class StartupItem(Item):
+    name: Label
+    source: Literal["run", "task"]
+    location: Line | None
+    command: Line | None
+    user: Label | None
+    # Null when Windows does not say.
+    enabled: bool | None
+
+
+class SoftwareItem(Item):
+    name: Label
+    version: Label | None
+    publisher: Label | None
+
+
+KindT = TypeVar("KindT")
+ItemT = TypeVar("ItemT", bound=Item)
+
+
+class _InventoryIn(In, Generic[KindT, ItemT]):
+    kind: KindT
+    status: CapabilityStatus
+    detail: Annotated[str, StringConstraints(max_length=500)]
+    scope: Literal["admin", "user", "none"]
+    truncated: bool
+    items: Annotated[list[ItemT], Field(max_length=3000)]
+
+    @property
+    def collected(self) -> bool:
+        return self.status in (CapabilityStatus.AVAILABLE, CapabilityStatus.LIMITED)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> Self:
+        if not self.collected and self.items:
+            raise ValueError("a failed list cannot have items")
+        if len({i.key for i in self.items}) != len(self.items):
+            raise ValueError("duplicate item key")
+        return self
+
+
+InventoryIn = Annotated[
+    _InventoryIn[Literal[InventoryKind.PROCESSES], ProcessItem]
+    | _InventoryIn[Literal[InventoryKind.CONNECTIONS], ConnectionItem]
+    | _InventoryIn[Literal[InventoryKind.SERVICES], ServiceItem]
+    | _InventoryIn[Literal[InventoryKind.STARTUP], StartupItem]
+    | _InventoryIn[Literal[InventoryKind.SOFTWARE], SoftwareItem],
+    Field(discriminator="kind"),
+]
+
+
+class InventoryOut(Out):
+    kind: InventoryKind
+    status: CapabilityStatus
+    detail: str
+    checked_at: datetime
+    evidence: EvidenceClass
+    collected_at: datetime | None
+    truncated: bool
+    items: list[dict[str, Any]]
+
+
+class ChangeOut(Out):
+    id: int
+    kind: InventoryKind
+    since: datetime
+    at: datetime
+    evidence: EvidenceClass
+    change: Literal["added", "removed", "changed"]
+    name: str
+    before: dict[str, Any] | None
+    after: dict[str, Any] | None
+
+
+class ChangePage(Out):
+    items: list[ChangeOut]
+    next_before: int | None
+
+
 class DeviceOut(Out):
     id: str
     name: str
@@ -210,5 +335,6 @@ class SystemOut(Out):
     data_dir: str
     heartbeat_interval_seconds: int
     heartbeat_retention_days: int
+    change_retention_days: int
     session_idle_minutes: int
     session_absolute_hours: int

@@ -10,6 +10,8 @@ erDiagram
   users ||--o{ enrollment_codes : creates
   devices ||--o{ device_capabilities : reports
   devices ||--o{ device_heartbeats : sends
+  devices ||--o{ device_inventories : lists
+  devices ||--o{ device_changes : records
   devices ||--o{ request_nonces : uses
   devices |o--o| enrollment_codes : "enrolled with"
 ```
@@ -22,6 +24,8 @@ erDiagram
 | `enrollment_codes` | Keyed hash of the code | 1 day after expiry |
 | `device_capabilities` | Latest status per capability | With the device |
 | `device_heartbeats` | Readings, with nulls for unmeasured values | 7 days |
+| `device_inventories` | Newest list of each kind | Replaced by the next report |
+| `device_changes` | What was added, removed or altered, before and after | 90 days |
 | `request_nonces` | Replay protection | 6 minutes |
 | `audit_logs`, `audit_head` | Chained audit entries | Never removed automatically |
 
@@ -31,7 +35,7 @@ fingerprint.
 ## Planned tables
 
 Added with the module that needs them, so no empty tables exist: `sensor_inventory`,
-`sensor_events`, `network_connections`, `applications`, `application_permissions`,
+`sensor_events`, `applications`, `application_permissions`,
 `security_events`, `threat_indicators`, `threat_intel_cache`, `risk_assessments`, `incidents`,
 `security_policies`, `approval_requests`, `wearable_devices`, `notifications`, `vault_metadata`.
 

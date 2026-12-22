@@ -1,4 +1,4 @@
-import type { AuditEntry, Capability, Device, Reading } from "./api";
+import type { AuditEntry, Capability, Change, Device, Item, Reading } from "./api";
 
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   AVAILABLE: "Available",
@@ -102,7 +102,8 @@ export function findings(devices: Device[], now = Date.now()): Finding[] {
       add("adb", "warn", "USB debugging is on", "Turn it off in Developer options when you are not using it.");
     }
     const defender = data("defender.status");
-    if (defender?.realtime_enabled === false) {
+    // In passive mode another antivirus is in charge, and Defender being off is normal.
+    if (defender?.realtime_enabled === false && !/passive/i.test(String(defender.running_mode ?? ""))) {
       add("defender", "bad", "Defender real-time protection is off",
         "Turn it on in Windows Security, unless another antivirus is in charge.");
     }
@@ -231,4 +232,48 @@ export function ago(iso: string | null, now = Date.now()): string {
 
 export function dateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
+}
+
+const THING: Record<string, string> = { services: "Service", software: "Program" };
+const FIELD: Record<string, string> = {
+  start_type: "Starts", path: "Command", command: "Command", account: "Account", user: "Account",
+  enabled: "On", version: "Version", publisher: "Publisher", name: "Name",
+};
+const said = (v: Item[string] | undefined) => (v === true ? "yes" : v === false ? "no" : String(v));
+
+export function describeChange(c: Change): { title: string; lines: string[] } {
+  const item = c.after ?? c.before;
+  const thing = c.kind === "startup" ? (item?.source === "task" ? "Scheduled task" : "Startup entry") : (THING[c.kind] ?? c.kind);
+  const lines: string[] = [];
+  if (c.change === "changed") {
+    for (const [field, label] of Object.entries(FIELD)) {
+      const a = c.before?.[field], b = c.after?.[field];
+      // Null means unreadable, which the backend does not count as a change either.
+      if (a === undefined || b === undefined || a === null || b === null || a === b) continue;
+      lines.push(`${label}: ${said(a)} → ${said(b)}`);
+    }
+  } else {
+    const what = item?.command ?? item?.path ?? item?.publisher;
+    if (what) lines.push(String(what));
+  }
+  return { title: `${thing} ${c.change}: ${item?.display_name ?? c.name}`, lines };
+}
+
+export function endpoint(address: Item[string] | undefined, port: Item[string] | undefined): string {
+  const host = String(address);
+  return `${host.includes(":") ? `[${host}]` : host}:${port}`;
+}
+
+/** What an open port without a peer means. A firewall may still block it, so this claims no more. */
+export function exposure(i: Item): string {
+  if (i.protocol === "tcp" && i.state !== "listen") return "None";
+  const host = String(i.local_address);
+  if (host === "::1" || host.startsWith("127.") || host.startsWith("::ffff:127.")) return "Open to this device only";
+  return "Open to the network, unless a firewall blocks it";
+}
+
+export function matches(i: Item, search: string): boolean {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = Object.entries(i).filter(([k]) => k !== "key").map(([, v]) => v).join(" ").toLowerCase();
+  return words.every((w) => all.includes(w));
 }

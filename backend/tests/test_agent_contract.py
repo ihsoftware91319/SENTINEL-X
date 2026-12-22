@@ -1,5 +1,6 @@
 """The real agent client talking to the real backend."""
 
+import sys
 import threading
 
 import pytest
@@ -8,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 runner = pytest.importorskip("sentinel_agent.runner")
-from sentinel_agent import __version__  # noqa: E402
+from sentinel_agent import __version__, inventory  # noqa: E402
 from sentinel_agent.client import Client  # noqa: E402
 from sentinel_agent.telemetry import host_facts  # noqa: E402
 
@@ -28,6 +29,12 @@ def test_agent_end_to_end(owner, app, new_code):
     d = owner.get(f"{API}/devices/{device_id}").json()
     assert d["presence"] == "online" and d["latest"]["memory_total_bytes"] > 0
     assert len(d["capabilities"]) >= 15
+
+    # Whatever this machine really runs must pass the server's own rules.
+    for kind in inventory.COLLECTORS:
+        inv = owner.get(f"{API}/devices/{device_id}/inventory/{kind}").json()
+        windows_only = inventory.COLLECTORS[kind].windows_only and sys.platform != "win32"
+        assert bool(inv["items"]) != windows_only, inv["detail"]
 
     owner.post(f"{API}/devices/{device_id}/revoke", json={"password": PASSWORD})
     with pytest.raises(runner.Revoked):

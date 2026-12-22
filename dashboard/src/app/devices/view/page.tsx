@@ -3,10 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState } from "react";
 import { SensorTable } from "@/components/sensor-table";
 import { TimeChart } from "@/components/charts";
-import { Button, CapabilityLabel, Empty, ErrorNote, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
+import { Button, CapabilityLabel, Empty, ErrorNote, Facts, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
 import { api, type Device, type Reading } from "@/lib/api";
 import { ago, bytes, CAPABILITY_NAME, dateTime, duration, percent, PLATFORM_TEXT, rates, sensors, timeWindow, withGaps } from "@/lib/facts";
 import { useNow } from "@/lib/hooks";
@@ -17,18 +17,6 @@ const KEY_STORAGE: Record<string, string> = {
   android_hardware: "Phone's secure hardware", android_software: "Android Keystore, in software",
   windows_dpapi: "Encrypted for the Windows account (DPAPI)", file_0600: "File readable only by its owner",
 };
-
-function Facts({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <dl className="grid gap-x-8 sm:grid-cols-2">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-6 border-b border-line py-2">
-          <dt className="shrink-0 text-soft">{k}</dt><dd className="min-w-0 text-right break-words">{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function View() {
   const id = useSearchParams().get("id") ?? "";
@@ -70,7 +58,7 @@ function View() {
 
         <div role="group" aria-label="Time range" className="flex flex-wrap gap-2">
           {RANGES.map(([m, label]) => (
-            <Button key={m} aria-pressed={m === minutes} className={m === minutes ? "border-accent bg-raised" : ""} onClick={() => setMinutes(m)}>{label}</Button>
+            <Button key={m} aria-pressed={m === minutes} className={m === minutes ? "border-accent! bg-raised" : ""} onClick={() => setMinutes(m)}>{label}</Button>
           ))}
         </div>
         <ErrorNote error={history.error} />
@@ -80,6 +68,13 @@ function View() {
           <TimeChart title="Network traffic, in and out" points={withGaps(rates(rows), d.report_interval_seconds)} format={(n) => `${bytes(n)}/s`} from={from} to={to} />
         </div>
         <p className="text-sm text-faint">Measured on the device and signed with its key. Breaks in a line are times without a report.</p>
+
+        {d.platform !== "android" && (
+          <p className="flex flex-wrap gap-x-6 gap-y-1">
+            <Link href={`/m/windows?device=${d.id}`} className="text-accent underline underline-offset-4">Processes, services, startup and software</Link>
+            <Link href={`/m/network?device=${d.id}`} className="text-accent underline underline-offset-4">Network connections</Link>
+          </p>
+        )}
 
         {sensors(d).length > 0 && <Panel title="Sensors" flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel>}
 

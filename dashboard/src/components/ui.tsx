@@ -72,6 +72,18 @@ export function Panel({ title, action, children, flush }: { title: string; actio
   );
 }
 
+export function Facts({ rows }: { rows: [string, ReactNode][] }) {
+  return (
+    <dl className="grid gap-x-8 sm:grid-cols-2">
+      {rows.map(([k, v]) => (
+        <div key={k} className="flex justify-between gap-6 border-b border-line py-2">
+          <dt className="shrink-0 text-soft">{k}</dt><dd className="min-w-0 text-right break-words">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function PageHeader({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

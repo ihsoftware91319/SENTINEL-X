@@ -37,6 +37,11 @@ export function useLive(enabled: boolean): boolean {
           void client.invalidateQueries({ queryKey: ["devices"] });
           void client.invalidateQueries({ queryKey: ["history"] });
         }
+        if (topic === "inventory") {
+          void client.invalidateQueries({ queryKey: ["inventory"] });
+          void client.invalidateQueries({ queryKey: ["changes"] });
+          return;
+        }
         void client.invalidateQueries({ queryKey: ["audit"] });
       };
       socket.onclose = () => {

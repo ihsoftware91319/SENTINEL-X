@@ -72,7 +72,7 @@ export default function Overview() {
               {issues.length === 0 ? (
                 <div className="px-4 py-4 sm:px-5">
                   <p>Nothing found by the checks that ran.</p>
-                  <p className="mt-1 max-w-[65ch] text-soft">SENTINEL X currently checks reporting state, Defender and Windows Firewall. Threat detection is not built yet, so this does not mean a device is clean.</p>
+                  <p className="mt-1 max-w-[65ch] text-soft">SENTINEL X currently checks reporting state, Defender and Windows Firewall. Changes on a computer are listed in Windows Security. Threat detection is not built yet, so this does not mean a device is clean.</p>
                 </div>
               ) : (
                 <ul>
