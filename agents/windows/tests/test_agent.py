@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import httpx
 import psutil
@@ -331,7 +332,12 @@ def test_windows_security_log_shows_real_events():
     group = ["net", "localgroup", "Administrators", "sentineltest", "/add"]
     try:
         subprocess.run(group, check=True)
-        listing = security_log.security_log()
+        # Windows writes these a moment later.
+        for _ in range(10):
+            listing = security_log.security_log()
+            if any(i["event"] == "admin_added" for i in listing.items):
+                break
+            time.sleep(2)
     finally:
         subprocess.run(["net", "user", "sentineltest", "/delete"], check=True)
     assert listing.status == "AVAILABLE", listing.detail

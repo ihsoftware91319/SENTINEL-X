@@ -12,7 +12,7 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts |
 | `agents/windows/tests` | Probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
 | `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation |
@@ -22,6 +22,22 @@ The Android tests need JDK 17+ and the Android SDK:
 ```bash
 bash scripts/test-android.sh
 ```
+
+## Report for 0.3.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 134 passed | 134 passed |
+| Agent | 39 passed, 15 skipped (Windows only) | 54 passed |
+| Dashboard unit | 15 passed | 15 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+
+On Windows Server the agent read a real failed sign-in, a new account and a new administrator from the
+Security log. With the machine's real lists, the rules reported three open remote control ports, all
+true, and nothing else. The browser test finds a real open port. The other rules were tested only with
+made-up lists.
+
+A Windows laptop runs different software, so expect some rules to need adjusting there.
 
 ## Report for 0.2.0
 
