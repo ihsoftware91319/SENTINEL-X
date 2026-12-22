@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from sqlalchemy import delete, select, update
 
 from sentinel_backend import cli
-from sentinel_backend.app import create_app
+from sentinel_backend.app import Dashboard, create_app
 from sentinel_backend.config import Settings
 from sentinel_backend.models import AuditLog, Base, CapabilityStatus
 from sentinel_backend.security import ServerKey, canonical_request, utcnow
@@ -153,6 +153,19 @@ def test_dashboard_serving(tmp_path):
         r = http.get(path)
         assert r.status_code == 404 and "secret" not in r.text
     assert json.loads(http.get("/api/v1/nope").text)["error"]["code"] == "not_found"
+
+
+@pytest.mark.parametrize(
+    "exported", ["__next.devices.view.__PAGE__.txt", "__next.devices/view/__PAGE__.txt"]
+)
+def test_prefetch_files_have_one_url_on_every_os(tmp_path, exported):
+    # Next.js on Windows splits these names into folders, but the browser asks for dots.
+    file = tmp_path / "devices/view" / exported
+    file.parent.mkdir(parents=True)
+    file.write_text("data")
+    assert Dashboard(tmp_path).resolve("/devices/view/__next.devices.view.__PAGE__.txt") in (
+        Dashboard(tmp_path).files
+    )
 
 
 def test_audit_never_contains_the_password(owner, state):

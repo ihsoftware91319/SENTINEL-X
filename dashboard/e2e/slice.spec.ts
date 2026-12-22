@@ -62,7 +62,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => {
     // 401 before sign-in is expected; anything else, CSP violations included, is a defect.
-    if (m.type() === "error" && !m.text().includes("401")) problems.push(m.text());
+    if (m.type() === "error" && !m.text().includes("401")) problems.push(`${m.text()} ${m.location().url}`);
   });
 
   await test.step("setup", async () => {
@@ -162,5 +162,5 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 
-  expect(problems.filter((p) => !p.includes("403"))).toEqual([]);
+  expect(problems.filter((p) => !p.includes("status of 403"))).toEqual([]);
 });

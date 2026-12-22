@@ -7,7 +7,7 @@ import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator
-from pathlib import Path
+from pathlib import Path, PurePath
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, Response
@@ -41,10 +41,14 @@ class Dashboard:
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.files = {
-            "/" + p.relative_to(root).as_posix(): p for p in root.rglob("*") if p.is_file()
-        }
+        self.files = {self._url(p.relative_to(root)): p for p in root.rglob("*") if p.is_file()}
         self._csp = {url: self._policy(p) for url, p in self.files.items() if p.suffix == ".html"}
+
+    @staticmethod
+    def _url(file: PurePath) -> str:
+        """Next.js asks for "__next.a.b.txt", but its export on Windows writes "__next.a/b.txt"."""
+        head, marker, tail = ("/" + file.as_posix()).partition("/__next.")
+        return head + marker + tail.replace("/", ".")
 
     @staticmethod
     def _policy(page: Path) -> str:
