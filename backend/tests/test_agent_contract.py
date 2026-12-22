@@ -83,10 +83,12 @@ def state(owner, action_id):
 
 @pytest.fixture
 def pretend_windows(monkeypatch):
-    """Everything is real except PowerShell, whose calls are remembered instead."""
+    """Everything is real except PowerShell, whose changes are remembered instead."""
     calls = []
 
     def powershell(script, argument=None):
+        if script == firewall._LIST:  # Asked for regularly, but only on Windows.
+            return []
         calls.append((script, argument))
         if script == firewall._LIFELINES:
             return ["1.1.1.1", "192.168.1.1"]
