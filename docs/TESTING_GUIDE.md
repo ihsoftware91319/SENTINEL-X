@@ -23,6 +23,22 @@ The Android tests need JDK 17+ and the Android SDK:
 bash scripts/test-android.sh
 ```
 
+## Report for 0.4.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 180 passed | 180 passed |
+| Agent | 53 passed, 17 skipped (Windows only) | 70 passed |
+| Dashboard unit | 17 passed | 17 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+
+On Windows Server, Microsoft Defender caught the harmless EICAR test file and the agent read that
+detection: its name, severity, file and that it was stopped. GitHub turns off Defender's real-time
+protection and excludes whole drives, so the test turns them back on before it writes the file.
+
+Not tested: a lookup at the real AbuseIPDB, URLhaus or OTX, because that needs a key. The tests use
+stand-ins. No detection or incident has been seen on Windows 10 or 11.
+
 ## Report for 0.3.0
 
 | Suite | Linux | Windows Server |
