@@ -7,7 +7,14 @@ from datetime import timedelta
 from sqlalchemy import delete
 from starlette.concurrency import run_in_threadpool
 
-from ..models import DeviceChange, DeviceHeartbeat, EnrollmentCode, RequestNonce, UserSession
+from ..models import (
+    DeviceChange,
+    DeviceHeartbeat,
+    EnrollmentCode,
+    RequestNonce,
+    SecurityEvent,
+    UserSession,
+)
 from ..security import utcnow
 from ..state import AppState
 
@@ -26,6 +33,10 @@ def purge(state: AppState) -> dict[str, int]:
         ),
         "changes": delete(DeviceChange).where(
             DeviceChange.at < now - timedelta(days=s.change_retention_days)
+        ),
+        # Counted from the last time it was seen, so something still present is never forgotten.
+        "events": delete(SecurityEvent).where(
+            SecurityEvent.last_at < now - timedelta(days=s.event_retention_days)
         ),
         "sessions": delete(UserSession).where(UserSession.expires_at < now),
         "codes": delete(EnrollmentCode).where(EnrollmentCode.expires_at < now - timedelta(days=1)),

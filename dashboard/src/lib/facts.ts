@@ -1,4 +1,4 @@
-import type { AuditEntry, Capability, Change, Device, Item, Reading } from "./api";
+import type { AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
 
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   AVAILABLE: "Available",
@@ -20,6 +20,13 @@ export const PRESENCE_TEXT: Record<Device["presence"], string> = {
 };
 
 export const PLATFORM_TEXT = { android: "Android", windows: "Windows", linux: "Linux" } as const;
+
+export const EVIDENCE_TEXT: Record<Evidence, string> = {
+  REAL_OBSERVATION: "Real observation",
+  EXTERNAL_INTEL: "External intelligence",
+  INFERRED: "Inferred from real data",
+  DEMO: "Demo data",
+};
 
 /** Names for the capability keys agents report. */
 export const CAPABILITY_NAME: Record<string, string> = {
@@ -136,6 +143,24 @@ export function unchecked(devices: Device[]): { device: Device; missing: string 
   });
 }
 
+const READS: Partial<Record<Item["key"], string>> = {
+  processes: "running programs", connections: "connections", services: "services",
+  startup: "startup items", security_log: "sign-ins and accounts",
+};
+
+/** What the rules could read on one computer. "Nothing found" is only true for these. */
+export function coverage(rows: Coverage[]): { read: string[]; partly: string[]; missing: string[] } {
+  const out = { read: [] as string[], partly: [] as string[], missing: [] as string[] };
+  for (const c of rows) {
+    const name = READS[c.kind] ?? c.kind;
+    if (c.status === "AVAILABLE") out.read.push(name);
+    // Programs and connections are almost always LIMITED: Windows hides a few protected ones.
+    else if (c.status === "LIMITED") out.partly.push(`${name}: ${c.detail}`);
+    else out.missing.push(c.status === null ? `${name}: not reported yet` : `${name}: ${c.detail}`);
+  }
+  return out;
+}
+
 /** Chart window: the chosen range, shortened while a device has less history than that. */
 export function timeWindow(times: number[], minutes: number, now: number): [from: number, to: number] {
   const to = Math.max(now, times.at(-1) ?? 0);
@@ -160,9 +185,14 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "device.capabilities_changed": ["Capabilities changed"],
 };
 
+const VERDICT: Record<string, string> = {
+  expected: "Marked as expected", resolved: "Marked as dealt with", open: "Moved back to review",
+};
+
 export function describeAudit(e: AuditEntry): string {
   const [success, denied] = ACTIONS[e.action] ?? [e.action];
   const text = e.outcome === "denied" ? (denied ?? `${success} (denied)`) : success;
+  if (e.action === "event.reviewed") return `${VERDICT[String(e.detail.to)] ?? "Reviewed"}: ${e.detail.title}`;
   if (e.action === "device.renamed") return `Renamed ${e.detail.from} to ${e.detail.to}`;
   if (e.action === "device.revoked" || e.action === "device.deleted") return `${text}: ${e.detail.name}`;
   return text;

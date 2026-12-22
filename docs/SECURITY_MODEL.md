@@ -30,6 +30,13 @@
 - **Change history has blind spots.** A change made and undone between two reports is not seen. The
   first report, and the first one after switching the agent to or from administrator, only set a
   starting point.
+- **Detection finds only what its rules describe.** Fixed rules look at names, folders, commands,
+  ports and sign-in counts. They do not read file contents or check signatures. No event does not
+  mean no malware, so keep Defender on.
+- **Sign-ins are checked only when the agent runs as administrator.** Windows may also be set not to
+  record failed sign-ins. The Threat Center says so when either applies.
+- **Security events are not chained like the audit log.** Someone who can write the database can
+  remove one. Your verdicts are in the audit log.
 - **Masking of secrets in commands is a best effort.** It covers names such as `password`, `token`
   and `api-key`, not a bare secret without a name.
 - **Rate limits reset** when the backend restarts.
@@ -42,4 +49,9 @@
 Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
 traffic is not decrypted.
 
+The name typed in a failed sign-in is not sent when no such account exists, because people type
+passwords there by accident. Email addresses used as account names are shortened.
+
 Remote addresses are kept only in the newest connection snapshot, so there is no browsing history.
+The exception is a connection that matches a detection rule: its event keeps up to 20 addresses, for
+90 days after it was last seen.

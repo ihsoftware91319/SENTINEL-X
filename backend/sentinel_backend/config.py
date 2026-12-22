@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     android_interval_seconds: int = Field(900, ge=60, le=86400)
     heartbeat_retention_days: int = Field(7, ge=1)
     change_retention_days: int = Field(90, ge=1)
+    event_retention_days: int = Field(90, ge=1)
     max_body_bytes: int = 512 * 1024
 
     @model_validator(mode="after")

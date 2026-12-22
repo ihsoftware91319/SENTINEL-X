@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Change, Device, Item, Reading } from "./api";
-import { ago, bytes, describeChange, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, withGaps } from "./facts";
+import type { AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
+import { ago, bytes, coverage, describeAudit, describeChange, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, withGaps } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -98,4 +98,18 @@ it("formats, without turning missing values into zero", () => {
   expect(bytes(1536)).toBe("1.5 KB");
   expect(duration(90061)).toBe("1 d 1 h");
   expect(ago(new Date(0).toISOString(), 125_000)).toBe("2 min ago");
+});
+
+it("separates what the rules read from what they could not", () => {
+  const row = (kind: string, status: string | null, detail: string | null = "why") =>
+    ({ device_id: "d", kind, status, detail, collected_at: null }) as Coverage;
+  expect(coverage([row("services", "AVAILABLE"), row("processes", "LIMITED"), row("security_log", "PERMISSION_REQUIRED"), row("startup", null)])).toEqual({
+    read: ["services"], partly: ["running programs: why"],
+    missing: ["sign-ins and accounts: why", "startup items: not reported yet"],
+  });
+});
+
+it("describes a verdict on an event in the audit log", () => {
+  const entry = { action: "event.reviewed", outcome: "success", detail: { to: "expected", title: "Port 22" } } as unknown as AuditEntry;
+  expect(describeAudit(entry)).toBe("Marked as expected: Port 22");
 });

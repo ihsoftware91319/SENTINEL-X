@@ -37,7 +37,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Startup and scheduled task changes | Implement now | Partly working | Other accounts' tasks need an elevated agent. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
 | Installed software inventory | Implement now | Partly working | Store apps are not included. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
 | Microsoft Defender status | Implement now | Partly working | Reads Defender's own state. Does not replace antivirus. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Windows Security event log | Implement with limitations | Not built yet | Reading the Security log needs administrator rights. |
+| Sign-ins and account changes | Implement with limitations | Partly working | Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
 | Ransomware early warning | Implement with limitations | Not built yet | Detects mass changes in watched folders after they begin. Cannot guarantee prevention. |
 
 ## Network Radar
@@ -56,7 +56,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Threat intelligence lookups | Implement now | Not built yet | AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally. |
-| Threat classification | Implement now | Not built yet | Known malicious, suspicious, unusual or benign. Country alone is never a reason. |
+| Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections and sign-ins. Computers only. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Threat classification | Implement now | Partly working | Rules say suspicious or unusual. Known malicious needs threat intelligence. Country alone is never a reason. |
 | Incident tracking | Implement now | Not built yet |  |
 | Data breach checks | Implement with limitations | Not built yet | Passwords use k-anonymity range queries. Email lookups need a paid provider key. |
 

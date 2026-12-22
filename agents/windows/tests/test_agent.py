@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -8,7 +9,7 @@ import psutil
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from sentinel_agent import capabilities, inventory, runner, telemetry
+from sentinel_agent import capabilities, inventory, runner, security_log, telemetry
 from sentinel_agent.client import Client, ServerError, check_server_url
 from sentinel_agent.store import Enrollment, Store
 
@@ -261,3 +262,82 @@ def test_inventory_schedule(monkeypatch):
         with pytest.raises(ServerError):
             runner.report_inventory(client, due, threading.Event())
     assert sent == ["a", "b", "c", "c"]
+
+
+def log_row(id=4625, at="2026-12-22T10:00:00Z", **over):
+    return {
+        "id": id, "at": at, "user": "sam", "group": None, "member": None, "source": "-",
+        "type": "2", "why": "0xC000006A", **over,
+    }  # fmt: skip
+
+
+def test_security_log_is_counted_per_account_and_address():
+    lan = {"source": "::ffff:192.168.1.9", "type": "3"}
+    items = security_log.summarize(
+        [log_row(**lan), log_row(**lan, at="2026-12-22T09:00:00Z"), log_row(source="127.0.0.1")]
+    )
+    assert [(i["source"], i["method"], i["count"]) for i in items] == [
+        ("192.168.1.9", "network", 2), (None, "console", 1),
+    ]  # fmt: skip
+    assert items[0]["first_at"] < items[0]["last_at"]
+
+
+def test_a_password_typed_as_the_name_never_leaves_the_computer():
+    items = security_log.summarize([log_row(user="hunter2", why="0xC0000064")])
+    assert items[0]["account"] is None and "hunter2" not in json.dumps(items)
+    [item] = security_log.summarize([log_row(user="samantha@example.com")])
+    assert item["account"] == "sa***@example.com" and "samantha" not in json.dumps(item)
+
+
+def test_security_log_skips_what_the_rules_do_not_need():
+    rows = [
+        log_row(4624, type="3"),  # from this computer
+        log_row(4732, group="S-1-5-32-545", member="PC\\bob"),  # ordinary users group
+        log_row(9999),
+    ]
+    assert security_log.summarize(rows) == []
+    [item] = security_log.summarize([log_row(4732, group="S-1-5-32-544", member="PC\\bob")])
+    assert (item["event"], item["account"], item["method"]) == ("admin_added", "PC\\bob", None)
+
+
+@pytest.mark.parametrize("recorded,status", [(True, "AVAILABLE"), (False, "LIMITED")])
+def test_security_log_says_when_windows_records_no_failures(monkeypatch, recorded, status):
+    monkeypatch.setattr(security_log, "is_elevated", lambda: True)
+    monkeypatch.setattr(security_log, "powershell", lambda _: {"full": False, "rows": []})
+    monkeypatch.setattr(security_log, "records_failures", lambda: recorded)
+    listing = security_log.security_log()
+    assert listing.status == status and ("not set to record" in listing.detail) != recorded
+
+
+def test_security_log_needs_administrator(monkeypatch):
+    monkeypatch.setattr(security_log, "is_elevated", lambda: False)
+    assert security_log.security_log().status == "PERMISSION_REQUIRED"
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32" or not os.environ.get("CI"),
+    reason="makes a failed sign-in and a user account, so only on a throwaway Windows machine",
+)
+def test_windows_security_log_shows_real_events():
+    import ctypes
+
+    assert security_log.records_failures() is True
+    advapi, token = ctypes.WinDLL("advapi32"), ctypes.c_void_p()
+    made_up = "sentinel-no-such-user"
+    for _ in range(3):
+        assert not advapi.LogonUserW(made_up, ".", "wrong", 2, 0, ctypes.byref(token))
+    password = "Aa1!" + os.urandom(12).hex()[:10]
+    subprocess.run(["net", "user", "sentineltest", password, "/add"], check=True)
+    group = ["net", "localgroup", "Administrators", "sentineltest", "/add"]
+    try:
+        subprocess.run(group, check=True)
+        listing = security_log.security_log()
+    finally:
+        subprocess.run(["net", "user", "sentineltest", "/delete"], check=True)
+    assert listing.status == "AVAILABLE", listing.detail
+    found = {(i["event"], (i["account"] or "").lower().split("\\")[-1]) for i in listing.items}
+    assert ("account_created", "sentineltest") in found
+    assert ("admin_added", "sentineltest") in found
+    failed = [i for i in listing.items if i["event"] == "signin_failed" and not i["source"]]
+    assert sum(i["count"] for i in failed) >= 3
+    assert made_up not in json.dumps(listing.items)

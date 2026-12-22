@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any, Generic, Literal, Self, TypeVar
 
 from pydantic import (
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -12,7 +13,14 @@ from pydantic import (
     model_validator,
 )
 
-from .models import CapabilityStatus, EvidenceClass, InventoryKind, Platform
+from .models import (
+    CapabilityStatus,
+    EventState,
+    EvidenceClass,
+    InventoryKind,
+    Platform,
+    ThreatLevel,
+)
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Username = Annotated[
@@ -212,6 +220,22 @@ class SoftwareItem(Item):
     publisher: Label | None
 
 
+class SecurityLogItem(Item):
+    """Events of one sort in the last 24 hours, counted together."""
+
+    event: Literal[
+        "signin", "signin_failed", "account_created", "account_locked", "admin_added", "log_cleared"
+    ]
+    # Null for a failed sign-in to an account that does not exist: people type passwords there.
+    account: Label | None
+    # Address of the other device. Null means this computer.
+    source: Label | None
+    method: Literal["console", "unlock", "network", "remote_desktop", "other"] | None
+    count: Annotated[int, Field(ge=1, lt=2**31)]
+    first_at: AwareDatetime
+    last_at: AwareDatetime
+
+
 KindT = TypeVar("KindT")
 ItemT = TypeVar("ItemT", bound=Item)
 
@@ -242,7 +266,8 @@ InventoryIn = Annotated[
     | _InventoryIn[Literal[InventoryKind.CONNECTIONS], ConnectionItem]
     | _InventoryIn[Literal[InventoryKind.SERVICES], ServiceItem]
     | _InventoryIn[Literal[InventoryKind.STARTUP], StartupItem]
-    | _InventoryIn[Literal[InventoryKind.SOFTWARE], SoftwareItem],
+    | _InventoryIn[Literal[InventoryKind.SOFTWARE], SoftwareItem]
+    | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem],
     Field(discriminator="kind"),
 ]
 
@@ -273,6 +298,61 @@ class ChangeOut(Out):
 class ChangePage(Out):
     items: list[ChangeOut]
     next_before: int | None
+
+
+class Fact(Out):
+    label: str
+    value: str
+
+
+class EventOut(Out):
+    id: int
+    device_id: str
+    rule: str
+    level: ThreatLevel
+    evidence: EvidenceClass
+    title: str
+    reason: str
+    action: str
+    facts: list[Fact]
+    seen: list[str]
+    first_at: datetime
+    last_at: datetime
+    noticed_at: datetime
+    state: EventState
+    reviewed_at: datetime | None
+
+
+class EventPage(Out):
+    items: list[EventOut]
+    next_before: int | None
+
+
+class EventReviewIn(In):
+    state: EventState
+
+
+class RuleOut(Out):
+    id: str
+    name: str
+    kinds: list[InventoryKind]
+
+
+class CoverageOut(Out):
+    """Whether the rules had anything to read. No events means little without this."""
+
+    device_id: str
+    kind: InventoryKind
+    # Null means the device never sent this list.
+    status: CapabilityStatus | None
+    detail: str | None
+    collected_at: datetime | None
+
+
+class DetectionOut(Out):
+    open: dict[ThreatLevel, int]
+    rules: list[RuleOut]
+    coverage: list[CoverageOut]
 
 
 class DeviceOut(Out):
@@ -336,5 +416,6 @@ class SystemOut(Out):
     heartbeat_interval_seconds: int
     heartbeat_retention_days: int
     change_retention_days: int
+    event_retention_days: int
     session_idle_minutes: int
     session_absolute_hours: int

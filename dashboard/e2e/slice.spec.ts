@@ -4,7 +4,7 @@
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
+import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -16,6 +16,7 @@ const SHOTS = process.env.SCREENSHOT_DIR;
 const PASSWORD = "an end to end password";
 
 let backend: ChildProcess, agent: ChildProcess | undefined;
+let database: Server;
 let dir: string, base: string, token: string;
 const agentEnv = () => ({ ...process.env, SENTINEL_AGENT_DIR: join(dir, "agent") });
 
@@ -27,7 +28,21 @@ const freePort = () =>
     });
   });
 
+/** Something real for the rules to find: a port that databases use, open to the network. */
+const openDatabasePort = async () => {
+  for (const port of [27017, 9200, 6379, 5432]) {
+    const server = createServer();
+    const ok = await new Promise<boolean>((done) => {
+      server.once("error", () => done(false));
+      server.listen(port, "0.0.0.0", () => done(true));
+    });
+    if (ok) return server;
+  }
+  throw new Error("every database port on this machine is in use");
+};
+
 test.beforeAll(async () => {
+  database = await openDatabasePort();
   dir = mkdtempSync(join(tmpdir(), "sentinel-e2e-"));
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
@@ -48,6 +63,7 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(() => {
+  database?.close();
   agent?.kill();
   backend.kill();
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
@@ -119,9 +135,12 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "10-processes");
     await page.getByLabel("Search processes").fill("no such process");
     await expect(page.getByText("Nothing matches your search.")).toBeVisible();
-    for (const [button, column] of [["Services", "Starts"], ["Startup and tasks", "Location"], ["Software", "Publisher"]] as const) {
+    for (const [button, column] of [["Services", "Starts"], ["Startup and tasks", "Location"], ["Software", "Publisher"], ["Sign-ins and accounts", "Method"]] as const) {
       await page.getByRole("button", { name: button }).click();
-      if (process.platform === "win32") {
+      // Nobody may have signed in lately, so this list can be empty or need administrator rights.
+      if (button === "Sign-ins and accounts" && process.platform === "win32") {
+        await expect(page.getByText(/failed sign-ins? in the last 24 hours|run as administrator/).first()).toBeVisible({ timeout: 60_000 });
+      } else if (process.platform === "win32") {
         await expect(page.getByRole("columnheader", { name: column })).toBeVisible({ timeout: 60_000 });
         await expect(page.getByRole("row").nth(1)).toBeVisible();
       } else {
@@ -133,6 +152,28 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.getByLabel("Search connections").fill(new URL(base).port);
     await expect(page.getByText("Open to this device only").first()).toBeVisible();
     await shot(page, "12-network");
+  });
+
+  await test.step("an open port becomes an event that can be reviewed", async () => {
+    await page.goto(base);
+    await expect(page.getByRole("link", { name: /security events? to review/ })).toBeVisible({ timeout: 30_000 });
+    await shot(page, "13-overview-events");
+    await page.getByRole("link", { name: /security events? to review/ }).click();
+    const { port } = database.address() as { port: number };
+    const row = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: `Port ${port} is open`, exact: false }) });
+    await expect(row).toContainText("Unusual on E2E machine. Real observation.");
+    await row.getByText("Evidence", { exact: true }).click();
+    await expect(row.getByText(`Listening on 0.0.0.0:${port}`)).toBeVisible();
+    if (process.platform !== "win32") await expect(page.getByText(/Not checked, sign-ins and accounts/)).toBeVisible();
+    await shot(page, "14-threats");
+    await row.getByRole("button", { name: /^This is expected/ }).click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("button", { name: "Reviewed" }).click();
+    await expect(row).toContainText("Expected.");
+    await row.getByRole("button", { name: /^Review again/ }).click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("button", { name: "To review" }).click();
+    await expect(row).toBeVisible();
   });
 
   await test.step("every navigation entry opens a page", async () => {
@@ -148,13 +189,14 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network"]) {
+    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.locator("#main").getByText("Loading")).toHaveCount(0);
+      await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
       if (path === "/") await shot(page, "07-mobile");
+      if (path === "/m/threats") await shot(page, "15-mobile-threats");
     }
     await page.setViewportSize({ width: 1280, height: 800 });
   });

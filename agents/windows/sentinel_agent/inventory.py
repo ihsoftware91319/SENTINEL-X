@@ -12,13 +12,15 @@ import subprocess
 import sys
 from collections import Counter
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
 import psutil
 
 from .capabilities import ProbeError, is_elevated, powershell
+from .listing import Item, Listing, text
+from .security_log import security_log
 
 log = logging.getLogger("sentinel.inventory")
 
@@ -32,25 +34,6 @@ _VALUE = r"(\"[^\"]*\"|'[^']*'|\S+)"
 # that rule "C:\Program Files\Password Manager\app.exe" would lose half its path.
 _SECRET = re.compile(rf"(?i)({_NAME}\"?\s*[=:]\s*|(?<!\S)[-/]{{1,2}}{_NAME}\s+){_VALUE}")
 _SESSION_SUFFIX = re.compile(r"^(.+)_([0-9a-f]{4,16})$")
-
-Item = dict[str, Any]
-
-
-@dataclass(frozen=True)
-class Listing:
-    items: list[Item]
-    detail: str
-    status: str = "AVAILABLE"
-    # What this account was allowed to see. The backend never compares lists of different scope.
-    scope: str = field(default_factory=lambda: "admin" if is_elevated() else "user")
-
-
-def text(value: Any, limit: int = 500) -> str | None:
-    """Trimmed, valid text, or None when the system gave nothing."""
-    if value is None:
-        return None
-    clean = str(value).replace("\0", "").encode("utf-8", "replace").decode().strip()
-    return clean[:limit] or None
 
 
 def redact(command: Any) -> str | None:
@@ -252,6 +235,7 @@ COLLECTORS: dict[str, Collector] = {
     "services": Collector(services, 300, windows_only=True),
     "startup": Collector(startup, 900, windows_only=True),
     "software": Collector(software, 3600, windows_only=True),
+    "security_log": Collector(security_log, 300, windows_only=True),
 }
 
 

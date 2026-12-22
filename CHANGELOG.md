@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+Threat detection. Update the backend and the agent together, then run `bash scripts/setup.sh`.
+
+- Backend: 12 fixed rules check each list a computer sends and record security events. Each event has
+  a level, a reason, the evidence, what to do, and whether it was observed or inferred.
+- Agent: counts sign-ins and account changes from the Windows Security log. This needs the agent to
+  run as administrator. Names typed for accounts that do not exist are never sent.
+- Dashboard: Threat Center lists the events, what was checked and what was not. The overview counts
+  open events.
+
 ## 0.2.0 (unreleased)
 
 Windows security monitoring. Update the backend and the agent together.

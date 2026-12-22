@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import DeviceChange, DeviceInventory, EvidenceClass, InventoryKind
 from ..schemas import InventoryIn
+from . import detection
 
 Item = dict[str, Any]
 
@@ -36,7 +37,8 @@ def differences(
             yield "changed", a, b
 
 
-def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> None:
+def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> bool:
+    """Returns whether the detection rules found something new."""
     row = db.get(DeviceInventory, (device_id, data.kind))
     if row is None:
         row = DeviceInventory(
@@ -46,7 +48,7 @@ def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> None
         db.add(row)
     row.status, row.detail, row.checked_at = data.status, data.detail, now
     if not data.collected:
-        return  # Keep the last good list, so the next one is compared with it.
+        return False  # Keep the last good list, so the next one is compared with it.
 
     items = [i.model_dump(mode="json") for i in data.items]
     # Lists are comparable only when both are complete and were read with the same rights.
@@ -63,3 +65,4 @@ def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> None
         )  # fmt: skip
     row.collected_at, row.scope = now, data.scope
     row.truncated, row.items = data.truncated, items
+    return detection.run(db, device_id, data.kind, items, now)

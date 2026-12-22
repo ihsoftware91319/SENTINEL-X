@@ -176,6 +176,8 @@ def put_inventory(data: InventoryIn, device: CurrentDevice, state: State) -> Non
     """Replace one list and record what changed since the previous one."""
     now = utcnow()
     with state.db.write() as db:
-        inventory.store(db, device.id, data, now)
+        news = inventory.store(db, device.id, data, now)
         db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
     state.hub.publish("inventory")
+    if news:
+        state.hub.publish("events")

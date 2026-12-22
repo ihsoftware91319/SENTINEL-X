@@ -15,6 +15,9 @@
 | Eavesdropping on the LAN | TLS required, pinned certificate | Yes | Copying the wrong certificate at setup |
 | Lost or stolen device | Revoke | Yes | Data already on the device |
 | Audit log edited or truncated | HMAC chain and head record | Yes | Attacker with the server key |
+| Password guessing against the computer | Rule on failed sign-ins | Yes, with made-up lists | Slow guessing, and Windows not recording failures |
+| Malware that starts with Windows | Rules on folders and commands | Yes, with made-up lists | Malware in a normal folder with a plain command |
+| A compromised device hides or floods events | At most 500 open events per device | Yes | A device can always leave things out |
 | Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
 | Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |
 

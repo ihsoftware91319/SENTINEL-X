@@ -54,7 +54,7 @@ export interface Device {
   capabilities: DeviceCapability[];
 }
 
-export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software";
+export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log";
 /** Fields differ per kind and are listed in schemas.py. Null means the device could not read it. */
 export type Item = { key: string } & Record<string, string | number | boolean | null>;
 export interface Inventory {
@@ -66,6 +66,26 @@ export interface Change {
   change: "added" | "removed" | "changed"; name: string; before: Item | null; after: Item | null;
 }
 export interface ChangePage { items: Change[]; next_before: number | null }
+
+export type ThreatLevel = "malicious" | "suspicious" | "unusual";
+export type EventState = "open" | "expected" | "resolved";
+export interface SecurityEvent {
+  id: number; device_id: string; rule: string; level: ThreatLevel; evidence: Evidence;
+  title: string; reason: string; action: string;
+  facts: { label: string; value: string }[]; seen: string[];
+  first_at: string; last_at: string; noticed_at: string; state: EventState; reviewed_at: string | null;
+}
+export interface EventPage { items: SecurityEvent[]; next_before: number | null }
+export interface Coverage {
+  device_id: string; kind: InventoryKind;
+  /** Null means the device never sent this list. */
+  status: Capability | null; detail: string | null; collected_at: string | null;
+}
+export interface Detection {
+  open: Record<ThreatLevel, number>;
+  rules: { id: string; name: string; kinds: InventoryKind[] }[];
+  coverage: Coverage[];
+}
 
 export interface Feature {
   id: string;
@@ -101,7 +121,7 @@ export interface Session {
 }
 export interface SystemInfo {
   version: string; listen: string; tls: boolean; tls_fingerprint: string | null; database: string; database_bytes: number | null;
-  data_dir: string; heartbeat_interval_seconds: number; heartbeat_retention_days: number; change_retention_days: number;
+  data_dir: string; heartbeat_interval_seconds: number; heartbeat_retention_days: number; change_retention_days: number; event_retention_days: number;
   session_idle_minutes: number; session_absolute_hours: number;
 }
 export interface IssuedCode { id: string; code: string; expires_at: string }
