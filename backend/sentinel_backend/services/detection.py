@@ -131,6 +131,8 @@ def run(
 
 def describe(db: Session, events: list[SecurityEvent]) -> list[EventOut]:
     """Events with what threat databases say about their addresses, and their incident."""
+    from . import actions  # Not at the top: it needs the state, which needs this module's users.
+
     answers = intel.answers(db, {a for e in events for a in incidents.addresses(e.subjects)})
     member = {
         m.event_id: m.incident_id
@@ -144,6 +146,7 @@ def describe(db: Session, events: list[SecurityEvent]) -> list[EventOut]:
                 **{c.key: getattr(e, c.key) for c in SecurityEvent.__table__.columns},
                 "incident_id": member.get(e.id),
                 "intel": [a for s in incidents.addresses(e.subjects) for a in answers.get(s, [])],
+                "offers": actions.offers(e),
             }
         )
         for e in events

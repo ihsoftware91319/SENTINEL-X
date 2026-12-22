@@ -8,7 +8,7 @@ import ctypes
 import json
 import os
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -32,6 +32,9 @@ class Enrollment:
     name: str
     ca_pem: str | None
     interval: int
+    # Changes to this computer are accepted only when signed with the matching key. Missing after
+    # an update from a version that made no changes, until the backend's first answer.
+    server_key: str | None = None
 
 
 class _Blob(ctypes.Structure):
@@ -89,6 +92,12 @@ class Store:
         )
         self._write(self._key, protect(der))
         self._write(self._config, json.dumps(asdict(enrollment), indent=2).encode())
+
+    def remember_server_key(self, server_key: str) -> None:
+        loaded = self.load()
+        if loaded and loaded[0].server_key is None:
+            enrollment = replace(loaded[0], server_key=server_key)
+            self._write(self._config, json.dumps(asdict(enrollment), indent=2).encode())
 
     @staticmethod
     def _write(path: Path, data: bytes) -> None:

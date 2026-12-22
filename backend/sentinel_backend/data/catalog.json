@@ -599,24 +599,24 @@
    "module": "firewall",
    "name": "View firewall state and rules",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "firewall.read",
     "android": null
    },
-   "note": ""
+   "note": "Every rule in Windows Firewall, read every 15 minutes. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
   },
   {
    "id": "fw-manage",
    "module": "firewall",
-   "name": "Create and toggle rules",
+   "name": "Block, undo and turn on",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "firewall.manage",
     "android": null
    },
-   "note": "Needs an elevated agent and your approval for each change."
+   "note": "Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
   },
   {
    "id": "timeline",
@@ -671,12 +671,12 @@
    "module": "automation",
    "name": "Policies and approvals",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": null
    },
-   "note": "Fixed rules decide. AI output never triggers an action."
+   "note": "Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. So far the only changes are to the firewall. AI output never triggers an action."
   },
   {
    "id": "wipe",

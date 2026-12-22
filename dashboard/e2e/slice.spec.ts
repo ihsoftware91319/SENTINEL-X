@@ -1,6 +1,6 @@
 /**
  * The first vertical slice: real backend process, real database, real agent process on this
- * machine, real browser. Only the threat databases on the internet are stand-ins (backend.py). Build the dashboard first (npm run build).
+ * machine, real browser. Only the threat databases on the internet (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -15,7 +15,7 @@ const bin = resolve(process.cwd(), "..", ".venv", process.platform === "win32" ?
 const SHOTS = process.env.SCREENSHOT_DIR;
 const PASSWORD = "an end to end password";
 
-let backend: ChildProcess, agent: ChildProcess | undefined;
+let backend: ChildProcess, agent: ChildProcess | undefined, windows: ChildProcess | undefined;
 let database: Server;
 let dir: string, base: string, token: string;
 const agentEnv = () => ({ ...process.env, SENTINEL_AGENT_DIR: join(dir, "agent") });
@@ -65,6 +65,7 @@ test.beforeAll(async () => {
 test.afterAll(() => {
   database?.close();
   agent?.kill();
+  windows?.kill();
   backend.kill();
   rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
 });
@@ -73,7 +74,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 };
 
-test.setTimeout(150_000);
+test.setTimeout(210_000);
 
 test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
   const problems: string[] = [];
@@ -222,6 +223,53 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("Off. Nothing is sent.")).toHaveCount(3);
   });
 
+  await test.step("a firewall change waits for approval, happens, and is undone", async () => {
+    await page.goto(`${base}/manager`);
+    await page.getByRole("button", { name: "Enroll a device" }).click();
+    const code = /--code (\S+)/.exec(await page.locator("dialog code").first().innerText())![1]!;
+    windows = spawn(join(bin, "python"), [join(process.cwd(), "e2e", "windows.py"), base, code], { stdio: ["pipe", "ignore", "inherit"] });
+    await expect(page.getByText("Stand-in PC is enrolled")).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+
+    // The policy noticed the firewall that is off. Approving needs the right password.
+    await page.goto(base);
+    await page.getByRole("link", { name: "1 change waits for your decision" }).click({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Review: Turn on the firewall for Public networks" }).click();
+    await shot(page, "19-approve");
+    await page.getByLabel("Your password").fill("wrong");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText("That password is not correct.")).toBeVisible();
+    await page.getByRole("button", { name: "Decline" }).click();
+    await expect(page.getByText("Nothing is waiting")).toBeVisible();
+
+    await page.goto(`${base}/m/firewall`);
+    await page.getByRole("button", { name: "Stand-in PC" }).click();
+    await expect(page.getByText("1 rules, 1 switched on")).toBeVisible();
+    await page.getByLabel("Internet address").fill("192.168.1.7");
+    await page.getByRole("button", { name: "Review this block" }).click();
+    await expect(page.getByText(/Only a single address on the internet can be blocked/)).toBeVisible();
+    await page.getByLabel("Internet address").fill("93.184.216.34");
+    await page.getByRole("button", { name: "Review this block" }).click();
+    await expect(page.getByRole("dialog")).toContainText("What changes on Stand-in PC");
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await shot(page, "20-block");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText(/In place, seen in Windows' own list/)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("3 rules, 3 switched on")).toBeVisible();
+    await shot(page, "21-firewall");
+    await page.getByRole("button", { name: "Undo: Block 93.184.216.34" }).click();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText("Nothing is blocked")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("1 rules, 1 switched on")).toBeVisible();
+
+    await page.goto(`${base}/m/automation`);
+    await expect(page.getByRole("heading", { name: "Undo: Block 93.184.216.34" })).toBeVisible();
+    await page.getByRole("button", { name: "Turn off: Suggest turning Windows Firewall back on" }).click();
+    await expect(page.getByRole("button", { name: "Turn on: Suggest turning Windows Firewall back on" })).toBeVisible();
+    await shot(page, "22-automation");
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
     expect(await links.count()).toBe(20);
@@ -235,13 +283,14 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats"]) {
+    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/automation"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
       if (path === "/") await shot(page, "07-mobile");
+      if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
     }
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -281,7 +330,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 
-  // The wrong password, the wrong key and the private address are refused on purpose.
-  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
+  // Wrong passwords, a wrong key and private addresses are refused on purpose.
+  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && p.includes("/api/v1/actions")) || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
   expect(problems.filter((p) => !provoked(p))).toEqual([]);
 });

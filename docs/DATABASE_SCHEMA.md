@@ -18,6 +18,8 @@ erDiagram
   security_events ||--o| incident_events : "part of"
   incidents ||--o{ incident_notes : has
   intel_services ||--o{ intel_answers : gave
+  devices ||--o{ approval_requests : "changed by"
+  security_events |o--o{ approval_requests : "led to"
   devices ||--o{ request_nonces : uses
   devices |o--o| enrollment_codes : "enrolled with"
 ```
@@ -37,6 +39,8 @@ erDiagram
 | `incident_notes` | Your notes | With the incident |
 | `intel_services` | Encrypted key, settings and use of each threat database | Until you turn it off |
 | `intel_answers` | What a threat database said about an address | 7 days |
+| `approval_requests` | Each requested change, the decision and the result | 90 days. Blocks in place: until undone. |
+| `security_policies` | Which optional policies you switched on or off | Always |
 | `request_nonces` | Replay protection | 6 minutes |
 | `audit_logs`, `audit_head` | Chained audit entries | Never removed automatically |
 
@@ -47,7 +51,7 @@ fingerprint.
 
 Added with the module that needs them, so no empty tables exist: `sensor_inventory`,
 `sensor_events`, `applications`, `application_permissions`, `risk_assessments`,
-`security_policies`, `approval_requests`, `wearable_devices`, `notifications`, `vault_metadata`.
+`wearable_devices`, `notifications`, `vault_metadata`.
 
 Every table with facts for the screen carries the `evidence` column: `REAL_OBSERVATION`,
 `EXTERNAL_INTEL`, `INFERRED` or `DEMO`. An incident has none: its events carry their own, and the

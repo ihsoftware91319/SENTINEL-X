@@ -1,5 +1,6 @@
 """Request and response bodies."""
 
+import re
 from datetime import datetime
 from typing import Annotated, Any, Generic, Literal, Self, TypeVar
 
@@ -14,6 +15,7 @@ from pydantic import (
 )
 
 from .models import (
+    ActionKind,
     CapabilityStatus,
     EventState,
     EvidenceClass,
@@ -111,6 +113,7 @@ class EnrollIn(In):
 
 class EnrollOut(Out):
     device_id: str
+    server_key: str
     heartbeat_interval_seconds: int
 
 
@@ -135,6 +138,9 @@ class HeartbeatOut(HeartbeatIn, Out):
 
 class HeartbeatAck(Out):
     heartbeat_interval_seconds: int
+    # Whether to ask for approved changes.
+    actions_waiting: bool
+    server_key: str
 
 
 class CapabilityIn(In):
@@ -252,6 +258,26 @@ class DefenderItem(Item):
     last_at: AwareDatetime
 
 
+class FirewallItem(Item):
+    """One rule of Windows Defender Firewall."""
+
+    name: Label
+    direction: Literal["in", "out"]
+    action: Literal["allow", "block"]
+    enabled: bool
+    # Null means the rule applies to any.
+    program: Line | None
+    service: Label | None
+    protocol: Label | None
+    local_ports: Label | None
+    remote_ports: Label | None
+    remote_addresses: Line | None
+    profiles: Label
+    group: Label | None
+    # The approved change that made this rule. Null for every rule SENTINEL X did not make.
+    action_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f-]{36}$")] | None
+
+
 KindT = TypeVar("KindT")
 ItemT = TypeVar("ItemT", bound=Item)
 
@@ -284,7 +310,8 @@ InventoryIn = Annotated[
     | _InventoryIn[Literal[InventoryKind.STARTUP], StartupItem]
     | _InventoryIn[Literal[InventoryKind.SOFTWARE], SoftwareItem]
     | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem]
-    | _InventoryIn[Literal[InventoryKind.DEFENDER], DefenderItem],
+    | _InventoryIn[Literal[InventoryKind.DEFENDER], DefenderItem]
+    | _InventoryIn[Literal[InventoryKind.FIREWALL], FirewallItem],
     Field(discriminator="kind"),
 ]
 
@@ -331,6 +358,113 @@ class IntelAnswerOut(Out):
     checked_at: datetime
 
 
+class BlockAddress(In):
+    kind: Literal[ActionKind.BLOCK_ADDRESS]
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
+
+class BlockPort(In):
+    kind: Literal[ActionKind.BLOCK_PORT]
+    port: Annotated[int, Field(ge=1, le=65535)]
+    protocol: Literal["tcp", "udp"]
+
+
+class BlockProgram(In):
+    kind: Literal[ActionKind.BLOCK_PROGRAM]
+    path: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)]
+
+    @field_validator("path")
+    @classmethod
+    def _full_path(cls, v: str) -> str:
+        # People paste paths the way "Copy as path" gives them.
+        v = v.strip('"')
+        plain = re.fullmatch(r"[A-Za-z]:\\[^\"*?<>|:%/\x00-\x1f]+\.exe", v, re.IGNORECASE)
+        if not plain or any(part.strip(". ") == "" for part in v[3:].split("\\")):
+            raise ValueError(r"give the full path of a program, such as C:\Games\game.exe")
+        return v
+
+
+class FirewallOn(In):
+    kind: Literal[ActionKind.FIREWALL_ON]
+    profile: Literal["Domain", "Private", "Public"]
+
+
+# UNBLOCK is missing on purpose: it exists only as the undo of an earlier block.
+Change = Annotated[
+    BlockAddress | BlockPort | BlockProgram | FirewallOn, Field(discriminator="kind")
+]
+
+
+class ActionIn(In):
+    device_id: Annotated[str, StringConstraints(max_length=36)]
+    change: Change
+    # The event that led to it, if any.
+    event_id: int | None = None
+
+
+class ActionOut(Out):
+    id: str
+    device_id: str
+    kind: ActionKind
+    target: dict[str, Any]
+    title: str
+    # What will be different, and what could stop working.
+    effects: list[str]
+    origin: Literal["owner", "policy"]
+    reason: str | None
+    # As stored, plus two that follow from the time: expired was never carried out, and
+    # unconfirmed was handed over without an answer.
+    state: Literal[
+        "waiting", "approved", "sent", "done", "failed", "declined", "undone",
+        "expired", "unconfirmed",
+    ]  # fmt: skip
+    requested_at: datetime
+    expires_at: datetime
+    decided_at: datetime | None
+    decided_by: str | None
+    finished_at: datetime | None
+    result: str | None
+    # Whether the newest list of Windows' own rules contains it. Null when that is not known.
+    present: bool | None
+    can_undo: bool
+
+
+class ActionsOut(Out):
+    waiting: list[ActionOut]
+    blocks: list[ActionOut]
+    history: list[ActionOut]
+
+
+class SignedAction(Out):
+    id: str
+    # The exact text that is signed, so both sides check the same bytes.
+    payload: str
+    signature: str
+
+
+class ActionResultIn(In):
+    ok: bool
+    detail: Annotated[str, StringConstraints(max_length=500)]
+
+
+class PolicyOut(Out):
+    id: str
+    name: str
+    about: str
+    enabled: bool
+
+
+class PolicyIn(In):
+    enabled: bool
+
+
+class ChangeOffer(Out):
+    """A change the owner could ask for because of an event."""
+
+    title: str
+    change: Change
+
+
 class EventOut(Out):
     id: int
     device_id: str
@@ -350,6 +484,7 @@ class EventOut(Out):
     incident_id: int | None
     # What threat databases say about the addresses in this event, if they were asked.
     intel: list[IntelAnswerOut]
+    offers: list[ChangeOffer]
 
 
 class EventPage(Out):

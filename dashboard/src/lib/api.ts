@@ -54,7 +54,7 @@ export interface Device {
   capabilities: DeviceCapability[];
 }
 
-export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender";
+export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender" | "firewall";
 /** Fields differ per kind and are listed in schemas.py. Null means the device could not read it. */
 export type Item = { key: string } & Record<string, string | number | boolean | null>;
 export interface Inventory {
@@ -74,7 +74,7 @@ export interface SecurityEvent {
   title: string; reason: string; action: string;
   facts: { label: string; value: string }[]; seen: string[];
   first_at: string; last_at: string; noticed_at: string; state: EventState; reviewed_at: string | null;
-  incident_id: number | null; intel: IntelAnswer[];
+  incident_id: number | null; intel: IntelAnswer[]; offers: { title: string; change: ActionChange }[];
 }
 export interface IntelAnswer {
   service: string; address: string; verdict: "listed" | "mentioned" | "not_listed"; evidence: Evidence;
@@ -102,6 +102,22 @@ export interface Detection {
   rules: { id: string; name: string; kinds: InventoryKind[] }[];
   coverage: Coverage[];
 }
+
+export type ActionChange =
+  | { kind: "block_address"; address: string } | { kind: "block_port"; port: number; protocol: "tcp" | "udp" }
+  | { kind: "block_program"; path: string } | { kind: "firewall_on"; profile: "Domain" | "Private" | "Public" };
+export interface Action {
+  id: string; device_id: string; kind: ActionChange["kind"] | "unblock"; title: string; effects: string[];
+  target: Record<string, string | number>; origin: "owner" | "policy"; reason: string | null;
+  state: "waiting" | "approved" | "sent" | "done" | "failed" | "declined" | "undone" | "expired" | "unconfirmed";
+  requested_at: string; expires_at: string; decided_at: string | null; decided_by: string | null; finished_at: string | null;
+  result: string | null;
+  /** Whether Windows still has the rules. Null when no list has arrived since. */
+  present: boolean | null;
+  can_undo: boolean;
+}
+export interface Actions { waiting: Action[]; blocks: Action[]; history: Action[] }
+export interface Policy { id: string; name: string; about: string; enabled: boolean }
 
 export interface Feature {
   id: string;

@@ -12,7 +12,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 _hasher = PasswordHasher()
@@ -61,7 +61,8 @@ def normalize_code(code: str) -> str:
 class ServerKey:
     """A 256-bit key kept outside the database.
 
-    MACs audit entries and enrollment codes, and encrypts the owner's API keys.
+    MACs audit entries and enrollment codes, encrypts the owner's API keys, and signs the changes
+    that computers are asked to make.
     """
 
     def __init__(self, key: bytes) -> None:
@@ -98,6 +99,17 @@ class ServerKey:
             return self._cipher().decrypt(data[:12], data[12:], purpose.encode()).decode()
         except InvalidTag:
             raise ValueError("sealed with another server key") from None
+
+    def _signer(self) -> ed25519.Ed25519PrivateKey:
+        return ed25519.Ed25519PrivateKey.from_private_bytes(bytes.fromhex(self.mac("sign", b"")))
+
+    def sign(self, message: bytes) -> str:
+        return base64.b64encode(self._signer().sign(message)).decode()
+
+    @property
+    def public(self) -> str:
+        """What a computer remembers, to recognise changes that come from this backend."""
+        return base64.b64encode(self._signer().public_key().public_bytes_raw()).decode()
 
 
 def canonical_request(

@@ -4,7 +4,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { CheckCircle2, CircleHelp, Eye, ShieldAlert, ShieldX, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { api, type Device, type EventPage, type EventState, type SecurityEvent, type ThreatLevel } from "@/lib/api";
-import { ago, coverage, dateTime, EVIDENCE_TEXT } from "@/lib/facts";
+import { ago, cannotManage, coverage, dateTime, EVIDENCE_TEXT } from "@/lib/facts";
+import { Ask } from "./actions";
 import { Incidents } from "./incidents";
 import { Answers, ThreatDatabases } from "./intel";
 import { useDetection, useMe, useNow } from "@/lib/hooks";
@@ -17,7 +18,8 @@ export const LEVEL: Record<ThreatLevel, [name: string, tone: string, icon: typeo
 };
 export const STATE: Record<EventState, string> = { open: "To review", expected: "Expected", resolved: "Dealt with" };
 
-function EventRow({ e, device, owner, now }: { e: SecurityEvent; device: string; owner: boolean; now: number }) {
+function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; device: Device | undefined; owner: boolean; now: number }) {
+  const device = found?.name ?? "a removed device";
   const client = useQueryClient();
   const review = useMutation({
     mutationFn: (state: EventState) => api<SecurityEvent>(`/events/${e.id}/review`, "POST", { state }),
@@ -55,6 +57,11 @@ function EventRow({ e, device, owner, now }: { e: SecurityEvent; device: string;
               {e.seen.length >= 20 && <p className="mt-1 text-faint">Only the first 20 are kept.</p>}
             </div>
           </details>
+          {owner && found && e.state === "open" && cannotManage(found) === null && e.offers.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {e.offers.map((o) => <Ask key={o.title} device={found} change={o.change} eventId={e.id}>{o.title}</Ask>)}
+            </div>
+          )}
           {owner && (
             <div className="mt-3 flex flex-wrap gap-2">
               {e.state === "open" ? [act("expected", "This is expected"), act("resolved", "I dealt with it")] : act("open", "Review again")}
@@ -87,7 +94,7 @@ function Events({ level, reviewed, devices, owner }: { level?: ThreatLevel; revi
   if (rows.length === 0) return <p className="px-4 py-6 text-soft sm:px-5">Nothing here.</p>;
   return (
     <>
-      <ul>{rows.map((e) => <EventRow key={e.id} e={e} owner={owner} now={now} device={devices.find((d) => d.id === e.device_id)?.name ?? "a removed device"} />)}</ul>
+      <ul>{rows.map((e) => <EventRow key={e.id} e={e} owner={owner} now={now} device={devices.find((d) => d.id === e.device_id)} />)}</ul>
       {query.hasNextPage && <div className="border-t border-line p-4"><Button busy={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>Show older</Button></div>}
     </>
   );
@@ -126,7 +133,7 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
               : <Empty title="Nothing has been checked yet">Enroll a computer and run the agent on it. The rules run on each list it sends.</Empty>}
           </Panel>
         )}
-      <p className="max-w-[75ch] text-sm text-faint">“This is expected” keeps repeats of the same finding quiet. “I dealt with it” brings it back if it is seen again. Neither changes anything on the device.</p>
+      <p className="max-w-[75ch] text-sm text-faint">“This is expected” keeps repeats of the same finding quiet. “I dealt with it” brings it back if it is seen again. Neither changes anything on the device. A button that starts with “Block” first shows what would change and asks for your password.</p>
 
       <ThreatDatabases owner={owner} />
 

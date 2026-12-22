@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, errors
-from .api import agent, auth, devices, events, incidents, intel, system
+from .api import actions, agent, auth, devices, events, incidents, intel, system
 from .config import Settings
 from .db import Database
 from .errors import ApiError
@@ -132,7 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.sentinel = state
     errors.install(app)
-    for module in (auth, devices, agent, events, incidents, intel, system):
+    for module in (auth, devices, agent, events, incidents, intel, actions, system):
         app.include_router(module.router, prefix="/api/v1")
 
     root = find_dashboard(settings)

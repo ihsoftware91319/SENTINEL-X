@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+Approvals, policies and firewall changes. Update the backend and the agent together, then run
+`bash scripts/setup.sh`.
+
+- Firewall: shows every Windows Firewall rule. With your approval it can block an internet address,
+  an incoming port or a program, undo its own blocks, and turn the firewall on. It cannot open a port,
+  change other rules or turn the firewall off. Changes need the agent to run as administrator.
+- Approvals: each change waits until you approve it with your password. It is then signed for one
+  computer and valid for one hour.
+- Policies: two optional ones prepare a request when a known malicious address is found or the
+  firewall is off. None can approve anything.
+- Threat Center: events offer a fitting block.
+- Agent: `sentinel-agent remove-blocks` removes all SENTINEL X rules without the dashboard.
+
 ## 0.4.0 (unreleased)
 
 Threat intelligence and incidents. Update the backend and the agent together, then run

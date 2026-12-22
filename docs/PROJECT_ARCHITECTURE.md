@@ -9,7 +9,7 @@ flowchart LR
     D[Dashboard, static files] -. served by .- B
     O[Ollama]:::plan
     R[Detection rules]
-    E[Risk and policy engines]:::plan
+    E[Policy and approvals]
   end
   Browser -- HTTPS or loopback, session cookie --> B
   B -- WebSocket: what changed --> Browser
@@ -107,11 +107,43 @@ input, so rules still have no network access.
 | Only unusual events do not make an incident | They are common, and joining them would raise false alarms |
 | An incident is open while one of its events is | One state cannot contradict the other |
 
+## Changing a computer
+
+```mermaid
+sequenceDiagram
+  actor Owner
+  participant B as Backend
+  participant A as Agent (administrator)
+  Owner->>B: Ask for a change, or a policy suggests one
+  B->>B: Fixed rules: allowed at all?
+  Owner->>B: Approve with password
+  A->>B: Heartbeat
+  B-->>A: Something is waiting
+  A->>B: Collect
+  B-->>A: The change, signed for this device, valid one hour
+  A->>A: Check signature, time and its own rules
+  A->>A: Change Windows Firewall and read it back
+  A->>B: Result
+```
+
+`services/policy.py` decides what is allowed, `services/actions.py` keeps the requests, and the
+agent's `firewall.py` is the only code that changes a computer.
+
+| Decision | Reason |
+|---|---|
+| A short list of changes, no command field | A stolen session or a wrong rule cannot do more than the list |
+| Only block, undo own blocks, or turn on | No approval, however mistaken, can open the computer up |
+| The agent checks again with stricter rules | It knows its DNS server and real file paths, and need not trust the backend |
+| Changes are signed with the server's key | Another program that takes over the backend's port cannot give orders |
+| Undo needs approval too | Taking a block back lowers protection |
+| Carrying out twice equals once | An answer can be lost, so an approved change is offered again until answered |
+| Home network addresses cannot be blocked | Blocking the router would cut the computer off |
+
+To add a change, extend `ActionKind`, `policy.py`, the `Change` schema and the agent's `apply`.
+
 ## Planned boundaries
 
 - **Other engines** read stored events and write findings. They have no network or shell access.
-- **Policy** decides actions using fixed rules. Conditional actions need a policy you turned on.
-  Critical actions always need your approval.
 - **The AI analyst** receives selected records and returns text. It has no route to any action.
 - **Wearables** implement `connected`, `battery` and `notify`, each with a capability status. Owner
   presence reads that interface, never a brand.

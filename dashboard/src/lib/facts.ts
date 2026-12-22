@@ -1,4 +1,4 @@
-import type { AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
+import type { Action, AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
 
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   AVAILABLE: "Available",
@@ -199,6 +199,8 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
 };
 
 const TITLED: Record<string, string> = {
+  "action.requested": "Asked for a change", "action.approved": "Approved a change", "action.declined": "Declined a change",
+  "action.done": "Changed the firewall", "action.failed": "Could not make a change",
   "incident.started": "Started an incident", "incident.closed": "Closed an incident",
   "incident.reopened": "Reopened an incident", "incident.noted": "Added a note to an incident",
 };
@@ -212,6 +214,7 @@ export function describeAudit(e: AuditEntry): string {
   const text = e.outcome === "denied" ? (denied ?? `${success} (denied)`) : success;
   if (e.action === "event.reviewed") return `${VERDICT[String(e.detail.to)] ?? "Reviewed"}: ${e.detail.title}`;
   if (TITLED[e.action]) return `${TITLED[e.action]}: ${e.detail.title}`;
+  if (e.action === "policy.changed") return `Turned ${e.detail.enabled ? "on" : "off"} a policy: ${e.detail.name}`;
   if (e.action === "intel.turned_off") return `Turned off ${e.detail.name}`;
   if (e.action === "intel.turned_on") {
     return `${e.detail.new_key ? "Turned on" : "Changed"} ${e.detail.name}, ${e.detail.every_address ? "every internet address" : "addresses in events only"}`;
@@ -219,6 +222,22 @@ export function describeAudit(e: AuditEntry): string {
   if (e.action === "device.renamed") return `Renamed ${e.detail.from} to ${e.detail.to}`;
   if (e.action === "device.revoked" || e.action === "device.deleted") return `${text}: ${e.detail.name}`;
   return text;
+}
+
+export const ACTION_TEXT: Record<Action["state"], string> = {
+  waiting: "Waiting for your decision", approved: "Approved, not collected by the computer yet",
+  sent: "The computer is making the change", done: "Done", failed: "Not done", declined: "Declined",
+  undone: "Undone", expired: "Expired, nothing was changed",
+  unconfirmed: "The computer did not answer, so this may or may not be in force",
+};
+
+/** Why the firewall of this computer cannot be changed right now, or null when it can. */
+export function cannotManage(device: Device): string | null {
+  if (device.platform !== "windows") return "Only the firewall of a Windows computer can be changed.";
+  const found = device.capabilities.find((c) => c.key === "firewall.manage");
+  if (!Array.isArray(found?.data.actions)) return "Update the agent on this computer to change its firewall from here.";
+  if (found.status === "AVAILABLE") return null;
+  return "To change the firewall from here, stop the agent, open Git Bash with “Run as administrator” and start the agent again.";
 }
 
 export interface Point { t: number; value: number | null }

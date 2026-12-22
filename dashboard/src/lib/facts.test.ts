@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -127,4 +127,20 @@ it("says in words what events share, and what was sent where", () => {
   const entry = (action: string, detail: object) => describeAudit({ action, outcome: "success", detail } as unknown as AuditEntry);
   expect(entry("intel.turned_on", { name: "URLhaus", every_address: false, new_key: true })).toBe("Turned on URLhaus, addresses in events only");
   expect(entry("incident.closed", { title: "x" })).toBe("Closed an incident: x");
+});
+
+it("says whether a computer's firewall can be changed, and what to do if not", () => {
+  const pc = (status: string, data: object, platform = "windows") =>
+    ({ platform, capabilities: [{ key: "firewall.manage", status, data }] }) as unknown as Device;
+  const actions = { actions: ["block_port"] };
+  expect(cannotManage(pc("AVAILABLE", actions))).toBeNull();
+  expect(cannotManage(pc("PERMISSION_REQUIRED", actions))).toContain("Run as administrator");
+  expect(cannotManage(pc("AVAILABLE", {}))).toContain("Update the agent");
+  expect(cannotManage(pc("AVAILABLE", actions, "linux"))).toContain("Windows");
+});
+
+it("describes changes and policies in the audit log", () => {
+  const entry = (action: string, detail: object) => describeAudit({ action, outcome: "success", detail } as unknown as AuditEntry);
+  expect(entry("action.approved", { title: "Block 192.0.2.1" })).toBe("Approved a change: Block 192.0.2.1");
+  expect(entry("policy.changed", { name: "x", enabled: false })).toBe("Turned off a policy: x");
 });

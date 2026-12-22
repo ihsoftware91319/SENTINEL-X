@@ -35,9 +35,11 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 | `run` | Report until stopped |
 | `status` | Show the local enrollment |
 | `forget` | Delete the local key |
+| `remove-blocks` | Remove every firewall rule SENTINEL X made. Needs administrator, works without the backend. |
 
 The agent runs only while its window is open. Automatic start is on the roadmap. Running it as
-administrator lets more checks succeed. It is not required.
+administrator lets more checks succeed and is needed to change the firewall. It is not required
+otherwise.
 
 ## Threat databases (optional)
 
