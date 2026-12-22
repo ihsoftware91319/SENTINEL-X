@@ -12,8 +12,8 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup |
-| `agents/windows/tests` | Probes on the current machine, failure handling, key storage, retry loop |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection |
+| `agents/windows/tests` | Probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
 | `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation |
 
@@ -22,6 +22,17 @@ The Android tests need JDK 17+ and the Android SDK:
 ```bash
 bash scripts/test-android.sh
 ```
+
+## Report for 0.2.0
+
+CI runs `scripts/test.sh` on Ubuntu and on Windows Server, so the counts below are for both.
+
+| Suite | Linux | Windows |
+|---|---|---|
+| Backend | 94 passed | 94 passed |
+| Agent | 33 passed, 13 skipped (Windows only) | 46 passed |
+| Dashboard unit | 13 passed | 13 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
 
 ## Report for 0.1.0
 
@@ -51,11 +62,9 @@ failing system service could block "Forget this phone".
 
 ### Not tested
 
-- Windows 10 or 11, including DPAPI key storage and every PowerShell check. Four Windows-only tests
-  are skipped on Linux.
+- Windows 10 or 11. CI covers DPAPI key storage and the PowerShell checks on Windows Server.
 - Any real phone, its hardware key storage and background reporting. Simulated Android has no
   keystore, so enrolling from the app's own screen has never run from start to finish.
 - The Qube
 - PostgreSQL
-- The CI workflow itself, which has not run yet
 - Load, long-running stability and screen readers

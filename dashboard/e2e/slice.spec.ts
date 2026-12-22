@@ -57,6 +57,8 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 };
 
+test.setTimeout(150_000);
+
 test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -104,6 +106,35 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("region", { name: "CPU readings" })).toBeVisible();
   });
 
+  await test.step("processes, connections and changes come from this machine", async () => {
+    await page.getByRole("link", { name: "Processes, services, startup and software" }).click();
+    await expect(page.getByRole("heading", { name: "Changes on E2E machine" })).toBeVisible();
+    await expect(page.getByText("No changes recorded")).toBeVisible();
+    await page.getByRole("button", { name: "Processes" }).click();
+    const processes = page.getByRole("region", { name: "Processes table" });
+    await expect(processes).toBeVisible({ timeout: 30_000 });
+    // The agent itself must be in its own list.
+    await page.getByLabel("Search processes").fill(`${process.platform === "win32" ? "python" : "sentinel-agent"}`);
+    await expect(processes.getByRole("row").nth(1)).toBeVisible();
+    await shot(page, "10-processes");
+    await page.getByLabel("Search processes").fill("no such process");
+    await expect(page.getByText("Nothing matches your search.")).toBeVisible();
+    for (const [button, column] of [["Services", "Starts"], ["Startup and tasks", "Location"], ["Software", "Publisher"]] as const) {
+      await page.getByRole("button", { name: button }).click();
+      if (process.platform === "win32") {
+        await expect(page.getByRole("columnheader", { name: column })).toBeVisible({ timeout: 60_000 });
+        await expect(page.getByRole("row").nth(1)).toBeVisible();
+      } else {
+        await expect(page.getByText("This list exists only for Windows.")).toBeVisible();
+      }
+      await shot(page, `11-${button}`);
+    }
+    await page.goto(`${base}/m/network`);
+    await page.getByLabel("Search connections").fill(new URL(base).port);
+    await expect(page.getByText("Open to this device only").first()).toBeVisible();
+    await shot(page, "12-network");
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
     expect(await links.count()).toBe(20);
@@ -117,7 +148,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable"]) {
+    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading")).toHaveCount(0);

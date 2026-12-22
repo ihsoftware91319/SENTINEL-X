@@ -10,14 +10,14 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live device status | Implement now | Partly working | From signed heartbeats. Run for real on Linux only. Android hides total CPU use from apps. |
+| Live device status | Implement now | Partly working | From signed heartbeats. Run on Linux and Windows Server, not yet on a real phone. Android hides total CPU use from apps. |
 | Recent activity | Implement now | Working | Read from the tamper-evident audit log. |
 
 ## Device Intelligence
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Capability detection | Implement now | Partly working | Windows, Android and Linux checks are written. Only Linux has run on a real machine. |
+| Capability detection | Implement now | Partly working | Run on Linux and Windows Server. The Android checks have not run on a real phone. |
 | Resource history | Implement now | Working | Up to 24 hours. Gaps are shown as gaps. |
 
 ## Android Security
@@ -32,11 +32,11 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Process monitoring | Implement now | Not built yet | Details of protected processes need an elevated agent. |
-| Service monitoring | Implement now | Not built yet |  |
-| Startup and scheduled task changes | Implement now | Not built yet |  |
-| Installed software inventory | Implement now | Not built yet |  |
-| Microsoft Defender status | Implement now | Not built yet | Reads Defender's own state. Does not replace antivirus. |
+| Process monitoring | Implement now | Partly working | Details of protected processes need an elevated agent. Command lines are not collected. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Service monitoring | Implement now | Partly working | Lists services and records added, removed and altered ones. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Startup and scheduled task changes | Implement now | Partly working | Other accounts' tasks need an elevated agent. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Installed software inventory | Implement now | Partly working | Store apps are not included. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Microsoft Defender status | Implement now | Partly working | Reads Defender's own state. Does not replace antivirus. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
 | Windows Security event log | Implement with limitations | Not built yet | Reading the Security log needs administrator rights. |
 | Ransomware early warning | Implement with limitations | Not built yet | Detects mass changes in watched folders after they begin. Cannot guarantee prevention. |
 
@@ -44,7 +44,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live connections by application | Implement now | Not built yet |  |
+| Live connections by application | Implement now | Partly working | Computers only, one snapshot a minute. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
 | Bandwidth per device | Implement now | Not built yet | Totals are already collected in heartbeats; the module and its chart are not built. |
 | DNS visibility | Implement with limitations | Not built yet | Apps that use their own encrypted DNS are not visible. |
 | Packet metadata capture | Implement with limitations | Not built yet | Needs Npcap. Encrypted payloads stay unreadable. |

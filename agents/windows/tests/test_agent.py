@@ -8,7 +8,7 @@ import psutil
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from sentinel_agent import capabilities, runner, telemetry
+from sentinel_agent import capabilities, inventory, runner, telemetry
 from sentinel_agent.client import Client, ServerError, check_server_url
 from sentinel_agent.store import Enrollment, Store
 
@@ -32,7 +32,9 @@ def test_probes_run_on_this_machine():
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
-@pytest.mark.parametrize("key", ["firewall.read", "system.startup", "system.software", "net.dns"])
+@pytest.mark.parametrize(
+    "key", ["firewall.read", "system.startup", "system.software", "net.dns", "defender.status"]
+)
 def test_windows_probes_really_answer(key):
     result = capabilities.PROBES[key]()
     assert result.status in ("AVAILABLE", "LIMITED"), result.detail
@@ -131,6 +133,77 @@ def client_for(handler):
     return Client("http://127.0.0.1:1", new_key(), "id", transport=httpx.MockTransport(handler))
 
 
+@pytest.mark.parametrize(
+    "command,expected",
+    [
+        ("app.exe --password hunter2 -x", "app.exe --password *** -x"),
+        ('app /api-key "a b" /s', "app /api-key *** /s"),
+        ("app https://x.example/?token=abc", "app https://x.example/?token=***"),
+        ('"C:\\Program Files\\Password Manager\\pm.exe" /start', None),
+        ("svchost.exe -k netsvcs -p", None),
+    ],
+)
+def test_secrets_are_masked_before_sending(command, expected):
+    assert inventory.redact(command) == (expected or command)
+
+
+def test_per_user_services_keep_one_name():
+    names = ["cbdhsvc_5a3f2", "OneSyncSvc_5a3f2", "WpnUserService_5a3f2", "Tool_2024", "Spooler"]
+    suffixes = inventory.session_suffixes(names)
+    assert [inventory.stable_name(n, suffixes) for n in names] == [
+        "cbdhsvc", "OneSyncSvc", "WpnUserService", "Tool_2024", "Spooler",
+    ]  # fmt: skip
+
+
+def test_startup_rows_become_items():
+    run = {"source": "run", "name": "Sync", "location": "HKCU", "command": "a.exe", "enabled": None}
+    task = {
+        "source": "task", "name": "Update", "location": "\\Vendor\\", "command": "",
+        "user": "SYSTEM", "enabled": False,
+    }  # fmt: skip
+    items = inventory.startup_items([{**run, "user": "a"}, {**run, "user": "b"}, task])
+    assert len({i["key"] for i in items}) == 3
+    assert items[2]["command"] is None and items[2]["enabled"] is False
+
+
+def test_large_lists_are_cut_and_say_so():
+    items = [{"key": f"{n:05}", "name": "x" * 400} for n in range(2999, -1, -1)]
+    kept, truncated = inventory.fit(items)
+    assert truncated and kept[0]["key"] == "00000"
+    assert len(json.dumps(kept, separators=(",", ":"))) <= inventory.MAX_BYTES + 2
+    assert inventory.fit(items[:5]) == (sorted(items[:5], key=lambda i: i["key"]), False)
+
+
+def test_failed_list_is_not_reported_as_empty(monkeypatch):
+    def broken():
+        raise KeyError("x")
+
+    monkeypatch.setitem(inventory.COLLECTORS, "processes", inventory.Collector(broken, 60))
+    r = inventory.report("processes")
+    assert r["status"] == "NOT_TESTED" and "KeyError" in r["detail"]
+
+
+def test_process_list_contains_this_test():
+    r = inventory.report("processes")
+    me = [i for i in r["items"] if i["pid"] == psutil.Process().pid]
+    assert len(me) == 1 and me[0]["path"] and "command" not in me[0]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+@pytest.mark.parametrize("kind", list(inventory.COLLECTORS))
+def test_windows_lists_really_answer(kind):
+    r = inventory.report(kind)
+    assert r["status"] in ("AVAILABLE", "LIMITED") and r["items"], r["detail"]
+    assert len({i["key"] for i in r["items"]}) == len(r["items"])
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+@pytest.mark.parametrize("kind", ["services", "startup", "software"])
+def test_windows_lists_are_stable(kind):
+    first, second = ({i["key"] for i in inventory.report(kind)["items"]} for _ in range(2))
+    assert first == second
+
+
 def test_revocation_stops_the_loop(monkeypatch):
     monkeypatch.setattr(runner, "detect", lambda: [])
     body = {"error": {"code": "device_revoked", "message": "revoked"}}
@@ -167,3 +240,24 @@ def test_once_reports_failure():
 def test_backoff_is_bounded():
     assert 3.5 <= runner.backoff(1) <= 5
     assert runner.backoff(1000) <= runner.MAX_BACKOFF_SECONDS
+
+
+def test_inventory_schedule(monkeypatch):
+    sent = []
+
+    def handler(request):
+        kind = json.loads(request.content)["kind"]
+        sent.append(kind)
+        # "b" is refused for good, "c" fails for now.
+        return httpx.Response({"a": 204, "b": 422, "c": 503}[kind])
+
+    listing = inventory.Listing([], "none")
+    monkeypatch.setattr(
+        runner, "COLLECTORS", {k: inventory.Collector(lambda: listing, 60) for k in "abc"}
+    )
+    monkeypatch.setattr(runner, "report", lambda kind: {"kind": kind})
+    client, due = client_for(handler), {}
+    for _ in range(2):
+        with pytest.raises(ServerError):
+            runner.report_inventory(client, due, threading.Event())
+    assert sent == ["a", "b", "c", "c"]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Device, Reading } from "./api";
-import { ago, bytes, duration, findings, percent, rates, timeWindow, unchecked, withGaps } from "./facts";
+import type { Change, Device, Item, Reading } from "./api";
+import { ago, bytes, describeChange, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, withGaps } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -23,6 +23,36 @@ describe("findings", () => {
       "Firewall is off for Public networks", "Not reporting", "Defender definitions are 12 days old",
     ]);
   });
+});
+
+it("accepts Defender being off while another antivirus is in charge", () => {
+  const at = (running_mode: string) => findings([device({ capabilities: [cap("defender.status", { realtime_enabled: false, running_mode })] })]);
+  expect(at("Passive Mode")).toEqual([]);
+  expect(at("Normal")).toHaveLength(1);
+});
+
+it("describes a change by what differs, and ignores unreadable fields", () => {
+  const before = { key: "a", name: "a", display_name: "Helper", start_type: "manual", path: "C:\\a.exe", account: null };
+  const c = { kind: "services", change: "changed", name: "a", before, after: { ...before, start_type: "automatic", account: "x" } } as unknown as Change;
+  expect(describeChange(c)).toEqual({ title: "Service changed: Helper", lines: ["Starts: manual → automatic"] });
+  const task = { key: "t", name: "Up", source: "task", command: "up.exe" };
+  expect(describeChange({ kind: "startup", change: "added", name: "Up", before: null, after: task } as unknown as Change))
+    .toEqual({ title: "Scheduled task added: Up", lines: ["up.exe"] });
+});
+
+it("says who an open port is reachable from", () => {
+  const port = (local_address: string, over = {}) => exposure({ key: "k", protocol: "tcp", state: "listen", local_address, ...over } as Item);
+  expect(port("127.0.0.1")).toBe("Open to this device only");
+  expect(port("::1")).toBe("Open to this device only");
+  expect(port("0.0.0.0")).toMatch(/^Open to the network, unless/);
+  expect(port("192.168.1.4", { state: "close" })).toBe("None");
+  expect(endpoint("fe80::1", 80)).toBe("[fe80::1]:80");
+});
+
+it("searches every word in every shown field", () => {
+  const item = { key: "hidden", name: "Chrome.exe", user: "Sam" };
+  expect(matches(item, "sam chrome")).toBe(true);
+  expect(matches(item, "hidden")).toBe(false);
 });
 
 it("reads phone security settings", () => {
