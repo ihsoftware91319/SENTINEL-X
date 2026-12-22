@@ -102,7 +102,8 @@ F = [
      ("AbuseIPDB, URLhaus and AlienVault OTX, each off until you add your own key. Only addresses are sent. "
      "Tested with stand-ins, not yet with a real key.")),
     ("defender-detections", "threats", "Microsoft Defender's detections", "NOW", "PARTIAL", "defender.status", None,
-     "What Defender found in the last 30 days and what became of it. " + SERVER_ONLY),
+     ("What Defender found in the last 30 days and what became of it. Seen reading a real detection only on "
+     "Windows Server. A Windows 10 laptop reads the list too, but had nothing on it to show.")),
     ("detect", "threats", "Detection rules and security events", "NOW", "PARTIAL", "system.info", None,
      ("Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. "
      "Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen "
