@@ -13,6 +13,11 @@ erDiagram
   devices ||--o{ device_inventories : lists
   devices ||--o{ device_changes : records
   devices ||--o{ security_events : "found on"
+  devices ||--o{ incidents : "found on"
+  incidents ||--o{ incident_events : joins
+  security_events ||--o| incident_events : "part of"
+  incidents ||--o{ incident_notes : has
+  intel_services ||--o{ intel_answers : gave
   devices ||--o{ request_nonces : uses
   devices |o--o| enrollment_codes : "enrolled with"
 ```
@@ -28,6 +33,10 @@ erDiagram
 | `device_inventories` | Newest list of each kind | Replaced by the next report |
 | `device_changes` | What was added, removed or altered, before and after | 90 days |
 | `security_events` | What a rule found, its evidence and your verdict | 90 days after it was last seen |
+| `incidents`, `incident_events` | Which events belong together, and whether a rule or you joined them | Until its events expire |
+| `incident_notes` | Your notes | With the incident |
+| `intel_services` | Encrypted key, settings and use of each threat database | Until you turn it off |
+| `intel_answers` | What a threat database said about an address | 7 days |
 | `request_nonces` | Replay protection | 6 minutes |
 | `audit_logs`, `audit_head` | Chained audit entries | Never removed automatically |
 
@@ -37,9 +46,9 @@ fingerprint.
 ## Planned tables
 
 Added with the module that needs them, so no empty tables exist: `sensor_inventory`,
-`sensor_events`, `applications`, `application_permissions`,
-`threat_indicators`, `threat_intel_cache`, `risk_assessments`, `incidents`,
+`sensor_events`, `applications`, `application_permissions`, `risk_assessments`,
 `security_policies`, `approval_requests`, `wearable_devices`, `notifications`, `vault_metadata`.
 
-Every table that feeds the screen will carry the `evidence` column: `REAL_OBSERVATION`,
-`EXTERNAL_INTEL`, `INFERRED` or `DEMO`.
+Every table with facts for the screen carries the `evidence` column: `REAL_OBSERVATION`,
+`EXTERNAL_INTEL`, `INFERRED` or `DEMO`. An incident has none: its events carry their own, and the
+grouping is always an inference unless you made it.

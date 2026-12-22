@@ -112,7 +112,7 @@
     "windows": "system.info",
     "android": "system.info"
    },
-   "note": "From signed heartbeats. Run on Linux and Windows Server, not yet on a real phone. Android hides total CPU use from apps."
+   "note": "From signed heartbeats. Run on Linux, Windows Server and Windows 10, not yet on a real phone. Android hides total CPU use from apps."
   },
   {
    "id": "activity",
@@ -136,7 +136,7 @@
     "windows": "system.info",
     "android": "system.info"
    },
-   "note": "Run on Linux and Windows Server. The Android checks have not run on a real phone."
+   "note": "Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone."
   },
   {
    "id": "history",
@@ -196,7 +196,7 @@
     "windows": "system.processes",
     "android": null
    },
-   "note": "Details of protected processes need an elevated agent. Command lines are not collected. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Details of protected processes need an elevated agent. Command lines are not collected. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "services",
@@ -208,7 +208,7 @@
     "windows": "system.services",
     "android": null
    },
-   "note": "Lists services and records added, removed and altered ones. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Lists services and records added, removed and altered ones. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. No change has been seen there yet."
   },
   {
    "id": "startup",
@@ -220,7 +220,7 @@
     "windows": "system.startup",
     "android": null
    },
-   "note": "Other accounts' tasks need an elevated agent. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Other accounts' tasks need an elevated agent. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "software",
@@ -232,7 +232,7 @@
     "windows": "system.software",
     "android": null
    },
-   "note": "Store apps are not included. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Store apps are not included. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
   },
   {
    "id": "defender",
@@ -244,7 +244,7 @@
     "windows": "defender.status",
     "android": null
    },
-   "note": "Reads Defender's own state. Does not replace antivirus. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Reads Defender's own state. Does not replace antivirus. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "security-events",
@@ -256,7 +256,7 @@
     "windows": "events.security",
     "android": null
    },
-   "note": "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "ransomware",
@@ -280,7 +280,7 @@
     "windows": "net.connections",
     "android": "net.vpn"
    },
-   "note": "Computers only, one snapshot a minute. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "bandwidth",
@@ -347,12 +347,24 @@
    "module": "threats",
    "name": "Threat intelligence lookups",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": null
    },
-   "note": "AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally."
+   "note": "AbuseIPDB, URLhaus and AlienVault OTX, each off until you add your own key. Only addresses are sent. Tested with stand-ins, not yet with a real key."
+  },
+  {
+   "id": "defender-detections",
+   "module": "threats",
+   "name": "Microsoft Defender's detections",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "defender.status",
+    "android": null
+   },
+   "note": "What Defender found in the last 30 days and what became of it. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
   },
   {
    "id": "detect",
@@ -364,7 +376,7 @@
     "windows": "system.info",
     "android": null
    },
-   "note": "Fixed rules over startup items, services, programs, connections and sign-ins. Computers only. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+   "note": "Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10."
   },
   {
    "id": "classify",
@@ -376,19 +388,19 @@
     "windows": null,
     "android": null
    },
-   "note": "Rules say suspicious or unusual. Known malicious needs threat intelligence. Country alone is never a reason."
+   "note": "Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a serious detection by Microsoft Defender. Country alone is never a reason."
   },
   {
    "id": "incidents",
    "module": "threats",
    "name": "Incident tracking",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": null
    },
-   "note": ""
+   "note": "Joins events about the same file, address or account. Tested with made-up events, not yet with a real incident."
   },
   {
    "id": "breach",

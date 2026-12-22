@@ -1,6 +1,6 @@
 /**
- * The first vertical slice, with nothing mocked: real backend process, real database, real agent
- * process on this machine, real browser. Build the dashboard first (npm run build).
+ * The first vertical slice: real backend process, real database, real agent process on this
+ * machine, real browser. Only the threat databases on the internet are stand-ins (backend.py). Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -46,7 +46,7 @@ test.beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "sentinel-e2e-"));
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
-  backend = spawn(join(bin, "sentinel-backend"), ["serve"], {
+  backend = spawn(join(bin, "python"), [join(process.cwd(), "e2e", "backend.py"), "serve"], {
     env: { ...process.env, SENTINEL_DATA_DIR: join(dir, "data"), SENTINEL_PORT: String(port), SENTINEL_HEARTBEAT_INTERVAL_SECONDS: "5" },
   });
   token = await new Promise<string>((done, fail) => {
@@ -135,11 +135,13 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "10-processes");
     await page.getByLabel("Search processes").fill("no such process");
     await expect(page.getByText("Nothing matches your search.")).toBeVisible();
-    for (const [button, column] of [["Services", "Starts"], ["Startup and tasks", "Location"], ["Software", "Publisher"], ["Sign-ins and accounts", "Method"]] as const) {
+    for (const [button, column] of [["Services", "Starts"], ["Startup and tasks", "Location"], ["Software", "Publisher"], ["Sign-ins and accounts", "Method"], ["Defender detections", "Outcome"]] as const) {
       await page.getByRole("button", { name: button }).click();
       // Nobody may have signed in lately, so this list can be empty or need administrator rights.
       if (button === "Sign-ins and accounts" && process.platform === "win32") {
         await expect(page.getByText(/failed sign-ins? in the last 24 hours|run as administrator/).first()).toBeVisible({ timeout: 60_000 });
+      } else if (button === "Defender detections" && process.platform === "win32") {
+        await expect(page.getByText(/detections? in the last 30 days/).first()).toBeVisible({ timeout: 60_000 });
       } else if (process.platform === "win32") {
         await expect(page.getByRole("columnheader", { name: column })).toBeVisible({ timeout: 60_000 });
         await expect(page.getByRole("row").nth(1)).toBeVisible();
@@ -174,6 +176,50 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(row).toHaveCount(0);
     await page.getByRole("button", { name: "To review" }).click();
     await expect(row).toBeVisible();
+  });
+
+  await test.step("an event is followed as an incident, with a note", async () => {
+    const { port } = database.address() as { port: number };
+    const title = `Port ${port} is open`;
+    const event = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: false }) });
+    await event.getByRole("button", { name: /^Follow as an incident/ }).click();
+    await expect(event).toContainText("Part of an incident");
+    await page.getByRole("button", { name: "Incidents (1)" }).click();
+    await expect(page.getByText("You started this incident.")).toBeVisible();
+    await page.getByLabel("Add a note").fill("Opened by the browser test");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Timeline" })).toContainText("Note by owner: Opened by the browser test");
+    await shot(page, "16-incident");
+    await page.getByRole("button", { name: /^Close as expected/ }).click();
+    await expect(page.getByText("No open incidents")).toBeVisible();
+    await page.getByRole("button", { name: "Show closed" }).click();
+    await page.getByRole("button", { name: /^Open again/ }).click();
+    await page.getByRole("button", { name: "Show open" }).click();
+    await expect(page.getByText("You started this incident.")).toBeVisible();
+  });
+
+  await test.step("a threat database is off, refuses a wrong key, and answers with a right one", async () => {
+    await expect(page.getByText("Off. Nothing is sent.")).toHaveCount(3);
+    await expect(page.getByLabel("Check an address")).toHaveCount(0);
+    await page.getByRole("button", { name: "Turn on AbuseIPDB" }).click();
+    await page.getByLabel("AbuseIPDB key").fill("wrong-key-0123456789");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("AbuseIPDB did not accept the key. The key was not saved.")).toBeVisible();
+    await page.getByLabel("AbuseIPDB key").fill("right-key-0123456789");
+    await shot(page, "17-turn-on");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(/On for addresses in security events only/)).toBeVisible();
+    await page.getByLabel("Check an address").fill("192.168.1.1");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(page.getByText(/Private ones stay here/)).toBeVisible();
+    await page.getByLabel("Check an address").fill("93.184.216.34");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(page.getByText(/Listed as malicious/)).toBeVisible();
+    await expect(page.getByText("(External intelligence)")).toBeVisible();
+    await shot(page, "18-databases");
+    await page.getByRole("button", { name: "Change AbuseIPDB" }).click();
+    await page.getByRole("button", { name: "Turn off and delete the key" }).click();
+    await expect(page.getByText("Off. Nothing is sent.")).toHaveCount(3);
   });
 
   await test.step("every navigation entry opens a page", async () => {
@@ -235,5 +281,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 
-  expect(problems.filter((p) => !p.includes("status of 403"))).toEqual([]);
+  // The wrong password, the wrong key and the private address are refused on purpose.
+  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
+  expect(problems.filter((p) => !provoked(p))).toEqual([]);
 });

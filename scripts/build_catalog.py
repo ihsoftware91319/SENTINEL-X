@@ -48,16 +48,19 @@ MODULES = [
     ("settings", "Settings", "Account, sessions, system and audit log."),
 ]
 
-SERVER_ONLY = "Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11."
+SERVER_ONLY = (
+    "Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
+)
+WIN10 = "Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
 
 # id, module, name, class, state, windows capability, android capability, note
 F = [
     ("status", "overview", "Live device status", "NOW", "PARTIAL", "system.info", "system.info",
-     "From signed heartbeats. Run on Linux and Windows Server, not yet on a real phone. Android hides total CPU use from apps."),
+     "From signed heartbeats. Run on Linux, Windows Server and Windows 10, not yet on a real phone. Android hides total CPU use from apps."),
     ("activity", "overview", "Recent activity", "NOW", "WORKING", None, None,
      "Read from the tamper-evident audit log."),
     ("capabilities", "devices", "Capability detection", "NOW", "PARTIAL", "system.info", "system.info",
-     "Run on Linux and Windows Server. The Android checks have not run on a real phone."),
+     "Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone."),
     ("history", "devices", "Resource history", "NOW", "WORKING", "system.info", "system.info",
      "Up to 24 hours. Gaps are shown as gaps."),
     ("android-info", "android", "Device and OS facts", "NOW", "PARTIAL", None, "system.info",
@@ -68,22 +71,23 @@ F = [
      "Normal apps cannot see which other app is using the camera or microphone."),
     ("processes", "windows", "Process monitoring", "NOW", "PARTIAL", "system.processes", None,
      "Details of protected processes need an elevated agent. Command lines are not collected. "
-     + SERVER_ONLY),
+     + WIN10),
     ("services", "windows", "Service monitoring", "NOW", "PARTIAL", "system.services", None,
-     "Lists services and records added, removed and altered ones. " + SERVER_ONLY),
+     "Lists services and records added, removed and altered ones. " + WIN10
+     + " No change has been seen there yet."),
     ("startup", "windows", "Startup and scheduled task changes", "NOW", "PARTIAL", "system.startup", None,
-     "Other accounts' tasks need an elevated agent. " + SERVER_ONLY),
+     "Other accounts' tasks need an elevated agent. " + WIN10),
     ("software", "windows", "Installed software inventory", "NOW", "PARTIAL", "system.software", None,
      "Store apps are not included. " + SERVER_ONLY),
     ("defender", "windows", "Microsoft Defender status", "NOW", "PARTIAL", "defender.status", None,
-     "Reads Defender's own state. Does not replace antivirus. " + SERVER_ONLY),
+     "Reads Defender's own state. Does not replace antivirus. " + WIN10),
     ("security-events", "windows", "Sign-ins and account changes", "LIMITED", "PARTIAL", "events.security", None,
      "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows "
-     "must be set to record failed sign-ins. " + SERVER_ONLY),
+     "must be set to record failed sign-ins. " + WIN10),
     ("ransomware", "windows", "Ransomware early warning", "LIMITED", "PLANNED", "files.watch", None,
      "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
-     "Computers only, one snapshot a minute. " + SERVER_ONLY),
+     "Computers only, one snapshot a minute. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PLANNED", "net.bandwidth", "net.usage",
      "Totals are already collected in heartbeats; the module and its chart are not built."),
     ("dns", "network", "DNS visibility", "LIMITED", "PLANNED", "net.dns", "net.vpn",
@@ -94,14 +98,20 @@ F = [
      "Only on networks you confirm you administer."),
     ("honeypot", "network", "Decoy services", "LIMITED", "PLANNED", None, None,
      "Isolated listeners on private addresses only."),
-    ("intel", "threats", "Threat intelligence lookups", "NOW", "PLANNED", None, None,
-     "AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally."),
+    ("intel", "threats", "Threat intelligence lookups", "NOW", "PARTIAL", None, None,
+     ("AbuseIPDB, URLhaus and AlienVault OTX, each off until you add your own key. Only addresses are sent. "
+     "Tested with stand-ins, not yet with a real key.")),
+    ("defender-detections", "threats", "Microsoft Defender's detections", "NOW", "PARTIAL", "defender.status", None,
+     "What Defender found in the last 30 days and what became of it. " + SERVER_ONLY),
     ("detect", "threats", "Detection rules and security events", "NOW", "PARTIAL", "system.info", None,
-     "Fixed rules over startup items, services, programs, connections and sign-ins. Computers only. "
-     + SERVER_ONLY),
+     ("Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. "
+     "Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen "
+     "to catch something on Windows 10.")),
     ("classify", "threats", "Threat classification", "NOW", "PARTIAL", None, None,
-     "Rules say suspicious or unusual. Known malicious needs threat intelligence. Country alone is never a reason."),
-    ("incidents", "threats", "Incident tracking", "NOW", "PLANNED", None, None, ""),
+     ("Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a "
+     "serious detection by Microsoft Defender. Country alone is never a reason.")),
+    ("incidents", "threats", "Incident tracking", "NOW", "PARTIAL", None, None,
+     "Joins events about the same file, address or account. Tested with made-up events, not yet with a real incident."),
     ("breach", "threats", "Data breach checks", "LIMITED", "PLANNED", None, None,
      "Passwords use k-anonymity range queries. Email lookups need a paid provider key."),
     ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",

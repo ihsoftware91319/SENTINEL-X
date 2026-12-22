@@ -10,7 +10,7 @@ import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 
 const MAX_ROWS = 200;
 const KIND: Record<InventoryKind, string> = {
-  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts",
+  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts", defender: "Defender detections",
 };
 
 type Column = [title: string, cell: (i: Item, now: number) => ReactNode];
@@ -25,6 +25,11 @@ const METHOD: Record<string, string> = {
   console: "At this computer", unlock: "Unlocking the screen", network: "Over the network",
   remote_desktop: "Remote Desktop", other: "Another way",
 };
+
+const OUTCOME: Record<string, string> = {
+  stopped: "Stopped", failed: "Could not be removed", allowed: "Allowed to stay", found: "Not stated",
+};
+const SEVERITY: Record<string, string> = { low: "Low", moderate: "Moderate", high: "High or severe", unknown: "Not stated" };
 
 const COLUMNS: Record<InventoryKind, Column[]> = {
   processes: [
@@ -54,6 +59,11 @@ const COLUMNS: Record<InventoryKind, Column[]> = {
     ["Account", (i) => (i.account ? i.account : <span className="text-faint">Not sent</span>)],
     ["From", (i) => (i.source ? i.source : "This computer")], ["Method", (i) => (i.method ? METHOD[String(i.method)] : "")],
     ["Latest", (i, now) => ago(String(i.last_at), now)],
+  ],
+  defender: [
+    ["Threat", (i) => i.name], ["Severity", (i) => SEVERITY[String(i.severity)]], ["Outcome", (i) => OUTCOME[String(i.outcome)]],
+    ["It had run", (i) => (i.executed === null ? <span className="text-faint">Not stated</span> : i.executed ? "Yes" : "No")],
+    ["Latest", (i, now) => ago(String(i.last_at), now)], ["File", (i) => path(i.path)],
   ],
   software: [
     ["Program", (i) => i.name], ["Version", (i) => (i.version ? i.version : <span className="text-faint">Not stated</span>)],
@@ -170,7 +180,7 @@ function Defender({ device }: { device: Device }) {
 
 /** The lists for one computer at a time, with a picker when there are several. */
 export function InventoryModule({ devices, module }: { devices: Device[]; module: "windows" | "network" }) {
-  const kinds: InventoryKind[] = module === "windows" ? ["processes", "services", "startup", "software", "security_log"] : ["connections"];
+  const kinds: InventoryKind[] = module === "windows" ? ["processes", "services", "startup", "software", "security_log", "defender"] : ["connections"];
   const linked = useSearchParams().get("device");
   const [chosen, setChosen] = useState(linked);
   const [view, setView] = useState<InventoryKind | "changes">(module === "windows" ? "changes" : "connections");

@@ -1,7 +1,7 @@
 # Device research
 
 Researched 22 December 2026. **Verified** means read on the official page. **Reported** means a
-search summary only. Nothing here was tested on your devices.
+search summary only. Apart from the Windows section, nothing here was tested on your devices.
 
 ## Infinix Hot 9 and Hot 9 Play
 
@@ -50,6 +50,32 @@ be measured on the phone and is not promised.
 
 ## Windows
 
-Microsoft's documentation could not be reached during research. The Windows checks were written from
-established knowledge of PowerShell and the registry and **have not run on Windows**. CI includes a
-Windows job for this. Any check that fails reports "Not tested" with the reason.
+The checks run on Windows Server in CI. On 22 December 2026 version 0.3.0 also ran on one Windows 10
+laptop (22H2), for about 13 minutes at the time of this record:
+
+| Check | On Windows 10 |
+|---|---|
+| Services, startup items, sign-ins and accounts | Read completely |
+| Running programs | 264 read. Windows hid the file path of 3. |
+| Connections | 120 read. 17 were not linked to a program, which is normal for closing ones. |
+| Defender and firewall state | Read. Not yet compared with the Windows Security app. |
+| Detection rules | Ran and found nothing, so no false alarm and also no proof that they catch something |
+| Change history | No change happened, so not shown to work there |
+| Installed software | Not looked at |
+
+Windows 11 has not been tried. Any check that fails reports "Not tested" with the reason.
+
+Microsoft documents Defender's severity 3 as high and 4 as severe, while Defender itself is known to
+use 4 and 5. SENTINEL X therefore says "high or severe" for all three.
+
+## Threat databases
+
+| Service | What the page says | Source |
+|---|---|---|
+| AbuseIPDB | 1,000 checks a day on the free plan. Recommends 75 to 100 for blocking. | [Verified](https://docs.abuseipdb.com/) |
+| URLhaus | Free under fair use, with a key. No number is given for lookups. | [Verified](https://urlhaus.abuse.ch/api/) |
+| AlienVault OTX | Address and header taken from the official SDK. No limit was found. | [Verified](https://github.com/AlienVault-OTX/OTX-Python-SDK) |
+
+The format of URLhaus and OTX answers comes from other open-source clients, because the official pages
+could not be read. No service has been tried with a real key yet. An answer in another format is shown
+as a problem, never as "not listed".

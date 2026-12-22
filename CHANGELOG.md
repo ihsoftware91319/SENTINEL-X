@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+Threat intelligence and incidents. Update the backend and the agent together, then run
+`bash scripts/setup.sh`.
+
+- Threat databases: AbuseIPDB, URLhaus and AlienVault OTX can say what they know about an internet
+  address. Each is off until you add your own key. By default only addresses in security events are
+  sent, and never which computer or program they belong to.
+- Agent: reports what Microsoft Defender detected in the last 30 days.
+- Incidents: events about the same file, address or account are joined, with a timeline and notes.
+- "Known malicious" now exists. It needs a match in a threat database or a serious detection by
+  Microsoft Defender.
+- Fixed: the overview said "No problems" before the first checks had finished.
+- Docs: record what was seen on a first Windows 10 laptop.
+
 ## 0.3.0 (unreleased)
 
 Threat detection. Update the backend and the agent together, then run `bash scripts/setup.sh`.

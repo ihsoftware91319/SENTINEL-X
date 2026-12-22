@@ -19,17 +19,23 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /enrollment/codes`, `GET /enrollment/codes/{id}` | Issue a code and watch it. Owner. |
 | `GET /devices`, `GET /devices/{id}` | Devices with latest reading and capabilities |
 | `GET /devices/{id}/heartbeats?minutes=60` | Raw readings, 5 to 1440 minutes |
-| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`. |
+| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`, `defender`. |
 | `GET /devices/{id}/changes?limit=50&before=` | Changes to services, startup items and software, newest first |
 | `GET /events?reviewed=false&level=&limit=50&before=` | Security events, newest first |
 | `POST /events/{id}/review` | Set `state` to `open`, `expected` or `resolved`. Owner. Audited. |
 | `GET /detection` | Open events per level, the rules, and what each computer let them read |
+| `GET /incidents?closed=false&limit=20&before=` | Incidents with their events and notes, newest first |
+| `POST /events/{id}/incident` | Follow one event as an incident. Owner. Audited. |
+| `POST /incidents/{id}/close`, `/reopen`, `/notes` | Close with `state` `expected` or `resolved`, open again, add `text`. Owner. Audited. |
+| `GET /intel` | Threat databases and their state. Keys are never returned. |
+| `PUT /intel/{id}`, `DELETE /intel/{id}` | Save `key` and `every_address`, or turn off. Ids: `abuseipdb`, `urlhaus`, `otx`. Owner. Audited. |
+| `POST /intel/check` | Look up one public `address` now. Owner. |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |
-| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "audit" \| "ping"}` |
+| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "audit" \| "ping"}` |
 
 ## Agent endpoints
 

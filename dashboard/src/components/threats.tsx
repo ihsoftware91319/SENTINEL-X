@@ -5,20 +5,26 @@ import { CheckCircle2, CircleHelp, Eye, ShieldAlert, ShieldX, TriangleAlert } fr
 import { useState } from "react";
 import { api, type Device, type EventPage, type EventState, type SecurityEvent, type ThreatLevel } from "@/lib/api";
 import { ago, coverage, dateTime, EVIDENCE_TEXT } from "@/lib/facts";
+import { Incidents } from "./incidents";
+import { Answers, ThreatDatabases } from "./intel";
 import { useDetection, useMe, useNow } from "@/lib/hooks";
 import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 
-const LEVEL: Record<ThreatLevel, [name: string, tone: string, icon: typeof Eye]> = {
+export const LEVEL: Record<ThreatLevel, [name: string, tone: string, icon: typeof Eye]> = {
   malicious: ["Known malicious", "text-bad", ShieldX],
   suspicious: ["Suspicious", "text-bad", ShieldAlert],
   unusual: ["Unusual", "text-warn", TriangleAlert],
 };
-const STATE: Record<EventState, string> = { open: "To review", expected: "Expected", resolved: "Dealt with" };
+export const STATE: Record<EventState, string> = { open: "To review", expected: "Expected", resolved: "Dealt with" };
 
 function EventRow({ e, device, owner, now }: { e: SecurityEvent; device: string; owner: boolean; now: number }) {
   const client = useQueryClient();
   const review = useMutation({
     mutationFn: (state: EventState) => api<SecurityEvent>(`/events/${e.id}/review`, "POST", { state }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["events"] }),
+  });
+  const follow = useMutation({
+    mutationFn: () => api(`/events/${e.id}/incident`, "POST"),
     onSuccess: () => client.invalidateQueries({ queryKey: ["events"] }),
   });
   const [level, tone, Icon] = LEVEL[e.level];
@@ -45,15 +51,20 @@ function EventRow({ e, device, owner, now }: { e: SecurityEvent; device: string;
                 ["First seen", dateTime(e.first_at)], ["Noticed by SENTINEL X", dateTime(e.noticed_at)],
               ]} />
               {e.seen.length > 0 && <ul className="mt-2 text-soft">{e.seen.map((s) => <li key={s} className="break-all tabular-nums">{s}</li>)}</ul>}
+              <Answers items={e.intel} now={now} />
               {e.seen.length >= 20 && <p className="mt-1 text-faint">Only the first 20 are kept.</p>}
             </div>
           </details>
           {owner && (
             <div className="mt-3 flex flex-wrap gap-2">
               {e.state === "open" ? [act("expected", "This is expected"), act("resolved", "I dealt with it")] : act("open", "Review again")}
+              {e.incident_id === null && e.state === "open" && (
+                <Button kind="quiet" busy={follow.isPending} aria-label={`Follow as an incident: ${e.title}`} onClick={() => follow.mutate()}>Follow as an incident</Button>
+              )}
             </div>
           )}
-          <ErrorNote error={review.error} />
+          {e.incident_id !== null && <p className="mt-2 text-sm text-faint">Part of an incident. See Incidents above.</p>}
+          <ErrorNote error={review.error ?? follow.error} />
         </div>
       </div>
     </li>
@@ -82,13 +93,16 @@ function Events({ level, reviewed, devices, owner }: { level?: ThreatLevel; revi
   );
 }
 
+type View = "open" | "incidents" | "reviewed";
+
 export function ThreatCenter({ devices }: { devices: Device[] }) {
   const detection = useDetection();
   const me = useMe();
-  const [reviewed, setReviewed] = useState(false);
+  const [view, setView] = useState<View>("open");
   if (detection.isPending) return <Loading />;
   if (!detection.data) return <ErrorNote error={detection.error} />;
-  const { open, rules, coverage: rows } = detection.data;
+  const { open, open_incidents: incidents, rules, coverage: rows } = detection.data;
+  const reviewed = view === "reviewed";
   const levels = (Object.keys(LEVEL) as ThreatLevel[]).filter((l) => open[l] > 0);
   const owner = me.data?.role === "owner";
   const phones = devices.filter((d) => d.platform === "android");
@@ -98,11 +112,12 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
   return (
     <div className="space-y-5">
       <div role="group" aria-label="Events" className="flex flex-wrap gap-2">
-        {([[false, "To review"], [true, "Reviewed"]] as const).map(([value, label]) => (
-          <Button key={label} aria-pressed={value === reviewed} className={value === reviewed ? "border-accent! bg-raised" : ""} onClick={() => setReviewed(value)}>{label}</Button>
+        {([["open", "To review"], ["incidents", incidents ? `Incidents (${incidents})` : "Incidents"], ["reviewed", "Reviewed"]] as const).map(([value, label]) => (
+          <Button key={value} aria-pressed={value === view} className={value === view ? "border-accent! bg-raised" : ""} onClick={() => setView(value)}>{label}</Button>
         ))}
       </div>
-      {reviewed ? <Panel title="Reviewed events" flush>{list()}</Panel>
+      {view === "incidents" ? <Incidents devices={devices} owner={owner} />
+        : reviewed ? <Panel title="Reviewed events" flush>{list()}</Panel>
         : levels.length > 0 ? levels.map((l) => <Panel key={l} title={`${LEVEL[l][0]} (${open[l]})`} flush>{list(l)}</Panel>)
         : (
           <Panel title="Events to review" flush>
@@ -112,6 +127,8 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
           </Panel>
         )}
       <p className="max-w-[75ch] text-sm text-faint">“This is expected” keeps repeats of the same finding quiet. “I dealt with it” brings it back if it is seen again. Neither changes anything on the device.</p>
+
+      <ThreatDatabases owner={owner} />
 
       <Panel title="What was checked" flush>
         <ul>
@@ -138,7 +155,7 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
 
       <Panel title={`Detection rules (${rules.length})`} flush>
         <ul>{rules.map((r) => <li key={r.id} className="border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5">{r.name}</li>)}</ul>
-        <p className="border-t border-line px-4 py-3 text-sm text-faint sm:px-5">Fixed rules, no AI and no score. Where an address is in the world is never a reason.</p>
+        <p className="border-t border-line px-4 py-3 text-sm text-faint sm:px-5">Fixed rules, no AI and no score. Where an address is in the world is never a reason. “Known malicious” needs a match in a threat database or a serious detection by Microsoft Defender.</p>
       </Panel>
     </div>
   );

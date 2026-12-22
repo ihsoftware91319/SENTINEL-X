@@ -19,7 +19,7 @@ flowchart LR
   R --- B
   E --- B
   O --- E
-  T[Threat intelligence]:::plan --- E
+  B -. only with your key, addresses only .-> T[Threat databases on the internet]
   classDef plan stroke-dasharray: 5 5
 ```
 
@@ -85,12 +85,27 @@ the same transaction. Rules are plain functions with no database, network or she
 | Rules read whole lists, not only changes | Malware may be older than the agent |
 | The same finding is one event, seen again | A task that runs every minute must not bury the rest |
 | "Expected" silences repeats, "dealt with" does not | One means it is fine, the other that it should be gone |
-| Rules say suspicious or unusual, never malicious | A rule cannot prove intent. That level is kept for threat databases. |
+| Rules about behaviour say suspicious or unusual, never malicious | They cannot prove intent. That level needs a match in a threat database or a serious detection by Microsoft Defender. |
 | An address is never a reason by itself | Neither its country nor being unfamiliar says anything about intent |
 | The screen lists what was not checked | An empty list would otherwise read as safe |
 
 To add a rule, write one function with `@rule` and add cases to `backend/tests/test_detection.py`,
 including ordinary software it must not report.
+
+## Threat databases and incidents
+
+`services/intel.py` is the only code that connects to the internet. It looks addresses up in the
+background and stores the answers. The rule `intel.listed` then reads those answers like any other
+input, so rules still have no network access.
+
+| Decision | Reason |
+|---|---|
+| Off until you add a key, then only addresses in events | Sending every address reveals where you go online |
+| OTX never makes an address malicious | Anyone can publish there, and harmless addresses appear in many reports |
+| A failed or unreadable answer is a problem, not "not listed" | Silence would read as safe |
+| Events are joined by file, address or account, never by time | A first report delivers everything at once, so time would join unrelated things |
+| Only unusual events do not make an incident | They are common, and joining them would raise false alarms |
+| An incident is open while one of its events is | One state cannot contradict the other |
 
 ## Planned boundaries
 

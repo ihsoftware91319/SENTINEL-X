@@ -6,10 +6,13 @@ from dataclasses import dataclass, field
 from importlib.resources import files
 from typing import Any
 
+import httpx
+
 from .config import Settings
 from .db import Database
 from .hub import Hub
 from .security import ServerKey
+from .services.intel import Queue
 from .services.ratelimit import RateLimiter
 
 
@@ -27,6 +30,9 @@ class AppState:
     login_limit: RateLimiter = field(default_factory=lambda: RateLimiter(5, 300))
     login_ip_limit: RateLimiter = field(default_factory=lambda: RateLimiter(30, 300))
     enroll_limit: RateLimiter = field(default_factory=lambda: RateLimiter(10, 60))
+    intel: Queue = field(default_factory=Queue)
+    # Tests replace the network here. None means the real one.
+    intel_transport: httpx.BaseTransport | None = None
     # Held in memory and printed to the console. Proves the person claiming a fresh install
     # controls the machine it runs on. None once an owner exists.
     setup_token: str | None = field(default_factory=lambda: secrets.token_urlsafe(18))

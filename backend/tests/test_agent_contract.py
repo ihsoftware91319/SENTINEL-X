@@ -34,8 +34,8 @@ def test_agent_end_to_end(owner, app, new_code):
     # Whatever this machine really runs must pass the server's own rules.
     for kind in inventory.COLLECTORS:
         inv = owner.get(f"{API}/devices/{device_id}/inventory/{kind}").json()
-        if kind == "security_log":
-            continue  # Can be empty, and needs administrator rights.
+        if kind in ("security_log", "defender"):
+            continue  # Can be empty, and may need administrator rights.
         windows_only = inventory.COLLECTORS[kind].windows_only and sys.platform != "win32"
         assert bool(inv["items"]) != windows_only, inv["detail"]
 
@@ -43,8 +43,9 @@ def test_agent_end_to_end(owner, app, new_code):
     # because a build machine may really have an open port or a disabled service.
     for e in owner.get(f"{API}/events").json()["items"]:
         warnings.warn(f"{e['level']}: {e['title']} {e['facts']} {e['seen']}", stacklevel=1)
-    log = owner.get(f"{API}/devices/{device_id}/inventory/security_log").json()
-    warnings.warn(f"security log: {log['status']} {log['detail']}", stacklevel=1)
+    for kind in ("security_log", "defender"):
+        log = owner.get(f"{API}/devices/{device_id}/inventory/{kind}").json()
+        warnings.warn(f"{kind}: {log['status']} {log['detail']}", stacklevel=1)
 
     owner.post(f"{API}/devices/{device_id}/revoke", json={"password": PASSWORD})
     with pytest.raises(runner.Revoked):

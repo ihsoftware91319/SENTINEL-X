@@ -10,14 +10,14 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live device status | Implement now | Partly working | From signed heartbeats. Run on Linux and Windows Server, not yet on a real phone. Android hides total CPU use from apps. |
+| Live device status | Implement now | Partly working | From signed heartbeats. Run on Linux, Windows Server and Windows 10, not yet on a real phone. Android hides total CPU use from apps. |
 | Recent activity | Implement now | Working | Read from the tamper-evident audit log. |
 
 ## Device Intelligence
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Capability detection | Implement now | Partly working | Run on Linux and Windows Server. The Android checks have not run on a real phone. |
+| Capability detection | Implement now | Partly working | Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone. |
 | Resource history | Implement now | Working | Up to 24 hours. Gaps are shown as gaps. |
 
 ## Android Security
@@ -32,19 +32,19 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Process monitoring | Implement now | Partly working | Details of protected processes need an elevated agent. Command lines are not collected. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Service monitoring | Implement now | Partly working | Lists services and records added, removed and altered ones. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Startup and scheduled task changes | Implement now | Partly working | Other accounts' tasks need an elevated agent. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Installed software inventory | Implement now | Partly working | Store apps are not included. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Microsoft Defender status | Implement now | Partly working | Reads Defender's own state. Does not replace antivirus. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Sign-ins and account changes | Implement with limitations | Partly working | Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Process monitoring | Implement now | Partly working | Details of protected processes need an elevated agent. Command lines are not collected. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Service monitoring | Implement now | Partly working | Lists services and records added, removed and altered ones. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. No change has been seen there yet. |
+| Startup and scheduled task changes | Implement now | Partly working | Other accounts' tasks need an elevated agent. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Installed software inventory | Implement now | Partly working | Store apps are not included. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| Microsoft Defender status | Implement now | Partly working | Reads Defender's own state. Does not replace antivirus. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Sign-ins and account changes | Implement with limitations | Partly working | Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Ransomware early warning | Implement with limitations | Not built yet | Detects mass changes in watched folders after they begin. Cannot guarantee prevention. |
 
 ## Network Radar
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live connections by application | Implement now | Partly working | Computers only, one snapshot a minute. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
+| Live connections by application | Implement now | Partly working | Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Bandwidth per device | Implement now | Not built yet | Totals are already collected in heartbeats; the module and its chart are not built. |
 | DNS visibility | Implement with limitations | Not built yet | Apps that use their own encrypted DNS are not visible. |
 | Packet metadata capture | Implement with limitations | Not built yet | Needs Npcap. Encrypted payloads stay unreadable. |
@@ -55,10 +55,11 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Threat intelligence lookups | Implement now | Not built yet | AbuseIPDB, OTX and URLhaus, each opt-in with your own key and cached locally. |
-| Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections and sign-ins. Computers only. Tested on GitHub's Windows Server machine, not yet on Windows 10 or 11. |
-| Threat classification | Implement now | Partly working | Rules say suspicious or unusual. Known malicious needs threat intelligence. Country alone is never a reason. |
-| Incident tracking | Implement now | Not built yet |  |
+| Threat intelligence lookups | Implement now | Partly working | AbuseIPDB, URLhaus and AlienVault OTX, each off until you add your own key. Only addresses are sent. Tested with stand-ins, not yet with a real key. |
+| Microsoft Defender's detections | Implement now | Partly working | What Defender found in the last 30 days and what became of it. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10. |
+| Threat classification | Implement now | Partly working | Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a serious detection by Microsoft Defender. Country alone is never a reason. |
+| Incident tracking | Implement now | Partly working | Joins events about the same file, address or account. Tested with made-up events, not yet with a real incident. |
 | Data breach checks | Implement with limitations | Not built yet | Passwords use k-anonymity range queries. Email lookups need a paid provider key. |
 
 ## Biometric Security
