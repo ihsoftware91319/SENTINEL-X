@@ -13,8 +13,9 @@ import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 
 from . import __version__
-from .capabilities import detect
+from .capabilities import ProbeError, detect
 from .client import Client, ServerError, check_server_url
+from .firewall import Refused, remove_all
 from .runner import Revoked, run
 from .store import KEY_STORAGE, Enrollment, Store
 from .telemetry import host_facts
@@ -47,7 +48,14 @@ def enroll(store: Store, args: argparse.Namespace) -> int:
     )
     name = args.name or socket.gethostname()
     store.save(
-        Enrollment(server, result["device_id"], name, ca_pem, result["heartbeat_interval_seconds"]),
+        Enrollment(
+            server,
+            result["device_id"],
+            name,
+            ca_pem,
+            result["heartbeat_interval_seconds"],
+            result.get("server_key"),
+        ),
         key,
     )
     print(f"Enrolled as {name}. Start reporting with: sentinel-agent run")
@@ -59,14 +67,20 @@ def report(store: Store, once: bool) -> int:
     if loaded is None:
         return fail("This computer is not enrolled. Run `sentinel-agent enroll` first.")
     enrollment, key = loaded
-    client = Client(enrollment.server, key, enrollment.device_id, enrollment.ca_pem)
+    client = Client(
+        enrollment.server,
+        key,
+        enrollment.device_id,
+        enrollment.ca_pem,
+        server_key=enrollment.server_key,
+    )
     stop = threading.Event()
     for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), lambda *_: stop.set())
     print(f"Reporting to {enrollment.server} as {enrollment.name}. Press Ctrl+C to stop.")
     try:
-        run(client, enrollment.interval, stop, once)
+        run(client, enrollment.interval, stop, once, store.remember_server_key)
     except Revoked:
         return fail("The owner revoked this device. Reporting has stopped.")
     finally:
@@ -88,6 +102,9 @@ def main() -> int:
     sub.add_parser("probe", help="print what this computer supports, without contacting a server")
     sub.add_parser("status", help="show the local enrollment")
     sub.add_parser("forget", help="delete the local key; also revoke the device in the dashboard")
+    sub.add_parser(
+        "remove-blocks", help="remove every firewall rule SENTINEL X made on this computer"
+    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -110,6 +127,12 @@ def main() -> int:
             case "forget":
                 store.clear()
                 print("Local key deleted. Revoke the device in the dashboard as well.")
+            case "remove-blocks":
+                if sys.platform != "win32":
+                    return fail("SENTINEL X changes the firewall only on Windows.")
+                print(f"Removed {remove_all()} firewall rules made by SENTINEL X.")
+    except (Refused, ProbeError) as exc:
+        return fail(f"Nothing more was changed: {exc}")
     except ServerError as exc:
         return fail(f"The server refused: {exc}")
     except httpx.HTTPError as exc:

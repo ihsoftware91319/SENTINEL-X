@@ -18,7 +18,7 @@ from ..models import (
 )
 from ..security import utcnow
 from ..state import AppState
-from . import incidents, intel
+from . import actions, incidents, intel
 
 log = logging.getLogger("sentinel.maintenance")
 
@@ -42,6 +42,7 @@ def purge(state: AppState) -> dict[str, int]:
         "events": delete(SecurityEvent).where(
             SecurityEvent.last_at < now - timedelta(days=s.event_retention_days)
         ),
+        "actions": actions.purge(now - timedelta(days=s.event_retention_days)),
         "incidents": incidents.purge_empty(),
         "intel": delete(IntelAnswer).where(
             IntelAnswer.checked_at < now - timedelta(days=INTEL_RETENTION_DAYS)

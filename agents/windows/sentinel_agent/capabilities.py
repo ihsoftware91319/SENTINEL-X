@@ -1,6 +1,7 @@
 """Capability detection. Each probe tries the real thing and reports what happened.
 
-A probe answers "could this device support the feature?", not "is the feature built?".
+A probe answers "could this device support the feature?", not "is the feature built?". The one
+exception is firewall.manage, which also lists the changes this version can make.
 Probes only read. None of them changes a setting.
 """
 
@@ -23,6 +24,9 @@ from .store import KEY_STORAGE
 log = logging.getLogger("sentinel.capabilities")
 WINDOWS = sys.platform == "win32"
 
+# Every change firewall.py can make. The backend asks for nothing that is not in this list.
+ACTIONS = ("block_address", "block_port", "block_program", "firewall_on", "unblock")
+
 
 @dataclass(frozen=True)
 class Result:
@@ -43,8 +47,12 @@ def is_elevated() -> bool:
     return os.geteuid() == 0
 
 
-def powershell(script: str) -> Any:
-    """Run one of the fixed scripts below and parse its JSON. Never receives outside input."""
+def powershell(script: str, argument: Any = None) -> Any:
+    """Run one of this package's fixed scripts and parse its JSON.
+
+    Scripts are never put together from outside input. Values travel as JSON in an environment
+    variable, so PowerShell cannot take them for code.
+    """
     exe = Path(os.environ.get("SystemRoot", r"C:\Windows")).joinpath(
         "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
     )
@@ -56,6 +64,7 @@ def powershell(script: str) -> Any:
             [str(exe), "-NoProfile", "-NonInteractive", "-Command", prefix + script],
             capture_output=True,
             timeout=45,
+            env={**os.environ, "SENTINEL_ARGUMENT": json.dumps(argument)},
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -250,9 +259,12 @@ def _firewall() -> Result:
 
 @probe("firewall.manage", windows_only=True)
 def _firewall_manage() -> Result:
+    data = {"actions": list(ACTIONS)}
     if is_elevated():
-        return Result("AVAILABLE", "The agent is running as administrator.")
-    return Result("PERMISSION_REQUIRED", "Changing rules needs the agent to run as administrator.")
+        text = "The agent is running as administrator. Each change still needs your approval."
+        return Result("AVAILABLE", text, data)
+    text = "Changing rules needs the agent to run as administrator."
+    return Result("PERMISSION_REQUIRED", text, data)
 
 
 @probe("events.security", windows_only=True)

@@ -56,6 +56,7 @@ class InventoryKind(StrEnum):
     SOFTWARE = "software"
     SECURITY_LOG = "security_log"
     DEFENDER = "defender"
+    FIREWALL = "firewall"
 
 
 class ThreatLevel(StrEnum):
@@ -84,6 +85,32 @@ class Verdict(StrEnum):
     # Mentioned, but not strongly enough to call it malicious.
     MENTIONED = "mentioned"
     NOT_LISTED = "not_listed"
+
+
+class ActionKind(StrEnum):
+    """Everything SENTINEL X can change on a computer. There is no free-form command.
+
+    Nothing here can open a port, allow a program or turn protection off. UNBLOCK removes only a
+    block that SENTINEL X itself added.
+    """
+
+    BLOCK_ADDRESS = "block_address"
+    BLOCK_PORT = "block_port"
+    BLOCK_PROGRAM = "block_program"
+    FIREWALL_ON = "firewall_on"
+    UNBLOCK = "unblock"
+
+
+class ApprovalState(StrEnum):
+    WAITING = "waiting"
+    APPROVED = "approved"
+    # Handed to the computer, which has not answered yet.
+    SENT = "sent"
+    DONE = "done"
+    FAILED = "failed"
+    DECLINED = "declined"
+    # It was done, and a later request took it back.
+    UNDONE = "undone"
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -388,6 +415,51 @@ class IntelAnswer(Base):
     evidence: Mapped[str] = mapped_column(String(24))
     summary: Mapped[str] = mapped_column(String(500))
     checked_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
+
+
+class ApprovalRequest(Base):
+    """A change to a computer. It happens only after the owner approves this exact change."""
+
+    __tablename__ = "approval_requests"
+    __table_args__ = (
+        CheckConstraint(_in("kind", ActionKind), name="kind"),
+        CheckConstraint(_in("state", ApprovalState), name="state"),
+        CheckConstraint("origin IN ('owner', 'policy')", name="origin"),
+        Index("ix_approval_requests_device_id_state", "device_id", "state"),
+    )
+
+    # Also part of the name of the Windows rule, so it must stay unique after a reinstall.
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(16))
+    target: Mapped[dict[str, Any]] = mapped_column(JSON)
+    title: Mapped[str] = mapped_column(String(300))
+    origin: Mapped[str] = mapped_column(String(8))
+    reason: Mapped[str | None] = mapped_column(String(300))
+    event_id: Mapped[int | None] = mapped_column(
+        ForeignKey("security_events.id", ondelete="SET NULL")
+    )
+    undoes: Mapped[str | None] = mapped_column(
+        ForeignKey("approval_requests.id", ondelete="SET NULL")
+    )
+    state: Mapped[str] = mapped_column(String(16))
+    requested_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
+    # Until then it can be approved, and after approval, carried out.
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    decided_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    decided_by: Mapped[str | None] = mapped_column(String(64))
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # What the computer said about it.
+    result: Mapped[str | None] = mapped_column(String(500))
+
+
+class SecurityPolicy(Base):
+    """The owner's choice for a policy. Without a row its default applies."""
+
+    __tablename__ = "security_policies"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    enabled: Mapped[bool]
 
 
 class RequestNonce(Base):

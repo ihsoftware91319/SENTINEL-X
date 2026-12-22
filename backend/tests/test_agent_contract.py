@@ -1,5 +1,7 @@
 """The real agent client talking to the real backend."""
 
+import os
+import subprocess
 import sys
 import threading
 import warnings
@@ -10,12 +12,13 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
 runner = pytest.importorskip("sentinel_agent.runner")
-from sentinel_agent import __version__, inventory  # noqa: E402
+from sentinel_agent import __version__, firewall, inventory  # noqa: E402
 from sentinel_agent.client import Client  # noqa: E402
 from sentinel_agent.telemetry import host_facts  # noqa: E402
 
 
-def test_agent_end_to_end(owner, app, new_code):
+@pytest.fixture
+def agent(app, new_code):
     transport = TestClient(app, base_url=BASE)._transport
     key = ec.generate_private_key(ec.SECP256R1())
     client = Client(BASE, key, transport=transport)
@@ -23,9 +26,19 @@ def test_agent_end_to_end(owner, app, new_code):
         "code": new_code(), "name": "Real host", "agent_version": __version__,
         "public_key": client.public_key_pem(), "key_storage": "test", **host_facts(),
     }  # fmt: skip
-    device_id = client.send("POST", "enroll", payload)["device_id"]
-    client = Client(BASE, key, device_id, transport=transport)
+    answer = client.send("POST", "enroll", payload)
+    return Client(
+        BASE, key, answer["device_id"], transport=transport, server_key=answer["server_key"]
+    )
+
+
+def report(client):
     runner.run(client, 30, threading.Event(), once=True)
+
+
+def test_agent_end_to_end(owner, agent):
+    device_id = agent.device_id
+    report(agent)
 
     d = owner.get(f"{API}/devices/{device_id}").json()
     assert d["presence"] == "online" and d["latest"]["memory_total_bytes"] > 0
@@ -49,4 +62,120 @@ def test_agent_end_to_end(owner, app, new_code):
 
     owner.post(f"{API}/devices/{device_id}/revoke", json={"password": PASSWORD})
     with pytest.raises(runner.Revoked):
-        runner.run(client, 30, threading.Event(), once=True)
+        report(agent)
+
+
+def ask(owner, device_id, **change):
+    return owner.post(f"{API}/actions", json={"device_id": device_id, "change": change})
+
+
+def approve(owner, answer):
+    assert answer.status_code == 201, answer.text
+    url = f"{API}/actions/{answer.json()['id']}/approve"
+    assert owner.post(url, json={"password": PASSWORD}).status_code == 200
+    return answer.json()["id"]
+
+
+def state(owner, action_id):
+    groups = owner.get(f"{API}/actions").json().values()
+    return next(a for group in groups for a in group if a["id"] == action_id)
+
+
+@pytest.fixture
+def pretend_windows(monkeypatch):
+    """Everything is real except PowerShell, whose calls are remembered instead."""
+    calls = []
+
+    def powershell(script, argument=None):
+        calls.append((script, argument))
+        if script == firewall._LIFELINES:
+            return ["1.1.1.1", "192.168.1.1"]
+        if script == firewall._UNBLOCK:
+            return {"before": 2, "after": 0}
+        return {"good": len(argument["rules"]), "off": [], "ignored": []}
+
+    monkeypatch.setattr(firewall, "powershell", powershell)
+    monkeypatch.setattr(firewall, "is_elevated", lambda: True)
+    manage = {
+        "key": "firewall.manage", "status": "AVAILABLE", "detail": "",
+        "data": {"actions": list(firewall.ACTIONS)},
+    }  # fmt: skip
+    monkeypatch.setattr(runner, "detect", lambda: [manage])
+    monkeypatch.setattr(runner, "host_facts", lambda: {"os_version": "Windows"})
+    return calls
+
+
+@pytest.fixture
+def windows_agent(owner, agent, app, pretend_windows):
+    from sentinel_backend.models import Device
+
+    with app.state.sentinel.db.write() as db:
+        db.get_one(Device, agent.device_id).platform = "windows"
+    report(agent)
+    return agent
+
+
+def test_agent_carries_out_only_what_was_approved(owner, windows_agent, pretend_windows):
+    device_id = windows_agent.device_id
+    answer = ask(owner, device_id, kind="block_address", address="93.184.216.34")
+    report(windows_agent)
+    assert pretend_windows == [], "nothing may happen before the approval"
+    action_id = approve(owner, answer)
+    report(windows_agent)
+    [_, (script, argument)] = pretend_windows
+    assert script == firewall._BLOCK and "93.184" not in script
+    assert [r["RemoteAddress"] for r in argument["rules"]] == ["93.184.216.34"] * 2
+    assert state(owner, action_id)["state"] == "done"
+    pretend_windows.clear()
+    report(windows_agent)
+    assert pretend_windows == [], "one approval is used once"
+
+    undo = approve(owner, owner.post(f"{API}/actions/{action_id}/undo"))
+    report(windows_agent)
+    assert pretend_windows[0][1] == {"prefix": f"SENTINEL-X-{action_id}-"}
+    assert (state(owner, undo)["state"], state(owner, action_id)["state"]) == ("done", "undone")
+
+
+def test_agent_refuses_what_its_own_backend_did_not_sign(owner, windows_agent, pretend_windows):
+    action_id = approve(
+        owner, ask(owner, windows_agent.device_id, kind="block_port", port=3389, protocol="tcp")
+    )
+    windows_agent.server_key = "A" * 43 + "="
+    report(windows_agent)
+    assert pretend_windows == []
+    assert state(owner, action_id)["state"] == "failed"
+    assert "not signed" in state(owner, action_id)["result"]
+
+
+def test_agent_refuses_its_dns_server(owner, windows_agent):
+    answer = ask(owner, windows_agent.device_id, kind="block_address", address="1.1.1.1")
+    action_id = approve(owner, answer)
+    report(windows_agent)
+    assert state(owner, action_id)["state"] == "failed"
+    assert "DNS" in state(owner, action_id)["result"]
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32" or not os.environ.get("CI"),
+    reason="changes the real firewall, so only on a throwaway Windows machine",
+)
+def test_windows_firewall_is_changed_and_changed_back_for_real(owner, agent):
+    def in_windows(action_id):
+        script = f"@(Get-NetFirewallRule -Name 'SENTINEL-X-{action_id}-*' -EA 0).Count"
+        run = subprocess.run(["powershell", "-NoProfile", script], capture_output=True, text=True)
+        return int(run.stdout)
+
+    report(agent)
+    answer = ask(owner, agent.device_id, kind="block_port", port=3389, protocol="tcp")
+    action_id = answer.json()["id"]
+    assert in_windows(action_id) == 0
+    approve(owner, answer)
+    report(agent)
+    found = state(owner, action_id)
+    assert (found["state"], found["present"]) == ("done", True), found
+    assert in_windows(action_id) == 1
+    warnings.warn(f"firewall: {found['result']}", stacklevel=1)
+    approve(owner, owner.post(f"{API}/actions/{action_id}/undo"))
+    report(agent)
+    assert state(owner, action_id)["state"] == "undone"
+    assert in_windows(action_id) == 0

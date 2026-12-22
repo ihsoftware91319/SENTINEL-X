@@ -21,7 +21,8 @@ def code(response):
 
 
 def test_enroll_then_report(owner, device):
-    assert device.send("POST", "heartbeat", READING).json() == {"heartbeat_interval_seconds": 30}
+    answer = device.send("POST", "heartbeat", READING).json()
+    assert answer["heartbeat_interval_seconds"] == 30 and answer["actions_waiting"] is False
     [d] = owner.get(f"{API}/devices").json()
     assert d["presence"] == "online" and d["latest"]["cpu_percent"] == 12.5
     assert d["latest"]["evidence"] == "REAL_OBSERVATION"

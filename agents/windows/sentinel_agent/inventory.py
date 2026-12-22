@@ -20,6 +20,7 @@ import psutil
 
 from .capabilities import ProbeError, is_elevated, powershell
 from .defender import defender
+from .firewall import firewall
 from .listing import Item, Listing, text
 from .security_log import security_log
 
@@ -238,6 +239,7 @@ COLLECTORS: dict[str, Collector] = {
     "software": Collector(software, 3600, windows_only=True),
     "security_log": Collector(security_log, 300, windows_only=True),
     "defender": Collector(defender, 300, windows_only=True),
+    "firewall": Collector(firewall, 900, windows_only=True),
 }
 
 

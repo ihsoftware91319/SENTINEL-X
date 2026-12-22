@@ -404,15 +404,19 @@ def step(state: "AppState") -> bool:
 def _judge(state: "AppState", waiting: _Waiting) -> None:
     """Run the rule again on the items that waited. The connection itself may be gone by now."""
     from ..models import Device
-    from . import detection
+    from . import actions, detection
 
     lists: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for (device_id, kind, _), item in waiting.items.items():
         lists.setdefault((device_id, kind), []).append(item)
+    suggested = False
     with state.db.write() as db:
         for (device_id, kind), items in lists.items():
             if db.get(Device, device_id):
                 detection.run(db, device_id, kind, items, utcnow(), only="intel.listed")
+                suggested |= actions.suggest(db, state, device_id, utcnow())
+    if suggested:
+        state.hub.publish("actions")
     # Even without a finding, an event may now show an answer.
     state.hub.publish("events")
     state.hub.publish("intel")

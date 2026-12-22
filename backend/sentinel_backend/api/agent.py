@@ -7,6 +7,7 @@ from sqlalchemy import delete, select, update
 
 from ..errors import ApiError, too_many
 from ..models import (
+    ApprovalRequest,
     Device,
     DeviceCapability,
     DeviceHeartbeat,
@@ -14,15 +15,17 @@ from ..models import (
     EvidenceClass,
 )
 from ..schemas import (
+    ActionResultIn,
     CapabilityReportIn,
     EnrollIn,
     EnrollOut,
     HeartbeatAck,
     HeartbeatIn,
     InventoryIn,
+    SignedAction,
 )
 from ..security import key_fingerprint, load_device_key, normalize_code, utcnow, verify_signature
-from ..services import audit, intel, inventory
+from ..services import actions, audit, intel, inventory
 from ..services.audit import Actor
 from .deps import CurrentDevice, Signed, State, client_ip
 
@@ -97,6 +100,7 @@ def enroll(
         raise error
     return EnrollOut(
         device_id=device_id,
+        server_key=state.key.public,
         heartbeat_interval_seconds=state.settings.report_interval(data.platform),
     )
 
@@ -115,8 +119,34 @@ def heartbeat(data: HeartbeatIn, device: CurrentDevice, state: State) -> Heartbe
         )
         db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
         platform = db.get_one(Device, device.id).platform
+        waiting = actions.due(db, device.id, now)
     state.hub.publish("devices")
-    return HeartbeatAck(heartbeat_interval_seconds=state.settings.report_interval(platform))
+    return HeartbeatAck(
+        heartbeat_interval_seconds=state.settings.report_interval(platform),
+        actions_waiting=waiting,
+        server_key=state.key.public,
+    )
+
+
+@router.post("/actions")
+def collect_actions(device: CurrentDevice, state: State) -> list[SignedAction]:
+    """Changes the owner approved for this device. Offered again until it answers."""
+    with state.db.write() as db:
+        result = actions.hand_over(db, state, device.id, utcnow())
+    state.hub.publish("actions")
+    return result
+
+
+@router.post("/actions/{action_id}/result", status_code=204)
+def action_result(
+    action_id: str, data: ActionResultIn, device: CurrentDevice, state: State
+) -> None:
+    with state.db.write() as db:
+        row = db.get(ApprovalRequest, action_id)
+        if row is None or row.device_id != device.id:
+            raise ApiError(404, "not_found", "No such request for this device.")
+        actions.finish(db, state, row, data.ok, data.detail, utcnow(), device)
+    state.hub.publish("actions")
 
 
 @router.put("/capabilities", status_code=204)
@@ -168,7 +198,11 @@ def capabilities(data: CapabilityReportIn, device: CurrentDevice, state: State) 
                 db, state.key, device, "device.capabilities_changed", target_id=device.id,
                 detail={"changes": changed},
             )  # fmt: skip
+        db.flush()
+        suggested = actions.suggest(db, state, device.id, now)
     state.hub.publish("devices")
+    if suggested:
+        state.hub.publish("actions")
 
 
 @router.put("/inventory", status_code=204)
@@ -178,7 +212,10 @@ def put_inventory(data: InventoryIn, device: CurrentDevice, state: State) -> Non
     with state.db.write() as db:
         result = inventory.store(db, device.id, data, now)
         db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
+        suggested = actions.suggest(db, state, device.id, now)
     state.hub.publish("inventory")
+    if suggested:
+        state.hub.publish("actions")
     if result.news:
         state.hub.publish("events")
     if data.collected:
