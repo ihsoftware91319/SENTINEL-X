@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 import httpx
 import psutil
@@ -331,7 +332,29 @@ def test_windows_security_log_shows_real_events():
     group = ["net", "localgroup", "Administrators", "sentineltest", "/add"]
     try:
         subprocess.run(group, check=True)
-        listing = security_log.security_log()
+        # Windows writes these a moment later.
+        for _ in range(10):
+            listing = security_log.security_log()
+            if any(i["event"] == "admin_added" for i in listing.items):
+                break
+            time.sleep(2)
+        else:
+            for query in (
+                "Get-WinEvent -LogName Security -MaxEvents 400 | Group-Object Id | "
+                "ForEach-Object { [string]$_.Name + 'x' + $_.Count }",
+                "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625,4720,4732} -MaxEvents 9"
+                " | ForEach-Object { $_.ToXml() }",
+                "Get-WinEvent -LogName Security -MaxEvents 9 -FilterXPath "
+                "'*[System[(EventID=4720 or EventID=4732)]]' | ForEach-Object { $_.Id }",
+                "Get-WinEvent -LogName Security -MaxEvents 9 -FilterXPath '*[System[EventID=4720 "
+                "and TimeCreated[timediff(@SystemTime) <= 86400000]]]' | ForEach-Object { $_.Id }",
+                "auditpol /get /category:*",
+                "Get-WinEvent -ListLog Security | Format-List *",
+            ):
+                run = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True
+                )
+                print("##", query, run.stdout[-5000:], run.stderr[-800:], sep="\n")
     finally:
         subprocess.run(["net", "user", "sentineltest", "/delete"], check=True)
     assert listing.status == "AVAILABLE", listing.detail
