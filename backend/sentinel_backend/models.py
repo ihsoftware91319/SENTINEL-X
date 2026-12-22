@@ -55,10 +55,14 @@ class InventoryKind(StrEnum):
     STARTUP = "startup"
     SOFTWARE = "software"
     SECURITY_LOG = "security_log"
+    DEFENDER = "defender"
 
 
 class ThreatLevel(StrEnum):
-    """Rules give at most SUSPICIOUS. MALICIOUS is reserved for a match in a threat database."""
+    """MALICIOUS needs a match in a threat database or a serious detection by Microsoft Defender.
+
+    The project's own rules about behaviour give at most SUSPICIOUS.
+    """
 
     MALICIOUS = "malicious"
     SUSPICIOUS = "suspicious"
@@ -71,6 +75,15 @@ class EventState(StrEnum):
     EXPECTED = "expected"
     # The owner dealt with it. It opens again if it comes back.
     RESOLVED = "resolved"
+
+
+class Verdict(StrEnum):
+    """What a threat database says about an address."""
+
+    LISTED = "listed"
+    # Mentioned, but not strongly enough to call it malicious.
+    MENTIONED = "mentioned"
+    NOT_LISTED = "not_listed"
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -290,12 +303,91 @@ class SecurityEvent(Base):
     action: Mapped[str] = mapped_column(Text)
     facts: Mapped[list[dict[str, str]]] = mapped_column(JSON)
     seen: Mapped[list[str]] = mapped_column(JSON)
+    # What it is about, such as "address:192.0.2.1". Events that share one can form an incident.
+    subjects: Mapped[list[str]] = mapped_column(JSON, server_default="[]")
     # When it happened, as far as the device could tell, and when the backend noticed.
     first_at: Mapped[datetime] = mapped_column(UtcDateTime)
     last_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
     noticed_at: Mapped[datetime] = mapped_column(UtcDateTime)
     state: Mapped[str] = mapped_column(String(16))
     reviewed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class Incident(Base):
+    """Related events on one device. It has no state of its own: it is open while an event is."""
+
+    __tablename__ = "incidents"
+    __table_args__ = (CheckConstraint("origin IN ('rule', 'owner')", name="origin"),)
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    # Whether shared subjects put the events together (an inference) or the owner did.
+    origin: Mapped[str] = mapped_column(String(8))
+    opened_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
+class IncidentEvent(Base):
+    __tablename__ = "incident_events"
+
+    # The key, because an event belongs to at most one incident.
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("security_events.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    incident_id: Mapped[int] = mapped_column(
+        ForeignKey("incidents.id", ondelete="CASCADE"), index=True
+    )
+
+
+class IncidentNote(Base):
+    __tablename__ = "incident_notes"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    incident_id: Mapped[int] = mapped_column(
+        ForeignKey("incidents.id", ondelete="CASCADE"), index=True
+    )
+    at: Mapped[datetime] = mapped_column(UtcDateTime)
+    author: Mapped[str] = mapped_column(String(64))
+    text: Mapped[str] = mapped_column(Text)
+
+
+class IntelService(Base):
+    """A threat database the owner turned on. No row means nothing is ever sent to it."""
+
+    __tablename__ = "intel_services"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    sealed_key: Mapped[str] = mapped_column(Text)
+    # False: only addresses in security events. True: every public address in the lists.
+    every_address: Mapped[bool]
+    # Lookups since midnight UTC, which is when the services reset their limits.
+    used_on: Mapped[str] = mapped_column(String(10))
+    used: Mapped[int]
+    last_ok_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    problem: Mapped[str | None] = mapped_column(String(300))
+    paused_until: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class IntelAnswer(Base):
+    """A cached answer. Also a record of contacted addresses, so it is kept only briefly."""
+
+    __tablename__ = "intel_answers"
+    __table_args__ = (
+        CheckConstraint(_in("verdict", Verdict), name="verdict"),
+        CheckConstraint(_in("evidence", EvidenceClass), name="evidence"),
+    )
+
+    address: Mapped[str] = mapped_column(String(45), primary_key=True)
+    service: Mapped[str] = mapped_column(
+        ForeignKey("intel_services.id", ondelete="CASCADE"), primary_key=True
+    )
+    verdict: Mapped[str] = mapped_column(String(16))
+    evidence: Mapped[str] = mapped_column(String(24))
+    summary: Mapped[str] = mapped_column(String(500))
+    checked_at: Mapped[datetime] = mapped_column(UtcDateTime, index=True)
 
 
 class RequestNonce(Base):

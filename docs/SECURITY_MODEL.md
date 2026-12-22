@@ -16,6 +16,8 @@
 | Transport | Loopback only, unless TLS is configured. Agents pin the certificate. |
 | Critical actions | Revoke and delete ask for the password again |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
+| Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
+| API keys | Encrypted with `server.key`, never shown again, never logged |
 | Input | Strict schemas, unknown fields rejected, 512 KB body limit |
 
 ## Known limits
@@ -44,6 +46,15 @@
 - **No signed updates** yet. Install only from a source you trust.
 - **Viewer role** is enforced by the API, but there is no screen to add viewers.
 
+- **Threat databases learn what you ask.** With "every internet address" turned on, a service can see
+  much of where your computers connect. The default sends only addresses from security events. Each
+  service also sees your home's own internet address.
+- **A listing can be wrong.** Addresses are reused and shared. An address that is not listed is not
+  proven safe either, and addresses found while a service is paused may not be checked.
+- **Incidents are an inference.** Sharing a file, address or account suggests that events are related.
+  It does not prove it.
+- **A backup holds `server.key` next to the database,** so whoever has it can read the API keys.
+
 ## Never collected
 
 Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
@@ -53,5 +64,6 @@ The name typed in a failed sign-in is not sent when no such account exists, beca
 passwords there by accident. Email addresses used as account names are shortened.
 
 Remote addresses are kept only in the newest connection snapshot, so there is no browsing history.
-The exception is a connection that matches a detection rule: its event keeps up to 20 addresses, for
-90 days after it was last seen.
+There are two exceptions. A connection that matches a detection rule leaves up to 20 addresses in its
+event, for 90 days after it was last seen. Answers from threat databases are kept for 7 days with the
+address they are about.

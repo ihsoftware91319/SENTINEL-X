@@ -305,7 +305,7 @@ def test_overview_says_what_was_and_was_not_checked(owner, device, send):
     seen = {c["kind"]: c["status"] for c in d["coverage"] if c["device_id"] == device.id}
     assert seen == {
         "startup": "AVAILABLE", "security_log": "PERMISSION_REQUIRED", "services": None,
-        "processes": None, "connections": None,
+        "processes": None, "connections": None, "defender": None,
     }  # fmt: skip
 
 
@@ -327,18 +327,35 @@ def test_events_expire_and_go_with_the_device(owner, device, send, state):
         assert db.scalar(select(func.count()).select_from(SecurityEvent)) == 0
 
 
-def test_update_from_0_2_keeps_the_lists(owner, device, send, state):
-    """SQLite rebuilds two tables for this update, so prove that nothing in them is lost."""
-    send("services", service("old"))
-    send("services", service("new"))
-
-    def go(move, revision):
+@pytest.fixture
+def go(state):
+    def _go(move, revision):
         cfg = Config()
         folder = Path(database.__file__).parent / "migrations"
         cfg.set_main_option("script_location", str(folder))
         with state.db.engine.begin() as conn:
             cfg.attributes["connection"] = conn
             move(cfg, revision)
+
+    return _go
+
+
+def test_update_from_0_3_keeps_events_and_verdicts(owner, send, events, go):
+    send("startup", task(BAD), task(r"C:\Users\Public\y.exe", key="task|y"))
+    owner.post(f"{API}/events/{events()[0]['id']}/review", json={"state": "expected"})
+    go(command.downgrade, "0003")
+    go(command.upgrade, "head")
+    assert [e["state"] for e in events() + events(reviewed=True)] == ["open", "expected"]
+    # Subjects are filled in the next time the finding is seen.
+    send("startup", task(BAD))
+    send("processes", process("a.pdf.exe", BAD))
+    assert len(owner.get(f"{API}/incidents").json()["items"]) == 1
+
+
+def test_update_from_0_2_keeps_the_lists(owner, device, send, state, go):
+    """SQLite rebuilds two tables for this update, so prove that nothing in them is lost."""
+    send("services", service("old"))
+    send("services", service("new"))
 
     def rows():
         with state.db.engine.connect() as conn:

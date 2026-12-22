@@ -1,5 +1,6 @@
 """Password hashing, opaque tokens, the server MAC key and device request signatures."""
 
+import base64
 import hashlib
 import hmac
 import os
@@ -9,9 +10,10 @@ from pathlib import Path
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 _hasher = PasswordHasher()
 # Verified when the username does not exist, so both cases cost the same time.
@@ -57,7 +59,10 @@ def normalize_code(code: str) -> str:
 
 
 class ServerKey:
-    """A 256-bit key kept outside the database. MACs audit entries and enrollment codes."""
+    """A 256-bit key kept outside the database.
+
+    MACs audit entries and enrollment codes, and encrypts the owner's API keys.
+    """
 
     def __init__(self, key: bytes) -> None:
         if len(key) != 32:
@@ -77,6 +82,22 @@ class ServerKey:
 
     def mac(self, purpose: str, message: bytes) -> str:
         return hmac.new(self._key, purpose.encode() + b"\0" + message, hashlib.sha256).hexdigest()
+
+    def _cipher(self) -> AESGCM:
+        return AESGCM(bytes.fromhex(self.mac("seal", b"")))
+
+    def seal(self, purpose: str, secret: str) -> str:
+        """Encrypt something the database must hold but not reveal, such as an API key."""
+        nonce = secrets.token_bytes(12)
+        data = self._cipher().encrypt(nonce, secret.encode(), purpose.encode())
+        return base64.b64encode(nonce + data).decode()
+
+    def unseal(self, purpose: str, sealed: str) -> str:
+        data = base64.b64decode(sealed)
+        try:
+            return self._cipher().decrypt(data[:12], data[12:], purpose.encode()).decode()
+        except InvalidTag:
+            raise ValueError("sealed with another server key") from None
 
 
 def canonical_request(

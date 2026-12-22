@@ -18,6 +18,8 @@
 | Password guessing against the computer | Rule on failed sign-ins | Yes, with made-up lists | Slow guessing, and Windows not recording failures |
 | Malware that starts with Windows | Rules on folders and commands | Yes, with made-up lists | Malware in a normal folder with a plain command |
 | A compromised device hides or floods events | At most 500 open events per device | Yes | A device can always leave things out |
+| A threat database is hostile or broken | Fixed addresses, no redirects, size limit, strict reading | Yes, with stand-ins | It can still lie about an address |
+| A device makes the backend ask about many addresses | Daily limit, limited queue, public addresses only | Yes | That day's lookups are used up |
 | Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
 | Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |
 

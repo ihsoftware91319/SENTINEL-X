@@ -11,14 +11,18 @@ from ..models import (
     DeviceChange,
     DeviceHeartbeat,
     EnrollmentCode,
+    IntelAnswer,
     RequestNonce,
     SecurityEvent,
     UserSession,
 )
 from ..security import utcnow
 from ..state import AppState
+from . import incidents, intel
 
 log = logging.getLogger("sentinel.maintenance")
+
+INTEL_RETENTION_DAYS = 7
 
 
 def purge(state: AppState) -> dict[str, int]:
@@ -38,6 +42,10 @@ def purge(state: AppState) -> dict[str, int]:
         "events": delete(SecurityEvent).where(
             SecurityEvent.last_at < now - timedelta(days=s.event_retention_days)
         ),
+        "incidents": incidents.purge_empty(),
+        "intel": delete(IntelAnswer).where(
+            IntelAnswer.checked_at < now - timedelta(days=INTEL_RETENTION_DAYS)
+        ),
         "sessions": delete(UserSession).where(UserSession.expires_at < now),
         "codes": delete(EnrollmentCode).where(EnrollmentCode.expires_at < now - timedelta(days=1)),
     }
@@ -53,3 +61,14 @@ async def run_forever(state: AppState, every_seconds: float = 600) -> None:
         except Exception:
             log.exception("retention run failed; will retry")
         await asyncio.sleep(every_seconds)
+
+
+async def look_up_forever(state: AppState, every_seconds: float = 3) -> None:
+    while True:
+        busy = False
+        try:
+            busy = await run_in_threadpool(intel.step, state)
+        except Exception:
+            log.exception("a threat database lookup failed; will continue")
+        if not busy:
+            await asyncio.sleep(every_seconds)

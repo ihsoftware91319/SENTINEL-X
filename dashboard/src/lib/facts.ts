@@ -145,7 +145,7 @@ export function unchecked(devices: Device[]): { device: Device; missing: string 
 
 const READS: Partial<Record<Item["key"], string>> = {
   processes: "running programs", connections: "connections", services: "services",
-  startup: "startup items", security_log: "sign-ins and accounts",
+  startup: "startup items", security_log: "sign-ins and accounts", defender: "Defender's detections",
 };
 
 /** What the rules could read on one computer. "Nothing found" is only true for these. */
@@ -159,6 +159,19 @@ export function coverage(rows: Coverage[]): { read: string[]; partly: string[]; 
     else out.missing.push(c.status === null ? `${name}: not reported yet` : `${name}: ${c.detail}`);
   }
   return out;
+}
+
+/** Computers whose first lists have not all arrived. Until then "no problems" would be a guess. */
+export function waiting(rows: Coverage[]): Set<string> {
+  return new Set(rows.filter((c) => c.status === null).map((c) => c.device_id));
+}
+
+const SUBJECT: Record<string, string> = { file: "the file", address: "the address", account: "the account" };
+
+/** Why events were put together: "the file \\users\\public\\x.exe". */
+export function describeSubject(subject: string): string {
+  const at = subject.indexOf(":");
+  return `${SUBJECT[subject.slice(0, at)] ?? subject.slice(0, at)} ${subject.slice(at + 1)}`;
 }
 
 /** Chart window: the chosen range, shortened while a device has less history than that. */
@@ -185,6 +198,11 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "device.capabilities_changed": ["Capabilities changed"],
 };
 
+const TITLED: Record<string, string> = {
+  "incident.started": "Started an incident", "incident.closed": "Closed an incident",
+  "incident.reopened": "Reopened an incident", "incident.noted": "Added a note to an incident",
+};
+
 const VERDICT: Record<string, string> = {
   expected: "Marked as expected", resolved: "Marked as dealt with", open: "Moved back to review",
 };
@@ -193,6 +211,11 @@ export function describeAudit(e: AuditEntry): string {
   const [success, denied] = ACTIONS[e.action] ?? [e.action];
   const text = e.outcome === "denied" ? (denied ?? `${success} (denied)`) : success;
   if (e.action === "event.reviewed") return `${VERDICT[String(e.detail.to)] ?? "Reviewed"}: ${e.detail.title}`;
+  if (TITLED[e.action]) return `${TITLED[e.action]}: ${e.detail.title}`;
+  if (e.action === "intel.turned_off") return `Turned off ${e.detail.name}`;
+  if (e.action === "intel.turned_on") {
+    return `${e.detail.new_key ? "Turned on" : "Changed"} ${e.detail.name}, ${e.detail.every_address ? "every internet address" : "addresses in events only"}`;
+  }
   if (e.action === "device.renamed") return `Renamed ${e.detail.from} to ${e.detail.to}`;
   if (e.action === "device.revoked" || e.action === "device.deleted") return `${text}: ${e.detail.name}`;
   return text;

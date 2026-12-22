@@ -37,8 +37,8 @@ def differences(
             yield "changed", a, b
 
 
-def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> bool:
-    """Returns whether the detection rules found something new."""
+def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> detection.Result:
+    """Returns what the detection rules found."""
     row = db.get(DeviceInventory, (device_id, data.kind))
     if row is None:
         row = DeviceInventory(
@@ -48,7 +48,7 @@ def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> bool
         db.add(row)
     row.status, row.detail, row.checked_at = data.status, data.detail, now
     if not data.collected:
-        return False  # Keep the last good list, so the next one is compared with it.
+        return detection.Result()  # Keep the last good list, so the next one is compared with it.
 
     items = [i.model_dump(mode="json") for i in data.items]
     # Lists are comparable only when both are complete and were read with the same rights.

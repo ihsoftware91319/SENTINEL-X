@@ -9,7 +9,7 @@ import { Meter } from "@/components/charts";
 import { EnrollDialog } from "@/components/enroll-dialog";
 import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
 import { api, type AuditPage } from "@/lib/api";
-import { ago, findings, PLATFORM_TEXT, unchecked } from "@/lib/facts";
+import { ago, findings, PLATFORM_TEXT, unchecked, waiting } from "@/lib/facts";
 import { useCatalog, useDetection, useDevices, useNow } from "@/lib/hooks";
 
 export default function Overview() {
@@ -28,6 +28,8 @@ export default function Overview() {
   const skipped = unchecked(active);
   const open = detection.data?.open;
   const events = open ? open.malicious + open.suspicious + open.unusual : 0;
+  const pending = waiting(detection.data?.coverage ?? []);
+  const incidents = detection.data?.open_incidents ?? 0;
   const attention = issues.length + events;
   const features = catalog.data?.features ?? [];
   const count = (s: string) => features.filter((f) => f.state === s).length;
@@ -38,7 +40,7 @@ export default function Overview() {
         {active.length === 0
           ? "No devices are enrolled, so there is nothing to assess yet."
           : `${reporting} of ${active.length} ${active.length === 1 ? "device" : "devices"} reporting. ${
-              attention === 0 ? (!detection.data || skipped.length ? "Protection has not been checked on every device." : "No problems in the checks that run today.") : `${attention} ${attention === 1 ? "thing needs" : "things need"} attention.`}`}
+              attention === 0 ? (pending.size ? "Waiting for the first checks to finish." : !detection.data || skipped.length ? "Protection has not been checked on every device." : "No problems in the checks that run today.") : `${attention} ${attention === 1 ? "thing needs" : "things need"} attention.`}`}
       </PageHeader>
       {devices.error && <div className="mb-4"><ErrorNote error={devices.error} /></div>}
 
@@ -76,7 +78,7 @@ export default function Overview() {
               {detection.error && !detection.data && <div className="px-4 py-3 sm:px-5"><ErrorNote error={detection.error} /></div>}
               {detection.data && attention === 0 ? (
                 <div className="px-4 py-4 sm:px-5">
-                  <p>Nothing found by the checks that ran.</p>
+                  <p>{pending.size ? "Nothing found so far. Some checks have not reported yet." : "Nothing found by the checks that ran."}</p>
                   <p className="mt-1 max-w-[65ch] text-soft">SENTINEL X checks reporting state, Defender, Windows Firewall and a fixed set of <Link href="/m/threats" className="text-accent underline underline-offset-4">detection rules</Link>. It is not an antivirus, so this does not mean a device is clean.</p>
                 </div>
               ) : (
@@ -86,7 +88,7 @@ export default function Overview() {
                       <ShieldAlert size={18} className={`mt-1 shrink-0 ${open.malicious + open.suspicious ? "text-bad" : "text-warn"}`} aria-hidden />
                       <div>
                         <Link href="/m/threats" className="underline decoration-edge underline-offset-4 hover:decoration-accent">{events} security {events === 1 ? "event" : "events"} to review</Link>
-                        <p className="text-sm text-soft">{[["malicious", open.malicious], ["suspicious", open.suspicious], ["unusual", open.unusual]].filter(([, n]) => n).map(([l, n]) => `${n} ${l}`).join(", ")}</p>
+                        <p className="text-sm text-soft">{[["malicious", open.malicious], ["suspicious", open.suspicious], ["unusual", open.unusual]].filter(([, n]) => n).map(([l, n]) => `${n} ${l}`).join(", ")}{incidents > 0 && `. ${incidents} open ${incidents === 1 ? "incident" : "incidents"}.`}</p>
                       </div>
                     </li>
                   )}
@@ -101,6 +103,11 @@ export default function Overview() {
                   })}
                 </ul>
               )}
+              {active.filter((d) => pending.has(d.id)).map((d) => (
+                <p key={d.id} className="flex gap-3 border-t border-line px-4 py-3 text-soft sm:px-5">
+                  <CircleHelp size={18} className="mt-1 shrink-0 text-faint" aria-hidden /> {d.name}: some checks have not reported yet. The first ones take a few minutes while the agent runs.
+                </p>
+              ))}
               {skipped.map(({ device, missing }) => (
                 <p key={device.id} className="flex gap-3 border-t border-line px-4 py-3 text-soft sm:px-5">
                   <CircleHelp size={18} className="mt-1 shrink-0 text-faint" aria-hidden /> {device.name}: {missing} not checked

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, withGaps } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -112,4 +112,19 @@ it("separates what the rules read from what they could not", () => {
 it("describes a verdict on an event in the audit log", () => {
   const entry = { action: "event.reviewed", outcome: "success", detail: { to: "expected", title: "Port 22" } } as unknown as AuditEntry;
   expect(describeAudit(entry)).toBe("Marked as expected: Port 22");
+});
+
+it("knows when the first checks are still missing", () => {
+  const row = (device_id: string, status: string | null) => ({ device_id, kind: "services", status, detail: null, collected_at: null }) as Coverage;
+  expect([...waiting([row("a", null), row("b", "AVAILABLE"), row("a", "AVAILABLE")])]).toEqual(["a"]);
+  // A check that failed has reported, and is listed separately.
+  expect(waiting([row("b", "NOT_TESTED")]).size).toBe(0);
+});
+
+it("says in words what events share, and what was sent where", () => {
+  expect(describeSubject("file:\\users\\public\\x.exe")).toBe("the file \\users\\public\\x.exe");
+  expect(describeSubject("address:2606:2800::1")).toBe("the address 2606:2800::1");
+  const entry = (action: string, detail: object) => describeAudit({ action, outcome: "success", detail } as unknown as AuditEntry);
+  expect(entry("intel.turned_on", { name: "URLhaus", every_address: false, new_key: true })).toBe("Turned on URLhaus, addresses in events only");
+  expect(entry("incident.closed", { title: "x" })).toBe("Closed an incident: x");
 });

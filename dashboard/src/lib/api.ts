@@ -54,7 +54,7 @@ export interface Device {
   capabilities: DeviceCapability[];
 }
 
-export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log";
+export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender";
 /** Fields differ per kind and are listed in schemas.py. Null means the device could not read it. */
 export type Item = { key: string } & Record<string, string | number | boolean | null>;
 export interface Inventory {
@@ -74,7 +74,22 @@ export interface SecurityEvent {
   title: string; reason: string; action: string;
   facts: { label: string; value: string }[]; seen: string[];
   first_at: string; last_at: string; noticed_at: string; state: EventState; reviewed_at: string | null;
+  incident_id: number | null; intel: IntelAnswer[];
 }
+export interface IntelAnswer {
+  service: string; address: string; verdict: "listed" | "mentioned" | "not_listed"; evidence: Evidence;
+  summary: string; checked_at: string;
+}
+export interface IntelService {
+  id: string; name: string; about: string; key_url: string; enabled: boolean; every_address: boolean;
+  used_today: number; daily_limit: number; last_ok_at: string | null; problem: string | null; paused_until: string | null;
+}
+export interface IntelCheck { answers: IntelAnswer[]; problems: string[] }
+export interface Incident {
+  id: number; device_id: string; origin: "rule" | "owner"; opened_at: string; open: boolean; title: string; level: ThreatLevel;
+  shared: string[]; events: SecurityEvent[]; notes: { id: number; at: string; author: string; text: string }[];
+}
+export interface IncidentPage { items: Incident[]; next_before: number | null }
 export interface EventPage { items: SecurityEvent[]; next_before: number | null }
 export interface Coverage {
   device_id: string; kind: InventoryKind;
@@ -83,6 +98,7 @@ export interface Coverage {
 }
 export interface Detection {
   open: Record<ThreatLevel, number>;
+  open_incidents: number;
   rules: { id: string; name: string; kinds: InventoryKind[] }[];
   coverage: Coverage[];
 }

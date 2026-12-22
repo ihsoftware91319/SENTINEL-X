@@ -12,10 +12,10 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents |
 | `agents/windows/tests` | Probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
-| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. Only the threat databases are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
 

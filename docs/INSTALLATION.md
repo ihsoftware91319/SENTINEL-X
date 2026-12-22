@@ -39,6 +39,14 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 The agent runs only while its window is open. Automatic start is on the roadmap. Running it as
 administrator lets more checks succeed. It is not required.
 
+## Threat databases (optional)
+
+1. In the dashboard, open **Threat Center** and scroll to **Threat databases**.
+2. Choose **Turn on** next to a service, follow the link and create a free key.
+3. Paste the key and choose **Save**.
+
+Each works alone, so one is enough to start. AbuseIPDB is the simplest.
+
 ## Devices on your home network
 
 By default the backend listens only to the computer it runs on, and refuses to listen more widely

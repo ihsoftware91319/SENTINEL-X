@@ -20,6 +20,7 @@ from .models import (
     InventoryKind,
     Platform,
     ThreatLevel,
+    Verdict,
 )
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
@@ -236,6 +237,21 @@ class SecurityLogItem(Item):
     last_at: AwareDatetime
 
 
+class DefenderItem(Item):
+    """Something Microsoft Defender detected in the last 30 days."""
+
+    name: Label
+    severity: Literal["low", "moderate", "high", "unknown"]
+    # "found" when Defender does not say what became of it.
+    outcome: Literal["stopped", "failed", "allowed", "found"]
+    executed: bool | None
+    # The first file, and how many there were.
+    path: Line | None
+    files: Count
+    first_at: AwareDatetime
+    last_at: AwareDatetime
+
+
 KindT = TypeVar("KindT")
 ItemT = TypeVar("ItemT", bound=Item)
 
@@ -267,7 +283,8 @@ InventoryIn = Annotated[
     | _InventoryIn[Literal[InventoryKind.SERVICES], ServiceItem]
     | _InventoryIn[Literal[InventoryKind.STARTUP], StartupItem]
     | _InventoryIn[Literal[InventoryKind.SOFTWARE], SoftwareItem]
-    | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem],
+    | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem]
+    | _InventoryIn[Literal[InventoryKind.DEFENDER], DefenderItem],
     Field(discriminator="kind"),
 ]
 
@@ -305,6 +322,15 @@ class Fact(Out):
     value: str
 
 
+class IntelAnswerOut(Out):
+    service: str
+    address: str
+    verdict: Verdict
+    evidence: EvidenceClass
+    summary: str
+    checked_at: datetime
+
+
 class EventOut(Out):
     id: int
     device_id: str
@@ -321,6 +347,9 @@ class EventOut(Out):
     noticed_at: datetime
     state: EventState
     reviewed_at: datetime | None
+    incident_id: int | None
+    # What threat databases say about the addresses in this event, if they were asked.
+    intel: list[IntelAnswerOut]
 
 
 class EventPage(Out):
@@ -349,8 +378,78 @@ class CoverageOut(Out):
     collected_at: datetime | None
 
 
+class NoteOut(Out):
+    id: int
+    at: datetime
+    author: str
+    text: str
+
+
+class IncidentOut(Out):
+    id: int
+    device_id: str
+    origin: Literal["rule", "owner"]
+    opened_at: datetime
+    # Open while any of its events is.
+    open: bool
+    title: str
+    level: ThreatLevel
+    # What the events have in common, such as "file:\\users\\public\\x.exe".
+    shared: list[str]
+    events: list[EventOut]
+    notes: list[NoteOut]
+
+
+class IncidentPage(Out):
+    items: list[IncidentOut]
+    next_before: int | None
+
+
+class IncidentCloseIn(In):
+    state: Literal[EventState.EXPECTED, EventState.RESOLVED]
+
+
+class NoteIn(In):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class IntelServiceOut(Out):
+    id: str
+    name: str
+    about: str
+    key_url: str
+    enabled: bool
+    every_address: bool
+    used_today: int
+    daily_limit: int
+    last_ok_at: datetime | None
+    problem: str | None
+    paused_until: datetime | None
+
+
+class IntelServiceIn(In):
+    # Printable characters only, because it is sent as an HTTP header. Omit it to keep the old one.
+    key: (
+        Annotated[
+            str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9_.=+/-]{16,256}$")
+        ]
+        | None
+    ) = None
+    every_address: bool = False
+
+
+class IntelCheckIn(In):
+    address: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
+
+class IntelCheckOut(Out):
+    answers: list[IntelAnswerOut]
+    problems: list[str]
+
+
 class DetectionOut(Out):
     open: dict[ThreatLevel, int]
+    open_incidents: int
     rules: list[RuleOut]
     coverage: list[CoverageOut]
 

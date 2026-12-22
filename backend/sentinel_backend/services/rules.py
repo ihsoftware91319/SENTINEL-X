@@ -2,13 +2,14 @@
 
 Rules are plain functions: no database, network or shell access. They judge behaviour, such as where
 a program runs from. An address is never a reason by itself, and neither is the country it is in.
+The one exception is an address that a threat database you turned on lists as malicious.
 """
 
 import ipaddress
 import re
 from collections import defaultdict
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -17,6 +18,7 @@ from ..models import EvidenceClass, InventoryKind, ThreatLevel
 Item = dict[str, Any]
 OBSERVED, INFERRED = EvidenceClass.REAL_OBSERVATION, EvidenceClass.INFERRED
 SUSPICIOUS, UNUSUAL = ThreatLevel.SUSPICIOUS, ThreatLevel.UNUSUAL
+MALICIOUS = ThreatLevel.MALICIOUS
 
 
 @dataclass(frozen=True)
@@ -35,14 +37,18 @@ class Finding:
     # When it happened, if the report says so. Otherwise the time of the report is used.
     first_at: datetime | None = None
     last_at: datetime | None = None
+    # The file, address or account it is about. Events that share one belong together.
+    subjects: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class Lists:
-    """The list that just arrived, plus the processes known at that moment."""
+    """The list that just arrived, plus what is known at that moment."""
 
     items: list[Item]
     processes: list[Item]
+    # Addresses that threat databases list as malicious, with what each database says.
+    listed: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
 
 
 Check = Callable[[Lists], Iterator[Finding]]
@@ -116,12 +122,33 @@ def drop_folder(command: str) -> str | None:
     return match[1] if match else None
 
 
-def is_public(address: Any) -> bool:
+def public_address(address: Any) -> str | None:
+    """One spelling per address on the internet. None for private and unreadable ones."""
     try:
         ip = ipaddress.ip_address(str(address).split("%")[0])
     except ValueError:
-        return False
-    return (getattr(ip, "ipv4_mapped", None) or ip).is_global
+        return None
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    return str(ip) if ip.is_global and not ip.is_multicast else None
+
+
+def is_public(address: Any) -> bool:
+    return public_address(address) is not None
+
+
+def about(*, file: Any = None, address: Any = None, account: Any = None) -> tuple[str, ...]:
+    """Subjects, spelled so that the same thing reported by two rules is recognised."""
+    out = []
+    if file:
+        text = plain(file)
+        inside = _DROP_FOLDER.search(text)
+        out.append("file:" + (inside[0] if inside else re.sub(r"^\"?[a-z]:", "", text))[:400])
+    if found := public_address(address):
+        out.append(f"address:{found}")
+    if account:
+        # Windows says both "PC\\sam" and "sam" for the same account.
+        out.append("account:" + str(account).lower().split("\\")[-1])
+    return tuple(out)
 
 
 def is_loopback(address: Any) -> bool:
@@ -182,6 +209,7 @@ def _autostart_drop_folder(lists: Lists) -> Iterator[Finding]:
                 "Installed software normally starts from Program Files or Windows. Malware often "
                 f"starts from places like {folder} because no permission is needed to write there.",
                 _CHECK_AUTOSTART, _autostart_facts(i, command), (i["key"], text),
+                subjects=about(file=text),
             )  # fmt: skip
 
 
@@ -265,6 +293,7 @@ def _masquerade(lists: Lists) -> Iterator[Finding]:
                 "The real program with this name runs only from the Windows folder. A copy "
                 "elsewhere is usually an attempt to hide.",
                 _CHECK_PROCESS, known(("File", i["path"]), ("Account", i["user"])), (path,),
+                subjects=about(file=path),
             )  # fmt: skip
 
 
@@ -281,7 +310,7 @@ def _double_extension(lists: Lists) -> Iterator[Finding]:
                 "Windows hides the last part of a file name by default, so this program looks like "
                 "a document. That is a common way to get people to open malware.",
                 _CHECK_PROCESS, known(("File", i["path"]), ("Account", i["user"])),
-                (i["name"].lower(), plain(i["path"])),
+                (i["name"].lower(), plain(i["path"])), subjects=about(file=i["path"]),
             )  # fmt: skip
 
 
@@ -314,6 +343,58 @@ def _peers(lists: Lists) -> Iterator[tuple[Item, str, str]]:
         if i["process"] and i["remote_address"] and i["state"] != "listen":
             peer = endpoint(i["remote_address"], i["remote_port"])
             yield i, i["process"].lower(), peer
+
+
+def _paths(lists: Lists) -> dict[tuple[int, str], str]:
+    """Where each running program is. The name is part of the key because ids are reused."""
+    return {(p["pid"], p["name"].lower()): p["path"] for p in lists.processes if p["path"]}
+
+
+@rule(
+    "intel.listed",
+    "An address that a threat database you turned on lists as malicious",
+    InventoryKind.CONNECTIONS, InventoryKind.SECURITY_LOG,
+)  # fmt: skip
+def _listed(lists: Lists) -> Iterator[Finding]:
+    paths = _paths(lists)
+    for i in lists.items:
+        # The two lists name the other side differently.
+        address = public_address(i.get("remote_address") or i.get("source"))
+        if address is None or address not in lists.listed:
+            continue
+        says = [*known(("Address", address)), *lists.listed[address]]
+        caution = (
+            "Addresses change hands and can be shared by many sites, so a listing can be out of "
+            "date or wrong."
+        )
+        if "event" in i:
+            entered = i["event"] == "signin"
+            yield Finding(
+                MALICIOUS, EvidenceClass.EXTERNAL_INTEL,
+                f"{'Sign-in' if entered else 'Failed sign-in'} from a listed address: {address}",
+                f"A threat database lists this address as malicious. {caution}",
+                "Disconnect the network, change the password of the account and turn off Remote "
+                "Desktop." if entered else
+                "Turn off Remote Desktop and file sharing if you do not need them, and check that "
+                "your router does not forward ports to this computer.",
+                [*says, *known(("Account", i["account"]))],
+                (address, i["event"], _day(i)), **_span([i]),
+                subjects=about(address=address, account=i["account"]),
+            )  # fmt: skip
+        elif i["state"] != "listen":
+            program = i["process"] or "A program"
+            path = paths.get((i["pid"], program.lower()))
+            yield Finding(
+                MALICIOUS, EvidenceClass.EXTERNAL_INTEL,
+                f"{program} is connected to a listed address: {address}",
+                f"A threat database lists this address as malicious. {caution}",
+                "If you do not know the program or why it is online, disconnect the network and "
+                "run a full Microsoft Defender scan.",
+                [*says, *known(("Program", i["process"]), ("File", path))],
+                (address, program.lower()),
+                seen=f"Connected to {endpoint(i['remote_address'], i['remote_port'])}",
+                subjects=about(address=address, file=path),
+            )  # fmt: skip
 
 
 @rule(
@@ -355,6 +436,7 @@ def _script_tool(lists: Lists) -> Iterator[Finding]:
                 "Think about what you were running at that time. If nothing fits, look for the "
                 "program that started it under Startup and tasks.",
                 known(("Program", i["process"])), (program,), seen=f"Connected to {peer}",
+                subjects=about(address=i["remote_address"]),
             )  # fmt: skip
 
 
@@ -364,7 +446,7 @@ def _script_tool(lists: Lists) -> Iterator[Finding]:
     InventoryKind.CONNECTIONS,
 )
 def _drop_folder_peer(lists: Lists) -> Iterator[Finding]:
-    paths = {(p["pid"], p["name"].lower()): p["path"] for p in lists.processes if p["path"]}
+    paths = _paths(lists)
     for i, program, peer in _peers(lists):
         path = paths.get((i["pid"], program))
         if path and drop_folder(plain(path)) and is_public(i["remote_address"]):
@@ -374,6 +456,7 @@ def _drop_folder_peer(lists: Lists) -> Iterator[Finding]:
                 "minutes, and so does malware.",
                 "If you were not installing something, scan the file with Microsoft Defender.",
                 known(("File", path)), (plain(path),), seen=f"Connected to {peer}",
+                subjects=about(file=path, address=i["remote_address"]),
             )  # fmt: skip
 
 
@@ -392,7 +475,7 @@ def _tool_port(lists: Lists) -> Iterator[Finding]:
                 "port alone proves nothing.",
                 "Check that you know this program and why it is online.",
                 known(("Program", i["process"])), (program, str(i["remote_port"])),
-                seen=f"Connected to {peer}",
+                seen=f"Connected to {peer}", subjects=about(address=i["remote_address"]),
             )  # fmt: skip
 
 
@@ -446,13 +529,14 @@ def _guessing(lists: Lists) -> Iterator[Finding]:
             ("Existing accounts tried", _named(items, "account")),
             ("Method", ", ".join(sorted({_METHOD[i["method"]] for i in items if i["method"]}))),
         )  # fmt: skip
+        accounts = tuple(s for i in items for s in about(account=i["account"]))
         if source is None:
             yield Finding(
                 UNUSUAL, INFERRED, "Repeated wrong passwords at this computer",
                 "Someone may have tried to guess your password. A forgotten password, or a saved "
                 "one that is out of date, looks the same.",
                 "If it was not you, change your password and lock the screen when you leave.",
-                facts, ("local", _day(newest)), **span,
+                facts, ("local", _day(newest)), **span, subjects=accounts,
             )  # fmt: skip
             continue
         # A success inside or after the failures. One before them says nothing.
@@ -468,6 +552,10 @@ def _guessing(lists: Lists) -> Iterator[Finding]:
                 "of the account and check for new accounts.",
                 [*facts, *known(("Account that got in", _named(inside, "account")))],
                 ("entered", source, _day(newest)), **span,
+                subjects=(
+                    *about(address=source), *accounts,
+                    *(s for i in inside for s in about(account=i["account"])),
+                ),
             )  # fmt: skip
         else:
             yield Finding(
@@ -477,6 +565,7 @@ def _guessing(lists: Lists) -> Iterator[Finding]:
                 "Find out which device has this address. Turn off Remote Desktop and file sharing "
                 "if you do not need them.",
                 facts, ("guessing", source, _day(newest)), **span,
+                subjects=(*about(address=source), *accounts),
             )  # fmt: skip
 
 
@@ -491,6 +580,7 @@ def _remote_desktop(lists: Lists) -> Iterator[Finding]:
                 "Remote Desktop.",
                 known(("Account", i["account"]), ("From", i["source"])),
                 (i["account"] or "", i["source"]), **_span([i]),
+                subjects=about(address=i["source"], account=i["account"]),
             )  # fmt: skip
 
 
@@ -535,6 +625,62 @@ def _account_events(lists: Lists) -> Iterator[Finding]:
             level, OBSERVED, f"{title}: {i['account']}" if i["account"] else title, reason, action,
             known(("Account", i["account"]), ("Times in 24 hours", i["count"])),
             (i["event"], i["account"] or "", _day(i)), **_span([i]),
+            subjects=about(account=i["account"]),
+        )  # fmt: skip
+
+
+# --- Microsoft Defender -------------------------------------------------------------------
+
+# outcome: title, what to do
+_DEFENDER = {
+    "stopped": (
+        "Microsoft Defender found and stopped {}",
+        "Nothing urgent. If you opened the file before it was stopped, run a full scan. Avoid the "
+        "place it came from.",
+    ),
+    "failed": (
+        "Microsoft Defender could not remove {}",
+        "Disconnect the network. Open Windows Security, then Protection history, and follow the "
+        "steps there. A Microsoft Defender Offline scan can remove what a normal scan cannot.",
+    ),
+    "allowed": (
+        "{} was allowed to stay",
+        "If you did not allow it on purpose, open Windows Security, then Allowed threats, and "
+        "remove it from the list.",
+    ),
+    "found": (
+        "Microsoft Defender found {}",
+        "Open Windows Security, then Protection history, and check what was done about it.",
+    ),
+}  # fmt: skip
+
+
+@rule(
+    "defender.detection",
+    "Microsoft Defender detected something in the last 30 days",
+    InventoryKind.DEFENDER,
+)
+def _defender(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        title, action = _DEFENDER[i["outcome"]]
+        serious = i["severity"] == "high"
+        ran = {True: "Yes", False: "No"}.get(i["executed"])
+        if i["outcome"] == "stopped" and i["executed"]:
+            action = (
+                "It ran before it was stopped. Run a full Microsoft Defender scan, and if that "
+                "finds more, change your important passwords from another device."
+            )
+        yield Finding(
+            MALICIOUS if serious else SUSPICIOUS, OBSERVED, title.format(i["name"]),
+            "Microsoft Defender recognised it"
+            + (" as a serious threat." if serious else ". It is not rated as a serious threat."),
+            action,
+            known(
+                ("Found by", "Microsoft Defender"), ("File", i["path"]),
+                ("Other files", (i["files"] or 1) - 1 or None), ("It had run", ran),
+                ("Severity", {"high": "High or severe"}.get(i["severity"], i["severity"])),
+            ),
+            (i["key"],), subjects=about(file=i["path"]), **_span([i]),
         )  # fmt: skip
 
 

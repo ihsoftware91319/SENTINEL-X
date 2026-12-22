@@ -10,6 +10,8 @@ from ..models import (
     Device,
     DeviceInventory,
     EventState,
+    Incident,
+    IncidentEvent,
     InventoryKind,
     Platform,
     SecurityEvent,
@@ -17,7 +19,7 @@ from ..models import (
 )
 from ..schemas import CoverageOut, DetectionOut, EventOut, EventPage, EventReviewIn, RuleOut
 from ..security import utcnow
-from ..services import audit
+from ..services import audit, detection
 from ..services.rules import RULES
 from .deps import CurrentUser, Owner, State
 
@@ -48,7 +50,7 @@ def list_events(
         query = query.where(SecurityEvent.id < before)
     with state.db.read() as db:
         rows = db.scalars(query.order_by(SecurityEvent.id.desc()).limit(limit + 1)).all()
-        items = [EventOut.model_validate(r) for r in rows[:limit]]
+        items = detection.describe(db, list(rows[:limit]))
     return EventPage(items=items, next_before=items[-1].id if len(rows) > limit else None)
 
 
@@ -65,13 +67,13 @@ def review(event_id: int, data: EventReviewIn, user: Owner, state: State) -> Eve
             db, state.key, user.actor, "event.reviewed", target_id=event.device_id,
             detail={"event": event.id, "title": event.title, "from": before, "to": data.state},
         )  # fmt: skip
-        result = EventOut.model_validate(event)
+        [result] = detection.describe(db, [event])
     state.hub.publish("events")
     return result
 
 
 @router.get("/detection")
-def detection(_: CurrentUser, state: State) -> DetectionOut:
+def overview(_: CurrentUser, state: State) -> DetectionOut:
     """How many events are open, which rules exist, and what each computer let them read."""
     with state.db.read() as db:
         rows = db.execute(
@@ -81,6 +83,13 @@ def detection(_: CurrentUser, state: State) -> DetectionOut:
             .group_by(SecurityEvent.level)
         )
         counts = {level: count for level, count in rows}
+        open_incidents = db.scalar(
+            select(func.count(func.distinct(Incident.id)))
+            .join(IncidentEvent)
+            .join(SecurityEvent, SecurityEvent.id == IncidentEvent.event_id)
+            .join(Device, Device.id == Incident.device_id)
+            .where(Device.status == "active", SecurityEvent.state == EventState.OPEN)
+        )
         computers = db.scalars(
             select(Device.id)
             .where(Device.status == "active", Device.platform != Platform.ANDROID)
@@ -110,6 +119,7 @@ def detection(_: CurrentUser, state: State) -> DetectionOut:
             )  # fmt: skip
     return DetectionOut(
         open={level: counts.get(level, 0) for level in ThreatLevel},
+        open_incidents=open_incidents or 0,
         rules=[RuleOut(id=r.id, name=r.name, kinds=list(r.kinds)) for r in RULES],
         coverage=coverage,
     )

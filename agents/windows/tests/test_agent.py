@@ -4,13 +4,14 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 
 import httpx
 import psutil
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from sentinel_agent import capabilities, inventory, runner, security_log, telemetry
+from sentinel_agent import capabilities, defender, inventory, runner, security_log, telemetry
 from sentinel_agent.client import Client, ServerError, check_server_url
 from sentinel_agent.store import Enrollment, Store
 
@@ -195,7 +196,9 @@ def test_process_list_contains_this_test():
 @pytest.mark.parametrize("kind", list(inventory.COLLECTORS))
 def test_windows_lists_really_answer(kind):
     r = inventory.report(kind)
-    assert r["status"] in ("AVAILABLE", "LIMITED") and r["items"], r["detail"]
+    assert r["status"] in ("AVAILABLE", "LIMITED"), r["detail"]
+    # A healthy computer has no detections.
+    assert r["items"] or kind == "defender", r["detail"]
     assert len({i["key"] for i in r["items"]}) == len(r["items"])
 
 
@@ -347,3 +350,105 @@ def test_windows_security_log_shows_real_events():
     failed = [i for i in listing.items if i["event"] == "signin_failed" and not i["source"]]
     assert sum(i["count"] for i in failed) >= 3
     assert made_up not in json.dumps(listing.items)
+
+
+def detection_row(**over):
+    return {
+        "id": "{A}", "threat": "1", "name": "Trojan:Win32/Example", "severity": 5,
+        "executed": False, "status": 3, "resources": [r"file:_C:\x\a.exe"],
+        "first": "2026-12-20T10:00:00Z", "last": "2026-12-20T10:01:00Z", **over,
+    }  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "status,expected",
+    [
+        (None, "found"),
+        (0, "found"),
+        (1, "found"),
+        (2, "stopped"),
+        (3, "stopped"),
+        (4, "stopped"),
+        (5, "allowed"),
+        (6, "stopped"),
+        (102, "failed"),
+        (107, "failed"),
+    ],
+)
+def test_defender_outcome(status, expected):
+    [item] = defender.summarize([detection_row(status=status)])
+    assert item["outcome"] == expected
+
+
+def test_defender_sends_paths_but_no_commands_or_web_addresses():
+    resources = [
+        r"CmdLine:_C:\x\a.exe --password hunter2", r"webfile:_C:\x\b.exe|https://example.com/b",
+        r"containerfile:_C:\x\a.zip", r"file:_C:\x\a.zip->inside.exe", "process:_pid:12",
+    ]  # fmt: skip
+    [item] = defender.summarize([detection_row(resources=resources)])
+    assert (item["path"], item["files"]) == (r"C:\x\a.zip", 1)
+    assert "hunter2" not in json.dumps(item) and "example.com" not in json.dumps(item)
+
+
+def test_defender_rows_with_gaps():
+    empty = detection_row(name=None, severity=None, executed=None, status=None, resources=None)
+    [item] = defender.summarize([{**empty, "last": None}])
+    assert item["name"] == "Threat 1" and item["severity"] == "unknown" and item["path"] is None
+    assert item["first_at"] == item["last_at"]
+    assert defender.summarize([detection_row(first=None, last=None)]) == []
+
+
+@pytest.mark.parametrize("admin,status", [(True, "AVAILABLE"), (False, "LIMITED")])
+def test_no_detections_is_only_trusted_from_an_administrator(monkeypatch, admin, status):
+    monkeypatch.setattr(defender, "powershell", lambda _: {"full": False, "rows": []})
+    monkeypatch.setattr(defender, "is_elevated", lambda: admin)
+    assert defender.defender().status == status
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32" or not os.environ.get("CI"),
+    reason="writes the harmless EICAR test file, so only on a throwaway Windows machine",
+)
+def test_windows_defender_detection_is_read_for_real(tmp_path):
+    # Put together here, so that no antivirus reacts to this source file.
+    eicar = r"X5O!P%@AP[4\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE!$H+H*"
+    # Windows shortens the temporary folder to RUNNER~1, which a scanner may not accept.
+    folder = tmp_path.resolve() / "scan"
+    folder.mkdir()
+
+    def powershell(script):
+        command = ["powershell", "-NoProfile", "-Command", script]
+        run = subprocess.run(command, capture_output=True, text=True)
+        return f"{run.stdout}{run.stderr}"
+
+    # GitHub turns most of Defender off and excludes whole drives. Turn it back on
+    # before the file is written, so that nothing remembers the file as excluded.
+    log = powershell("""
+      foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
+      Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
+      Start-Sleep 10
+      Get-MpComputerStatus | Format-List AM*, *Enabled, AntivirusSignature*
+      Get-MpPreference | Format-List Excl*, Disable*, *Action*, *Threat*, MAPS*
+    """)
+    (folder / "test.com").write_text(eicar)
+    log += powershell(f"""
+      foreach ($i in 1..3) {{
+        & "$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe" -Scan -ScanType 3 -File '{folder}'
+        "exit code $LASTEXITCODE, file still there: $(Test-Path '{folder}\\test.com')"
+        if (Get-MpThreatDetection) {{ break }}
+        Start-Sleep 10
+      }}
+      Get-MpThreatDetection | Format-List *
+      Get-MpThreat | Format-List *
+      Get-WinEvent 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 15 |
+        Format-List TimeCreated, Id, Message
+    """)
+    for _ in range(20):
+        listing = defender.defender()
+        found = [i for i in listing.items if "EICAR" in i["name"].upper()]
+        if found:
+            break
+        time.sleep(3)
+    assert found, f"{listing.detail} {log}"
+    warnings.warn(str(found), stacklevel=1)
+    assert found[0]["severity"] == "high" and found[0]["path"].lower().endswith("test.com")

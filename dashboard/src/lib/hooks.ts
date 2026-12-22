@@ -45,6 +45,10 @@ export function useLive(enabled: boolean): boolean {
           void client.invalidateQueries({ queryKey: ["changes"] });
           return;
         }
+        if (topic === "intel") {
+          void client.invalidateQueries({ queryKey: ["intel"] });
+          return;
+        }
         if (topic === "events") void client.invalidateQueries({ queryKey: ["events"] });
         void client.invalidateQueries({ queryKey: ["audit"] });
       };

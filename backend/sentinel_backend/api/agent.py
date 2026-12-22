@@ -22,7 +22,7 @@ from ..schemas import (
     InventoryIn,
 )
 from ..security import key_fingerprint, load_device_key, normalize_code, utcnow, verify_signature
-from ..services import audit, inventory
+from ..services import audit, intel, inventory
 from ..services.audit import Actor
 from .deps import CurrentDevice, Signed, State, client_ip
 
@@ -176,8 +176,11 @@ def put_inventory(data: InventoryIn, device: CurrentDevice, state: State) -> Non
     """Replace one list and record what changed since the previous one."""
     now = utcnow()
     with state.db.write() as db:
-        news = inventory.store(db, device.id, data, now)
+        result = inventory.store(db, device.id, data, now)
         db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
     state.hub.publish("inventory")
-    if news:
+    if result.news:
         state.hub.publish("events")
+    if data.collected:
+        items = [i.model_dump(mode="json") for i in data.items]
+        intel.enqueue(state, device.id, data.kind, items, result.addresses)
