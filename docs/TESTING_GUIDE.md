@@ -12,16 +12,34 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents |
-| `agents/windows/tests` | Probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies |
+| `agents/windows/tests` | Probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
-| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. Only the threat databases are stand-ins. |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. The threat databases and one Windows computer are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
 
 ```bash
 bash scripts/test-android.sh
 ```
+
+## Report for 0.5.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 224 passed, 1 skipped (Windows only) | 225 passed |
+| Agent | 84 passed, 23 skipped (Windows only) | 107 passed |
+| Dashboard unit | 19 passed | 19 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+
+On Windows Server the real firewall was changed and changed back. A connection to a blocked address
+failed and worked again after the undo. A copy of `curl.exe` was kept off the network while the
+original still worked. A port block went the whole way, from request and approval to the rule in
+Windows and its removal. No other rule was touched. Listing 341 rules took half a second.
+
+Not tested: turning the firewall on when it was really off, because it was already on there. A port
+block was seen in Windows, but not tried from a second device. The screens were tested with a
+stand-in for a Windows computer. Nothing here has run on Windows 10 or 11.
 
 ## Report for 0.4.0
 

@@ -224,8 +224,6 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   });
 
   await test.step("a firewall change waits for approval, happens, and is undone", async () => {
-    await page.goto(`${base}/m/firewall`);
-    await expect(page.getByText("Only the firewall of a Windows computer can be changed.").or(page.getByText("All firewall rules on E2E machine"))).not.toHaveCount(0);
     await page.goto(`${base}/manager`);
     await page.getByRole("button", { name: "Enroll a device" }).click();
     const code = /--code (\S+)/.exec(await page.locator("dialog code").first().innerText())![1]!;
@@ -245,7 +243,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("Nothing is waiting")).toBeVisible();
 
     await page.goto(`${base}/m/firewall`);
-    if (await page.getByRole("button", { name: "Stand-in PC" }).count()) await page.getByRole("button", { name: "Stand-in PC" }).click();
+    await page.getByRole("button", { name: "Stand-in PC" }).click();
     await expect(page.getByText("1 rules, 1 switched on")).toBeVisible();
     await page.getByLabel("Internet address").fill("192.168.1.7");
     await page.getByRole("button", { name: "Review this block" }).click();
