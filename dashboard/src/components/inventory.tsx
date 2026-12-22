@@ -73,7 +73,7 @@ function List({ device, kind }: { device: Device; kind: InventoryKind }) {
           className="min-h-10 w-full rounded-md border border-edge bg-base px-3 text-sm sm:w-64" />
       </div>
       {failed && <p role="status" className="border-t border-line px-4 py-3 text-sm text-warn sm:px-5">The latest attempt failed, so this list is out of date. {inv.detail}</p>}
-      <div className="overflow-x-auto border-t border-line" tabIndex={0} role="region" aria-label={`${KIND[kind]} on ${device.name}`}>
+      <div className="overflow-x-auto border-t border-line" tabIndex={0} role="region" aria-label={`${KIND[kind]} table`}>
         <table className="w-full min-w-[46rem] text-left text-sm">
           <thead className="text-faint"><tr>{columns.map(([h]) => <th key={h} scope="col" className="px-4 py-2 font-medium sm:px-5">{h}</th>)}</tr></thead>
           <tbody>

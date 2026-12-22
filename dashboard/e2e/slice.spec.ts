@@ -111,7 +111,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Changes on E2E machine" })).toBeVisible();
     await expect(page.getByText("No changes recorded")).toBeVisible();
     await page.getByRole("button", { name: "Processes" }).click();
-    const processes = page.getByRole("region", { name: "Processes on E2E machine" });
+    const processes = page.getByRole("region", { name: "Processes table" });
     await expect(processes).toBeVisible({ timeout: 30_000 });
     // The agent itself must be in its own list.
     await page.getByLabel("Search processes").fill(`${process.platform === "win32" ? "python" : "sentinel-agent"}`);
