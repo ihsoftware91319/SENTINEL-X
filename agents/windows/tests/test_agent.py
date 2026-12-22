@@ -412,14 +412,19 @@ def test_no_detections_is_only_trusted_from_an_administrator(monkeypatch, admin,
 def test_windows_defender_detection_is_read_for_real(tmp_path):
     # Put together here, so that no antivirus reacts to this source file.
     eicar = r"X5O!P%@AP[4\PZX54(P^)7CC)7}$" + "EICAR-STANDARD-" + "ANTIVIRUS-TEST-FILE!$H+H*"
-    folder = tmp_path / "scan"
+    # Windows shortens the temporary folder to RUNNER~1, which a scanner may not accept.
+    folder = tmp_path.resolve() / "scan"
     folder.mkdir()
     (folder / "test.com").write_text(eicar)
     # GitHub excludes whole drives from scanning. Undo that, then scan only this folder.
-    script = (
-        "$p = (Get-MpPreference).ExclusionPath; if ($p) { Remove-MpPreference -ExclusionPath $p };"
-        f"Start-MpScan -ScanType CustomScan -ScanPath '{folder}'"
-    )
+    script = f"""
+      foreach ($p in (Get-MpPreference).ExclusionPath) {{ Remove-MpPreference -ExclusionPath $p }}
+      "excluded: $((Get-MpPreference).ExclusionPath)"
+      Get-MpComputerStatus | Format-List AMRunningMode, AntivirusEnabled, AntivirusSignatureAge
+      & "$env:ProgramFiles\\Windows Defender\\MpCmdRun.exe" -Scan -ScanType 3 -File '{folder}'
+      "scan exit code: $LASTEXITCODE, file still there: $(Test-Path '{folder}\\test.com')"
+      Get-MpThreat | Format-List ThreatName, SeverityID, Resources
+    """
     scan = subprocess.run(
         ["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True
     )
