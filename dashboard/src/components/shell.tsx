@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, AppWindow, BrainCircuit, FileSearch, FileText, Fingerprint, Flame, Gauge, LogOut, Laptop, MapPin, Menu,
+  Activity, AppWindow, BrainCircuit, FileSearch, FileText, Fingerprint, Flame, Gauge, LogOut, Laptop, Map as MapIcon, MapPin, Menu,
   MonitorCog, Radar, Radio, Settings, Shield, ShieldAlert, Smartphone, UserCheck, Vault, Watch, Workflow, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -10,16 +10,17 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useCatalog, useLive, useMe } from "@/lib/hooks";
+import { AskBar } from "./ask-bar";
 import { Button, cx, ErrorNote } from "./ui";
 
 const HREF: Record<string, string> = {
-  overview: "/", devices: "/devices", manager: "/manager", settings: "/settings",
+  overview: "/", map: "/map", devices: "/devices", manager: "/manager", settings: "/settings",
 };
 export const moduleHref = (id: string) => HREF[id] ?? `/m/${id}`;
 
 const GROUPS: [string, [id: string, icon: typeof Gauge, label: string][]][] = [
   ["Monitor", [
-    ["overview", Gauge, "Command Center"], ["devices", Laptop, "Device Intelligence"], ["network", Radar, "Network Radar"],
+    ["overview", Gauge, "Command Center"], ["map", MapIcon, "Live Map"], ["devices", Laptop, "Device Intelligence"], ["network", Radar, "Network Radar"],
     ["threats", ShieldAlert, "Threat Center"],
   ]],
   ["Endpoints", [
@@ -38,6 +39,8 @@ const GROUPS: [string, [id: string, icon: typeof Gauge, label: string][]][] = [
   ["Manage", [["manager", MonitorCog, "Device Manager"], ["settings", Settings, "Settings"]]],
 ];
 
+const PAGES = [...GROUPS.flatMap(([, items]) => items.map(([id, , title]) => ({ title, href: moduleHref(id) }))), { title: "Audit log", href: "/audit" }];
+
 const REVEAL = "lg:opacity-0 lg:transition-opacity lg:group-focus-within:opacity-100 lg:group-hover:opacity-100";
 
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
@@ -53,7 +56,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
             {items.map(([id, Icon, label]) => {
               const href = moduleHref(id);
               const active = href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
-              const planned = catalog.data && !built.has(id);
+              const planned = catalog.data && id !== "map" && !built.has(id);
               return (
                 <li key={id}>
                   <Link
@@ -90,6 +93,7 @@ function Brand() {
 function SignedIn({ children }: { children: ReactNode }) {
   const me = useMe();
   const router = useRouter();
+  const path = usePathname();
   const client = useQueryClient();
   const live = useLive(me.isSuccess);
   const [menu, setMenu] = useState(false);
@@ -140,8 +144,9 @@ function SignedIn({ children }: { children: ReactNode }) {
             {menu ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
           </Button>
           <span className="lg:hidden"><Brand /></span><span className="hidden font-display font-semibold lg:block">SENTINEL X</span>
-          <span role="status" className="ml-auto flex items-center gap-2 text-sm text-soft">
-            <Radio size={15} className={live ? "text-ok" : "text-warn"} aria-hidden /> {live ? "Live" : "Reconnecting"}
+          <div className="ml-auto flex min-w-0 justify-center lg:flex-1"><AskBar pages={PAGES} /></div>
+          <span role="status" className="flex items-center gap-2 text-sm text-soft">
+            <Radio size={15} className={live ? "text-ok" : "text-warn"} aria-hidden /> <span className="sr-only sm:not-sr-only">{live ? "Live" : "Reconnecting"}</span>
           </span>
           <span className="hidden max-w-40 truncate border-l border-line pl-3 text-sm sm:block">{me.data.username}</span>
           <Button kind="quiet" className="px-3" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
@@ -151,7 +156,7 @@ function SignedIn({ children }: { children: ReactNode }) {
         {menu && (
           <div id="mobile-nav" className="border-b border-line bg-panel pt-4 lg:hidden"><Nav onNavigate={() => setMenu(false)} /></div>
         )}
-        <main id="main" className="mx-auto max-w-[96rem] p-4 sm:p-6">{children}</main>
+        <main id="main" className={path === "/" ? "" : "mx-auto max-w-[96rem] p-4 sm:p-6"}>{children}</main>
       </div>
     </div>
   );

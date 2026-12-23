@@ -26,12 +26,19 @@ it is for icons and marks, not for text.
 - **Radar:** the inner ring is the local network, the outer one the internet, and a program keeps its
   place. A filled dot is connected, a hollow one closing. Cyan is observed. Only an open security event
   changes the colour, and it adds a ring. The list beside the map holds the same information as text.
+- **Space:** the Command Center. A wall is a group of a device's own checks: whole when all are fine,
+  cracked for a warning, mostly holes when a protection is off, dotted when not checked. A hexagon is a
+  program, a diamond an open event that no connected program explains, a line a connection. Shorter
+  lines end on the local network. The hub is this backend, because that is where devices report. Canvas
+  only, so it runs on integrated graphics: 30 frames a second at rest, none in a hidden tab. The panel
+  has every fact and action of the picture as text and buttons, and the place is in the page address.
 - **Device:** a hexagon with one side per check, in the order of its list. Grey means not checked.
 - **Frame:** square panels with two cyan corner marks. No glow and no drop shadow.
 - **Posture:** a state in words, never a score, because nothing measures one.
 - **Motion:** 160 ms for colour changes, 200 ms for a dialog and the rail. On the map, marks run along
   connections that are open, and a sweep turns once when a new snapshot arrives. A device that is not
-  live shows neither. Nothing else moves, and reduced motion turns both off.
+  live shows neither. The camera of the Command Center needs about a second for a flight, so that you
+  see where you are going. Nothing else moves, and reduced motion turns all of it off.
 - **Layout:** one column on phones, the icon rail from 1024 px, a second column from 1280 px.
 - **Words:** say what happened and what to do next. "Not measured" and "Not checked" are answers.
 

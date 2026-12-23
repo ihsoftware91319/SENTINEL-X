@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import type { Device } from "@/lib/api";
 import type { Check } from "@/lib/facts";
 import { at, layout, MAX_OTHERS, namesAngle, otherAngle, RING, type Dot, type Peer, type Program } from "@/lib/radar";
+import { deviceName } from "@/lib/scope";
 import { LEVEL } from "./threats";
 import { cx } from "./ui";
 
@@ -16,8 +17,6 @@ export const programTitle = (p: Program) => p.name ?? "Program not known";
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const paint = (p: Peer) => (!p.event ? "var(--color-accent)" : p.event.level === "unusual" ? "var(--color-warn)" : "var(--color-bad)");
 const TONE: Record<Check["state"], string> = { ok: "var(--color-ok)", warn: "var(--color-warn)", bad: "var(--color-bad)", unknown: "var(--color-edge)" };
-/** Phones often report the maker inside the name. The model alone says enough here. */
-export const deviceName = (d: Device) => (d.model && d.name.includes(d.model) ? d.model : d.name);
 
 export interface Node { device: Device; checks: Check[] }
 

@@ -7,15 +7,16 @@ import { useMemo, useState } from "react";
 import { api, type Coverage, type Device, type Inventory, type Reading, type SecurityEvent } from "@/lib/api";
 import { ago, bytes, dateTime, nodeChecks, PLATFORM_TEXT, rates, slots, type Check } from "@/lib/facts";
 import { MAX_OTHERS, MAX_SECTORS, radar } from "@/lib/radar";
+import { deviceName } from "@/lib/scope";
 import { MeterRow } from "./charts";
-import { deviceName, MapLegend, NodeMark, plural, programTitle, RadarMap } from "./radar-map";
+import { MapLegend, NodeMark, plural, programTitle, RadarMap } from "./radar-map";
 import { LEVEL } from "./threats";
 import { cx, Empty, ErrorNote, Panel, PresenceLabel } from "./ui";
 
-const STATE: Record<Check["state"], [string, typeof CheckCircle2]> = {
+export const STATE: Record<Check["state"], [string, typeof CheckCircle2]> = {
   ok: ["text-ok", CheckCircle2], warn: ["text-warn", TriangleAlert], bad: ["text-bad", ShieldAlert], unknown: ["text-faint", CircleHelp],
 };
-const POSTURE: Record<Check["state"], string> = { ok: "No open problems", warn: "Worth a look", bad: "Needs action", unknown: "Not fully checked" };
+export const POSTURE: Record<Check["state"], string> = { ok: "No open problems", warn: "Worth a look", bad: "Needs action", unknown: "Not fully checked" };
 
 export interface Count { label: string; value: number | undefined; of?: number; href: string; tone?: "warn" | "bad" }
 
