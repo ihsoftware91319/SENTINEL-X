@@ -41,6 +41,7 @@ erDiagram
 | `intel_answers` | What a threat database said about an address | 7 days |
 | `approval_requests` | Each requested change, the decision and the result | 90 days. Blocks in place: until undone. |
 | `security_policies` | Which optional policies you switched on or off | Always |
+| `analyst_answers` | Answers of the AI analyst, with a copy of the records each was given | 30 days, the last 50 at most, or until you delete it |
 | `request_nonces` | Replay protection | 6 minutes |
 | `audit_logs`, `audit_head` | Chained audit entries | Never removed automatically |
 

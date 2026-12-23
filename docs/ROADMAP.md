@@ -49,6 +49,12 @@
 - [x] Findings made away from home arrive later, once
 - [x] A door for phones on the home network. The dashboard stays on the computer.
 
+## Done in 0.8.0
+
+- [x] AI analyst on Ollama: explains events and incidents and answers questions, on this computer only
+- [x] Every statement is checked against the records it points at, and shown next to them
+- [x] Fixed list of recommendations. No tools, no commands, no route to any action.
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -60,6 +66,7 @@
 - [ ] Try each threat database once with a real key
 - [ ] Run the agent as administrator for a day and correct any rule that is too noisy
 - [ ] Run the app on your Infinix using the list in [ANDROID_SETUP.md](ANDROID_SETUP.md)
+- [ ] Ask the AI analyst on the Windows 10 laptop, and note how long an answer takes
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -69,7 +76,7 @@ phase 7), so the order is:
 
 1. **Laptop independence.** Built in 0.6.0. Still to be tried on the Windows 10 laptop.
 2. **Phone independence.** Built in 0.7.0. Still to be tried on the Infinix.
-3. **AI analyst** on Ollama, read-only
+3. **AI analyst.** Built in 0.8.0 on Ollama, read-only. Still to be tried on the Windows 10 laptop.
 4. **Sensors, owner presence, anti-theft and the Qube adapter,** after the watch test in
    [COMPATIBILITY.md](COMPATIBILITY.md)
 5. **File integrity, ransomware warning, privacy guard, forensics timeline, reports, vault**
@@ -92,9 +99,9 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A and B, with Room and WorkManager. Missing: modules C to F |
-| 6. Windows application | Partly | 8 of 12 modules. Missing: file integrity, local reports, AI analyst. Incident response is limited to firewall changes. |
+| 6. Windows application | Partly | 8 of 12 modules, and the AI analyst in the dashboard. Missing: file integrity, local reports. Incident response is limited to firewall changes. |
 | 7. Network intelligence | Partly | Live connections, addresses, three threat databases. Missing: DNS, bandwidth trends, connection history, topology, network discovery, and the levels "low risk" and "verified safe" |
-| 8. AI security intelligence | Not started | Approvals and the three action classes exist without AI. Step 3 above. |
+| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama. Missing: reports, comparison over longer times, optional cloud models |
 | 9. Smartwatch | Not started | Researched. No public interface was found. Needs a test with the watch. |
 | 10. Owner presence and anti-theft | Not started | Step 4 above |
 | 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics. Missing: the other ten. |
@@ -105,7 +112,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
 | 15. Flagship experiences | Partly | Command center and device page are basic. Network Radar has no map. Investigation has no workspace. |
-| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence and approvals. Missing: search, notification center, topology, AI parts |
+| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence and approvals. AI answers. Missing: search, notification center, topology |
 | 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
 | 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
 | 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
@@ -148,7 +155,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 21. Owner Presence Intelligence | Not started | |
 | 22. Anti-Theft Command | Not started | |
 | 23. Security Policy Editor | Partly | Two policies to switch on or off |
-| 24. AI Security Analyst | Not started | |
+| 24. AI Security Analyst | Partly | Questions, events and incidents. Missing: reports and cloud models |
 | 25. AI Investigation Workspace | Not started | |
 | 26. Automation Center | Partly | Policies and approvals |
 | 27. Approval Center | Done | Part of the Automation Center |

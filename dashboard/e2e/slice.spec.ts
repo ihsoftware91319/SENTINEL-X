@@ -1,9 +1,9 @@
 /**
  * The first vertical slice: real backend process, real database, real agent process on this
- * machine, real browser. Only the threat databases on the internet (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
+ * machine, real browser. Only the threat databases on the internet and Ollama (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -302,6 +302,33 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "24-phone");
   });
 
+  await test.step("the AI analyst explains an event, and what it made up is left out", async () => {
+    const explain = page.getByRole("button", { name: /^Explain with AI: Port \d+ is open/ }).first();
+    await explain.click();
+    await expect(page.getByText("Ollama is not running on this computer.")).toBeVisible();
+    await page.getByRole("link", { name: "Open the AI Analyst" }).click();
+    await expect(page.getByRole("heading", { name: "Set up the AI analyst" })).toBeVisible();
+    await expect(page.getByText("ollama pull qwen3.5:4b")).toBeVisible();
+    await shot(page, "25-analyst-setup");
+    writeFileSync(join(dir, "data", "ollama"), "");
+    await expect(page.getByLabel("Your question")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/One model in Ollama is not used/)).toBeVisible();
+    await page.goto(`${base}/m/threats`);
+    await explain.click();
+    await expect(page.getByRole("heading", { name: "Answers" })).toBeVisible();
+    await expect(page.getByText(/Reading \d+ records/)).toBeVisible();
+    await expect(page.getByText("A program on this computer accepts connections from other devices.")).toBeVisible();
+    await expect(page.getByText("2 statements of the AI were left out")).toBeVisible();
+    await expect(page.getByText(/invented\.exe|Turn off the firewall/)).toHaveCount(0);
+    await page.getByRole("button", { name: "Show record E1" }).first().click();
+    await expect(page.getByText(/^Security event on E2E machine/)).toBeVisible();
+    await shot(page, "26-analyst");
+    await page.getByRole("button", { name: "What needs my attention?" }).click();
+    await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(2);
+    await page.getByRole("button", { name: "Delete the answer: What needs my attention?" }).click();
+    await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(1);
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
     expect(await links.count()).toBe(20);
@@ -315,7 +342,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/automation"]) {
+    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/automation", "/m/analyst"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
@@ -324,6 +351,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       if (path === "/") await shot(page, "07-mobile");
       if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
+      if (path === "/m/analyst") await shot(page, "27-mobile-analyst");
     }
     await page.setViewportSize({ width: 1280, height: 800 });
   });
@@ -368,7 +396,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   });
 
-  // Wrong passwords, a wrong key and private addresses are refused on purpose.
-  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && p.includes("/api/v1/actions")) || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
+  // Wrong passwords, a wrong key, private addresses and asking an AI that is not there are refused on purpose.
+  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
   expect(problems.filter((p) => !provoked(p))).toEqual([]);
 });

@@ -134,7 +134,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Explain recorded evidence | Implement with limitations | Not built yet | Runs on Ollama. Read-only: it can never run commands. |
+| Explain recorded evidence | Implement with limitations | Partly working | Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. Read-only: it can never run commands. Tried with real small models on Linux, not yet on a Windows 10 laptop. |
+| Cloud AI models | Implement with limitations | Not built yet | Would send security records off your computer, so it needs your decision first. |
 
 ## Automation Center
 

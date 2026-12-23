@@ -8,8 +8,8 @@
 | Node.js | 20.9 or newer | Building the dashboard. Not needed while running. |
 | Git Bash | any | Runs the scripts on Windows |
 
-The Android app has its own guide: [ANDROID_SETUP.md](ANDROID_SETUP.md). Ollama and Npcap are not
-used yet.
+The Android app has its own guide: [ANDROID_SETUP.md](ANDROID_SETUP.md). Ollama is optional and
+only needed for the AI analyst. Npcap is not used yet.
 
 ## Install and run
 
@@ -87,6 +87,24 @@ alert, and sends what it found when you start them.
 
 Each works alone, so one is enough to start. AbuseIPDB is the simplest.
 
+## AI analyst (optional)
+
+1. Install Ollama from <https://ollama.com/download>.
+2. Download the model once, about 3.5 GB:
+
+```bash
+ollama pull qwen3.5:4b
+```
+
+3. Open **AI Analyst** in the dashboard. It notices Ollama by itself.
+
+An answer takes minutes on a laptop without a graphics card, and uses about 5 GB of memory until five
+minutes after the last one. If that is too much, `ollama pull qwen3.5:2b` needs about half and makes
+more mistakes. To stop using it, delete the model with `ollama rm qwen3.5:4b` or uninstall Ollama.
+
+Only models stored on this computer are used. To keep Ollama itself from offering models on its own
+servers, set the Windows environment variable `OLLAMA_NO_CLOUD` to `1` and restart Ollama.
+
 ## Your phone
 
 ```bash
@@ -138,6 +156,7 @@ Environment variables, read at start:
 | `SENTINEL_ANDROID_INTERVAL_SECONDS` | `900` | How often phones are expected to report |
 | `SENTINEL_HEARTBEAT_RETENTION_DAYS` | `7` | How long readings are kept |
 | `SENTINEL_CHANGE_RETENTION_DAYS` | `90` | How long the change history is kept |
+| `SENTINEL_OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens. Only this computer is accepted. |
 | `SENTINEL_SESSION_IDLE_MINUTES` | `60` | Sign out after inactivity |
 | `SENTINEL_SESSION_ABSOLUTE_HOURS` | `24` | Sign out regardless of activity |
 
@@ -160,6 +179,8 @@ Environment variables, read at start:
 | Invalid host header | Add the name you are using to `SENTINEL_ALLOWED_HOSTS` |
 | The device clock differs too much | Turn on automatic time on both devices |
 | Too many attempts | Wait the time shown |
+| Ollama is not running on this computer | Start Ollama from the Start menu |
+| Not enough free memory for that model | Close programs, or use `qwen3.5:2b` |
 | The agent is already running in another window | Use that window, or close it first |
 | Notifications are turned off | Windows Settings, System, Notifications |
 | No module named sentinel_core | Run `scripts/setup.sh` after updating |

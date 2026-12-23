@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.8.0 (unreleased)
+
+The AI analyst. Update the computer with `bash scripts/setup.sh`. The agent and the app stay as they are.
+
+- AI Analyst: explains one event or incident, and answers questions about your devices, in plain words.
+  It uses a language model that runs on your own computer through Ollama. Nothing goes to the internet.
+- Every statement points at the records it is based on. Statements that name a file, address or number
+  the records do not contain are left out and counted, and so are "it is safe", commands, and advice to
+  turn protection off.
+- What it recommends comes from a fixed list. It cannot change anything, approve anything or decide how
+  serious an event is.
+- Warns when a name in the records reads like an order to an AI.
+- Models that Ollama would run on its own servers are refused.
+- Threat Center: "Explain with AI" on events and incidents.
+- Without Ollama everything else works as before, and the page says how to set it up.
+
 ## 0.7.0 (unreleased)
 
 The Android app protects the phone by itself. Update the computer with `bash scripts/setup.sh`.

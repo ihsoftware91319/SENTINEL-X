@@ -35,12 +35,16 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /actions/{id}/approve` | Owner, password required again. Audited. |
 | `POST /actions/{id}/decline`, `/undo` | Decline, or ask to take a block back. Owner. Audited. |
 | `GET /policies`, `PUT /policies/{id}` | Optional policies. Changing one: owner, audited. |
+| `GET /analyst` | Whether Ollama runs here, and which local models it has |
+| `GET /analyst/answers?limit=20` | Answers with their records, newest first |
+| `POST /analyst/answers` | Ask. `subject` is `question` with `question`, or `event` or `incident` with `subject_id`. Optional `model`. Returns at once with state `running`. Owner. Audited. |
+| `POST /analyst/answers/{id}/stop`, `DELETE /analyst/answers/{id}` | Stop or delete. Owner. |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |
-| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "actions" \| "audit" \| "ping"}` |
+| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "actions" \| "analyst" \| "audit" \| "ping"}` |
 
 ## Agent endpoints
 

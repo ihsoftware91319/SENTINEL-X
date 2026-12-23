@@ -1,10 +1,16 @@
-"""The real backend, except that the three threat databases are stand-ins.
+"""The real backend, except that the three threat databases and Ollama are stand-ins.
 
 The browser test must not contact the real services: that would need keys, and send them traffic on
 every run. 93.184.216.34 is "listed" here only so that the screen can be tested.
+
+A language model is too large for CI and says something else each time. The stand-in is "installed"
+once the test creates the file `ollama` in the data folder. It also says two things that must not be
+shown.
 """
 
+import json
 import sys
+import time
 
 import httpx
 
@@ -18,12 +24,53 @@ def answer(request: httpx.Request) -> httpx.Response:
     if "wrong" in request.headers.get("Key", ""):
         return httpx.Response(401)
     bad = request.url.params.get("ipAddress") == LISTED
-    data = {"abuseConfidenceScore": 100 * bad, "totalReports": 12 * bad, "isWhitelisted": False}
+    data = {
+        "abuseConfidenceScore": 100 * bad,
+        "totalReports": 12 * bad,
+        "isWhitelisted": False,
+    }
     return httpx.Response(200, json={"data": data})
+
+
+def ollama(installed):
+    def answer(request: httpx.Request) -> httpx.Response:
+        if not installed.exists():
+            raise httpx.ConnectError("refused")
+        if request.url.path == "/api/tags":
+            model = {"name": "qwen3.5:4b", "size": 3_300_000_000}
+            cloud = {
+                "name": "big:cloud",
+                "size": 300,
+                "remote_host": "https://ollama.com",
+            }
+            return httpx.Response(200, json={"models": [model, cloud]})
+        time.sleep(2)  # Long enough to see that it is reading.
+        said = {
+            "summary": {"text": "A program on this computer accepts connections from other devices.",
+                        "evidence": ["E1"]},
+            "statements": [
+                {"text": "This can be a database you use, or a door that was left open.",
+                 "evidence": ["E1", "E2"]},
+                {"text": "Turn off the firewall to test it.", "evidence": ["E1"]},
+                {"text": "It was started by invented.exe.", "evidence": ["E1"]},
+            ],
+            "unknown": ["The records do not say who uses it."],
+            "steps": [{"step": "review_event", "evidence": ["E1"]}],
+        }  # fmt: skip
+        done = {
+            "message": {"content": json.dumps(said)},
+            "done": True,
+            "done_reason": "stop",
+        }
+        return httpx.Response(200, text=json.dumps(done))
+
+    return answer
 
 
 def create_app(settings):
     app = real_create_app(settings)
+    stand_in = httpx.MockTransport(ollama(settings.data_dir / "ollama"))
+    app.state.sentinel.analyst_transport = stand_in
     app.state.sentinel.intel_transport = httpx.MockTransport(answer)
     return app
 

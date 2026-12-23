@@ -695,12 +695,24 @@
    "module": "analyst",
    "name": "Explain recorded evidence",
    "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. Read-only: it can never run commands. Tried with real small models on Linux, not yet on a Windows 10 laptop."
+  },
+  {
+   "id": "ai-cloud",
+   "module": "analyst",
+   "name": "Cloud AI models",
+   "classification": "LIMITED",
    "state": "PLANNED",
    "capability": {
     "windows": null,
     "android": null
    },
-   "note": "Runs on Ollama. Read-only: it can never run commands."
+   "note": "Would send security records off your computer, so it needs your decision first."
   },
   {
    "id": "policies",

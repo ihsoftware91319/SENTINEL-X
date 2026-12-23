@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, errors
-from .api import actions, agent, auth, devices, events, incidents, intel, system
+from .api import actions, agent, analyst, auth, devices, events, incidents, intel, system
 from .config import Settings
 from .db import Database
 from .errors import ApiError
@@ -108,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         state.hub.start()
+        state.analyst.start(state)
         tasks = [
             asyncio.create_task(maintenance.run_forever(state)),
             asyncio.create_task(maintenance.look_up_forever(state)),
@@ -116,6 +117,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # Printed, not logged, so it does not end up in a log file.
             print(f"\n  First run. Setup token: {state.setup_token}\n", flush=True)
         yield
+        await state.analyst.close()
         for task in tasks:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
@@ -132,7 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.sentinel = state
     errors.install(app)
-    for module in (auth, devices, agent, events, incidents, intel, actions, system):
+    for module in (auth, devices, agent, events, incidents, intel, actions, analyst, system):
         app.include_router(module.router, prefix="/api/v1")
 
     root = find_dashboard(settings)

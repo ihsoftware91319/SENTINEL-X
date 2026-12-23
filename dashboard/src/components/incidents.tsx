@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { api, type Device, type Incident, type IncidentPage } from "@/lib/api";
 import { ago, dateTime, describeSubject, EVIDENCE_TEXT } from "@/lib/facts";
 import { useNow } from "@/lib/hooks";
+import { Explain } from "./analyst";
 import { LEVEL, STATE } from "./threats";
 import { Button, Empty, ErrorNote, Field, Loading, Panel } from "./ui";
 
@@ -57,6 +58,7 @@ function IncidentRow({ i, device, owner, now }: { i: Incident; device: string; o
                     <Button busy={act.isPending} aria-label={`Close as expected: ${i.title}`} onClick={() => act.mutate(["close", { state: "expected" }])}>Close, this is expected</Button>
                   </>
                 ) : <Button busy={act.isPending} aria-label={`Open again: ${i.title}`} onClick={() => act.mutate(["reopen"])}>Open again</Button>}
+                <Explain subject={{ subject: "incident", subject_id: i.id }} title={i.title} />
               </div>
             </>
           )}

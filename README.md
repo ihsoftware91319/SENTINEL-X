@@ -3,13 +3,15 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.7.0, early.** You can enroll a computer and see its real status, processes, services,
+**Status: 0.8.0, early.** You can enroll a computer and see its real status, processes, services,
 startup items, software and connections, plus a history of what changed. Fixed rules point out
 suspicious and unusual activity, with the reason, the evidence and what to do. Related events are
 joined into incidents. If you add your own keys, threat databases on the internet can say what they
 know about an address. With your approval for each change, it can block an address, a port or a
 program in Windows Firewall, and undo that. Each computer also checks itself: it keeps its own
-history and shows Windows notifications while the backend is off. Everything you do is kept in a
+history and shows Windows notifications while the backend is off. If you install Ollama, a language model on your own
+computer explains events and answers questions, with the records behind each statement. It cannot change
+anything. Everything you do is kept in a
 tamper-evident audit log. The Android app
 checks installed apps, their permissions and the phone's settings by itself, with or without a
 computer. It has run on emulated phones only. Most other modules are **not built yet**. The dashboard marks them "Planned". See the

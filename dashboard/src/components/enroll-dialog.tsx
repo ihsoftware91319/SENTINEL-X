@@ -7,7 +7,7 @@ import { api, type CodeStatus, type Device, type IssuedCode, type SystemInfo } f
 import { useNow } from "@/lib/hooks";
 import { Button, Dialog, ErrorNote } from "./ui";
 
-function Command({ text }: { text: string }) {
+export function Command({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
