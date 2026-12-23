@@ -18,6 +18,8 @@ echo no | "$sdk/avdmanager" --silent create avd --force --name "sentinel$api" --
 say "Building"
 (cd agents/android && ./gradlew --quiet assembleDebug assembleDebugAndroidTest assembleRelease)
 
+# The emulated phone calls this computer 10.0.2.2. A real phone uses its real address, which is allowed already.
+export SENTINEL_ALLOWED_HOSTS=10.0.2.2
 source scripts/lib-backend.sh
 say "Starting the phone"
 "$ANDROID_HOME/emulator/emulator" -avd "sentinel$api" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$work/emulator.log" 2>&1 &
