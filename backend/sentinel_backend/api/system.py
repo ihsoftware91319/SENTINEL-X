@@ -9,6 +9,7 @@ from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from .. import __version__
+from ..config import fingerprint_of
 from ..models import AuditLog
 from ..schemas import AuditOut, AuditPage, AuditVerification, SystemOut
 from ..services import audit
@@ -66,6 +67,8 @@ def system(_: Owner, state: State) -> SystemOut:
         listen=f"{'https' if s.tls_enabled else 'http'}://{s.host}:{s.port}",
         tls=s.tls_enabled,
         tls_fingerprint=s.tls_fingerprint,
+        phone_address=f"{s.phone_host}:{s.phone_port}" if s.phone_host else None,
+        phone_fingerprint=fingerprint_of(s.phone_cert) if s.phone_host else None,
         database=url.get_backend_name(),
         database_bytes=sum(p.stat().st_size for p in files if p.exists()) if files else None,
         data_dir=str(s.data_dir),

@@ -2,21 +2,23 @@ package app.sentinelx.agent
 
 import android.content.Context
 import android.os.Build
-import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.io.IOException
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import java.util.concurrent.TimeUnit
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /** Enrolls and reports. Blocking: call it from a background thread. */
 class Reporter(private val context: Context) {
     val state = LocalState(context)
+    private val history get() = History.of(context)
 
     private val osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
 
@@ -31,65 +33,116 @@ class Reporter(private val context: Context) {
                 .put("public_key", signer.publicKeyPem).put("key_storage", signer.storage),
         )
         state.enrollment = Enrollment(server, pin, answer.getString("device_id"), name)
-        ReportWorker.schedule(context)
     }
 
-    /** Sends capabilities and one reading. Remembers the outcome for the screen. */
+    /** Follows the computer to a new address. The certificate must be the one confirmed at enrollment. */
+    fun move(address: String) {
+        val enrollment = state.enrollment ?: return
+        val server = normalizeServer(address)
+        require(fetchFingerprint(server) == enrollment.pin) { "That is not the computer you enrolled with. Nothing was changed." }
+        state.enrollment = enrollment.copy(server = server)
+    }
+
+    /** Sends capabilities, one reading and what waits. Remembers the outcome for the screen. */
     @Synchronized
     fun report() {
         val enrollment = state.enrollment ?: return
         try {
             val signer = KeystoreSigner.load() ?: throw IOException("The device key is missing. Forget this phone and enroll it again.")
             val client = SentinelClient(enrollment.server, enrollment.pin, signer, enrollment.deviceId)
-            val probes = Probes(context, signer.storage)
+            val probes = Probes(context, signer.storage, history.checked())
             val capabilities = JSONArray().apply { probes.detect().forEach { put(it.toJson()) } }
             client.send(
                 "PUT", "capabilities",
                 JSONObject().put("agent_version", BuildConfig.VERSION_NAME).put("os_version", osVersion).put("capabilities", capabilities),
             )
             client.send("POST", "heartbeat", probes.reading())
+            catchUp(client, history, enrollment.deviceId)
             state.lastReport = LastReport(System.currentTimeMillis(), null)
         } catch (e: IOException) {
-            if ((e as? ServerException)?.code == "device_revoked") {
-                state.revoked = true
-                ReportWorker.cancel(context)
-            }
+            // The phone keeps checking itself. Only reporting ends.
+            if ((e as? ServerException)?.code == "device_revoked") state.revoked = true
             state.lastReport = LastReport(System.currentTimeMillis(), e.message ?: e.javaClass.simpleName)
             throw e
         }
     }
 
-    /** Clears the enrollment first, so a failing system service cannot keep the phone reporting. */
+    /** Clears the enrollment first, so a broken keystore cannot keep the phone reporting. */
     fun forget() {
         state.enrollment = null
         KeystoreSigner.delete()
-        ReportWorker.cancel(context)
     }
 }
 
-/** Fifteen minutes is the shortest period Android allows, and battery savers may stretch it. */
-class ReportWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result = try {
-        Reporter(applicationContext).report()
-        Result.success()
+private const val EVENTS_PER_REQUEST = 50
+
+/** Sends every event that waits, then takes over the owner's verdicts. */
+fun catchUp(client: SentinelClient, history: History, deviceId: String) {
+    history.belongsTo(deviceId)
+    var answer: JSONObject? = null
+    do {
+        val events = history.waiting(EVENTS_PER_REQUEST)
+        answer = deliver(client, history, events) ?: answer
+    } while (events.size == EVENTS_PER_REQUEST)
+    // The backend also signs this for computers that reach it without TLS. Here the pinned
+    // certificate already proves who answers, and Android 9 cannot check that kind of signature.
+    val verdicts = answer ?: return
+    try {
+        val data = JSONObject(verdicts.getString("payload"))
+        if (data.getString("purpose") != "SENTINELX-VERDICTS-V1" || data.getString("device") != deviceId) {
+            throw ServerException(502, "not_our_server", "The answer is meant for another device.")
+        }
+        val given = data.getJSONObject("verdicts")
+        history.judged(
+            instant(data.getString("issued")),
+            given.keys().asSequence().map { key -> given.getJSONArray(key).let { Verdict(key, it.getString(0), instant(it.getString(1))) } }.toList(),
+        )
+    } catch (e: JSONException) {
+        throw ServerException(502, "unreadable", "The server sent an unreadable answer.")
+    } catch (e: DateTimeParseException) {
+        throw ServerException(502, "unreadable", "The server sent an unreadable time.")
+    }
+}
+
+private fun instant(text: String) = OffsetDateTime.parse(text).toInstant().toEpochMilli()
+
+private fun deliver(client: SentinelClient, history: History, events: List<Event>): JSONObject? {
+    val answer = try {
+        client.send("POST", "events", JSONObject().put("events", JSONArray(events.map { it.report() })))
     } catch (e: ServerException) {
-        if (e.status >= 500) Result.retry() else Result.failure()
-    } catch (_: IOException) {
-        Result.retry()
+        if (e.status !in setOf(413, 422) || events.isEmpty()) throw e
+        // One event the server refuses must not hold up the others. It stays in the history here.
+        if (events.size == 1) return null.also { history.confirmed(events) }
+        return events.mapNotNull { deliver(client, history, listOf(it)) }.lastOrNull()
+    }
+    history.confirmed(events)
+    return answer
+}
+
+/**
+ * Checks this phone, then reports if it can. Needs no network, because the checks do not.
+ * Fifteen minutes is the shortest period Android allows, and battery savers may stretch it.
+ */
+class CheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        Guard(applicationContext).check()
+        val reporter = Reporter(applicationContext)
+        if (reporter.state.enrollment != null && !reporter.state.revoked) {
+            try {
+                reporter.report()
+            } catch (_: IOException) {
+                // Normal away from home. What was found waits, and the next check tries again.
+            }
+        }
+        return Result.success()
     }
 
     companion object {
-        private const val NAME = "report"
+        const val NAME = "check"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<ReportWorker>(15, TimeUnit.MINUTES)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build()
+            val request = PeriodicWorkRequestBuilder<CheckWorker>(15, TimeUnit.MINUTES).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
-        }
-
-        fun cancel(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork(NAME)
         }
     }
 }

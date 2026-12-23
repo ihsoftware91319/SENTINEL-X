@@ -41,6 +41,9 @@ export function EnrollDialog({ onClose }: { onClose: () => void }) {
   });
   const system = useQuery({ queryKey: ["system"], queryFn: () => api<SystemInfo>("/system") });
   const pin = system.data?.tls_fingerprint;
+  const phone = system.data?.phone_address && system.data.phone_fingerprint
+    ? { address: system.data.phone_address, pin: system.data.phone_fingerprint }
+    : pin ? { address: location.host, pin } : null;
   const deviceId = status.data?.device_id;
   const device = useQuery({
     queryKey: ["devices", deviceId],
@@ -91,14 +94,17 @@ export function EnrollDialog({ onClose }: { onClose: () => void }) {
         <p className="mt-1 text-soft">Install the agent on that computer and run:</p>
         <div className="mt-2"><Command text={`sentinel-agent enroll --server ${location.origin} --code ${issue.data.code}${pin ? " --ca tls-cert.pem" : ""}`} /></div>
         <h3 className="mt-5 font-medium">Android</h3>
-        {pin ? (
+        {phone ? (
           <div className="mt-1 text-soft">
-            <p>In the SENTINEL X app, connect to <span className="font-mono text-sm break-all text-ink">{location.host}</span>. Continue only if it shows this fingerprint:</p>
-            <p className="mt-2 rounded-md border border-line bg-base px-3 py-2 font-mono text-sm text-ink">{pin.match(/.{4}/g)?.join(" ")}</p>
+            <p>In the SENTINEL X app, open Laptop and connect to <span className="font-mono text-sm break-all text-ink">{phone.address}</span>. Continue only if it shows this fingerprint:</p>
+            <p className="mt-2 rounded-md border border-line bg-base px-3 py-2 font-mono text-sm text-ink">{phone.pin.match(/.{4}/g)?.join(" ")}</p>
             <p className="mt-2">Then enter the code <span className="font-mono text-ink">{issue.data.code}</span>.</p>
           </div>
         ) : (
-          <p className="mt-1 text-soft">Phones need the backend to use TLS on your home network. Follow &ldquo;Devices on your home network&rdquo; in docs/INSTALLATION.md, then come back.</p>
+          <div className="mt-1 text-soft">
+            <p>The app protects the phone without this. To see the phone here, stop the backend with Ctrl+C, start it like this and come back:</p>
+            <div className="mt-2"><Command text="bash scripts/start.sh --phone" /></div>
+          </div>
         )}
         <p className="mt-5 text-sm text-soft" role="timer">
           Waiting for the device. The code works once and expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}.

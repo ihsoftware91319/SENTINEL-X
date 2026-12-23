@@ -62,6 +62,21 @@ class ProbesTest {
     }
 
     @Test
+    fun checksAreReportedOnlyAfterTheyRan() {
+        assertEquals(Status.NOT_TESTED, probe("guard.local").status)
+        assertEquals(Status.NOT_TESTED, probe("apps.inventory").status)
+        val hour = 3_600_000L
+        val info = CheckInfo(9 * hour, listOf("3 added apps", "screen lock"), listOf("added certificates: failed"), 1 * hour to 6 * hour)
+        val all = Probes(context, null, info).detect().associateBy { it.key }
+        val guard = all.getValue("guard.local")
+        assertEquals(Status.LIMITED, guard.status)
+        assertTrue(guard.detail, guard.detail.contains("5 hours"))
+        assertEquals("1970-01-01T09:00:00Z", guard.data.getString("checked_at"))
+        assertEquals(Rules.NAMES.size, guard.data.getJSONArray("rules").length())
+        assertEquals(Status.AVAILABLE, all.getValue("apps.inventory").status)
+    }
+
+    @Test
     fun cpuIsNeverInvented() {
         assertTrue(Probes(context, null).reading().isNull("cpu_percent"))
     }

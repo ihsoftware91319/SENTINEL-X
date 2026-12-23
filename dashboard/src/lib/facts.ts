@@ -59,6 +59,7 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "telephony.sim": "SIM",
   "notifications.post": "Notifications",
   "apps.inventory": "Installed apps",
+  "guard.local": "Checks on the phone itself",
   "net.vpn": "Connection monitoring",
   "net.usage": "Traffic counters",
 };
@@ -94,20 +95,22 @@ export function findings(devices: Device[], now = Date.now()): Finding[] {
       add("silent", "warn", "Not reporting", "Start the agent on this device, or check that it is switched on.");
     }
     const phone = data("security.config");
-    if (phone?.screen_lock === false) {
+    // An app that judges these itself reports them as events, which keep your verdict.
+    const judged = data("guard.local") !== undefined;
+    if (!judged && phone?.screen_lock === false) {
       add("lock", "bad", "No screen lock is set", "Set a PIN, pattern or password in the phone's security settings.");
     }
     if (phone?.storage_encrypted === false) {
       add("encryption", "bad", "Storage is not encrypted", "Turn on encryption in the phone's security settings, if it offers it.");
     }
-    if (typeof phone?.security_patch === "string") {
+    if (!judged && typeof phone?.security_patch === "string") {
       const months = Math.floor((now - Date.parse(phone.security_patch)) / (30.44 * 86_400_000));
       if (months >= 6) {
         add("patch", "warn", `Android security patch is ${months} months old`,
           "Check for a system update. If none exists, avoid banking and unknown apps on this phone.");
       }
     }
-    if (phone?.usb_debugging === true) {
+    if (!judged && phone?.usb_debugging === true) {
       add("adb", "warn", "USB debugging is on", "Turn it off in Developer options when you are not using it.");
     }
     const defender = data("defender.status");
@@ -137,12 +140,22 @@ export function unchecked(devices: Device[]): { device: Device; missing: string 
   return devices.filter((d) => d.status === "active").flatMap((device) => {
     const seen = (key: string) =>
       device.capabilities.some((c) => c.key === key && (c.status === "AVAILABLE" || c.status === "LIMITED"));
-    const missing = device.platform === "android" ? [!seen("security.config") && "security settings"].filter((x) => x !== false) : [
+    const missing = device.platform === "android" ? [!seen("security.config") && "security settings", !phoneChecks(device) && "apps"].filter((x) => x !== false) : [
       !seen("defender.status") && "antivirus",
       !seen("firewall.read") && "firewall",
     ].filter((x) => x !== false);
     return missing.length ? [{ device, missing: missing.join(" and ") }] : [];
   });
+}
+
+export interface PhoneChecks { at: string; read: string[]; missing: string[]; rules: string[] }
+
+/** What the app checked on the phone itself. Null for an app that does not do that yet. */
+export function phoneChecks(device: Device): PhoneChecks | null {
+  const data = device.capabilities.find((c) => c.key === "guard.local")?.data;
+  const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  if (typeof data?.checked_at !== "string") return null;
+  return { at: data.checked_at, read: texts(data.read), missing: texts(data.missing), rules: texts(data.rules) };
 }
 
 const READS: Partial<Record<Item["key"], string>> = {
@@ -168,7 +181,7 @@ export function waiting(rows: Coverage[]): Set<string> {
   return new Set(rows.filter((c) => c.status === null).map((c) => c.device_id));
 }
 
-const SUBJECT: Record<string, string> = { file: "the file", address: "the address", account: "the account" };
+const SUBJECT: Record<string, string> = { file: "the file", address: "the address", account: "the account", app: "the app" };
 
 /** Why events were put together: "the file \\users\\public\\x.exe". */
 export function describeSubject(subject: string): string {
