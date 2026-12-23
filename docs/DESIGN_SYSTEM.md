@@ -26,10 +26,13 @@ it is for icons and marks, not for text.
 - **Radar:** the inner ring is the local network, the outer one the internet, and a program keeps its
   place. A filled dot is connected, a hollow one closing. Cyan is observed. Only an open security event
   changes the colour, and it adds a ring. The list beside the map holds the same information as text.
+- **Device:** a hexagon with one side per check, in the order of its list. Grey means not checked.
+- **Frame:** square panels with two cyan corner marks. No glow and no drop shadow.
 - **Posture:** a state in words, never a score, because nothing measures one.
-- **Motion:** 160 ms for colour changes, 200 ms for a dialog. Nothing moves without a reason, and
-  reduced motion is respected.
-- **Layout:** one column on phones, the sidebar from 1024 px, a second column from 1280 px.
+- **Motion:** 160 ms for colour changes, 200 ms for a dialog and the rail. On the map, marks run along
+  connections that are open, and a sweep turns once when a new snapshot arrives. A device that is not
+  live shows neither. Nothing else moves, and reduced motion turns both off.
+- **Layout:** one column on phones, the icon rail from 1024 px, a second column from 1280 px.
 - **Words:** say what happened and what to do next. "Not measured" and "Not checked" are answers.
 
 Every control works. A module that is not built says so and shows no data.

@@ -38,15 +38,17 @@ const GROUPS: [string, [id: string, icon: typeof Gauge, label: string][]][] = [
   ["Manage", [["manager", MonitorCog, "Device Manager"], ["settings", Settings, "Settings"]]],
 ];
 
+const REVEAL = "lg:opacity-0 lg:transition-opacity lg:group-focus-within:opacity-100 lg:group-hover:opacity-100";
+
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname().replace(/\/$/, "") || "/";
   const catalog = useCatalog();
   const built = new Set(catalog.data?.features.filter((f) => f.state !== "PLANNED").map((f) => f.module));
   return (
-    <nav aria-label="Main" className="space-y-5 px-3 pb-6">
+    <nav aria-label="Main" className="space-y-3 px-3 pb-6">
       {GROUPS.map(([group, items]) => (
         <div key={group}>
-          <p className="px-2 pb-1 text-xs text-faint">{group}</p>
+          <p className={cx("px-3 pb-1 text-xs whitespace-nowrap text-faint", REVEAL)}>{group}</p>
           <ul>
             {items.map(([id, Icon, label]) => {
               const href = moduleHref(id);
@@ -59,13 +61,13 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cx(
-                      "flex min-h-9 items-center gap-3 rounded-md px-2 text-sm transition-colors",
-                      active ? "bg-raised font-medium text-ink" : "text-soft hover:bg-raised hover:text-ink",
+                      "flex min-h-9 items-center gap-4 rounded-md px-3 text-sm transition-colors",
+                      active ? "bg-raised font-medium text-ink shadow-[inset_2px_0_0_var(--color-accent)]" : "text-soft hover:bg-raised hover:text-ink",
                     )}
                   >
-                    <Icon size={16} aria-hidden className={active ? "text-accent" : "text-faint"} />
-                    <span className="min-w-0 flex-1 truncate">{label}</span>
-                    {planned && <span className="text-xs text-faint">Planned</span>}
+                    <Icon size={18} aria-hidden className={cx("shrink-0", active ? "text-accent" : "text-faint")} />
+                    <span className={cx("min-w-0 flex-1 truncate", REVEAL)}>{label}</span>
+                    {planned && <span className={cx("text-xs text-faint", REVEAL)}>Planned</span>}
                   </Link>
                 </li>
               );
@@ -117,14 +119,19 @@ function SignedIn({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="lg:grid lg:min-h-screen lg:grid-cols-[4.25rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <aside className="hidden border-r border-line bg-panel lg:block">
-        <div className="sticky top-0 max-h-screen overflow-y-auto">
-          <div className="px-5 py-4"><Brand /></div>
-          <Nav />
+      {/* A slim rail of icons. It opens over the page while the pointer or the keyboard is in it. */}
+      <aside className="hidden lg:block">
+        <div className="group fixed inset-y-0 left-0 z-20 w-17 overflow-x-hidden overflow-y-auto border-r border-line bg-panel transition-[width] duration-200 [scrollbar-width:none] focus-within:w-68 hover:w-68">
+          <div className="w-68">
+            <div className="flex h-14 items-center gap-4 px-5.5">
+              <Shield size={22} className="shrink-0 text-accent" aria-hidden />
+            </div>
+            <Nav />
+          </div>
         </div>
       </aside>
       <div className="min-w-0">
@@ -132,7 +139,7 @@ function SignedIn({ children }: { children: ReactNode }) {
           <Button kind="quiet" className="-ml-2 px-3 lg:hidden" aria-expanded={menu} aria-controls="mobile-nav" aria-label="Menu" onClick={() => setMenu(!menu)}>
             {menu ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
           </Button>
-          <span className="lg:hidden"><Brand /></span>
+          <span className="lg:hidden"><Brand /></span><span className="hidden font-display font-semibold lg:block">SENTINEL X</span>
           <span role="status" className="ml-auto flex items-center gap-2 text-sm text-soft">
             <Radio size={15} className={live ? "text-ok" : "text-warn"} aria-hidden /> {live ? "Live" : "Reconnecting"}
           </span>
@@ -144,7 +151,7 @@ function SignedIn({ children }: { children: ReactNode }) {
         {menu && (
           <div id="mobile-nav" className="border-b border-line bg-panel pt-4 lg:hidden"><Nav onNavigate={() => setMenu(false)} /></div>
         )}
-        <main id="main" className="mx-auto max-w-[80rem] p-4 sm:p-6 lg:p-8">{children}</main>
+        <main id="main" className="mx-auto max-w-[96rem] p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

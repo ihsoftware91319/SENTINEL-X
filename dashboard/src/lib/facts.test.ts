@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -170,19 +170,29 @@ it("finds the change that is already waiting, being made or in place", () => {
   expect(ongoing(all([program]), "d", { kind: "block_program", path: "c:\\games\\GAME.exe" })).toBe(program);
 });
 
-it("shows the protection of a device as reported, and unknown when it was not", () => {
-  const device = (platform: string, capabilities: object[]) => ({ id: "d", platform, capabilities }) as unknown as Device;
-  const states = (d: Device, rows: object[] = []) => nodeChecks(d, rows as Coverage[]).map((c) => c.state);
-  expect(states(device("windows", []))).toEqual(["unknown", "unknown", "unknown"]);
-  expect(states(device("android", []))).toEqual(["unknown", "unknown", "unknown"]);
+it("shows six checks per device as reported, and unknown when they were not", () => {
+  const now = Date.parse("2026-12-23T12:00:00Z");
+  const device = (platform: string, capabilities: object[], presence = "online") => ({ id: "d", platform, capabilities, presence }) as unknown as Device;
+  const states = (d: Device, rows: object[] = []) => Object.fromEntries(nodeChecks(d, rows as Coverage[], now).map((c) => [c.label, c.state]));
+  for (const platform of ["windows", "android"]) {
+    const nothing = Object.values(states(device(platform, [], "offline")));
+    expect(nothing).toEqual(Array(6).fill("unknown"));
+  }
   const pc = device("windows", [
-    { key: "defender.status", data: { realtime_enabled: true } }, { key: "firewall.read", data: { profiles: { Private: true, Public: false } } },
+    { key: "defender.status", data: { realtime_enabled: true, tamper_protected: false, signature_age_days: 9 } },
+    { key: "firewall.read", data: { profiles: { Private: true, Public: false } } },
   ]);
-  expect(states(pc, [{ device_id: "d", status: "LIMITED" }, { device_id: "d", status: null }, { device_id: "other", status: null }])).toEqual(["ok", "bad", "warn"]);
+  expect(states(pc, [{ device_id: "d", status: "LIMITED" }, { device_id: "d", status: null }, { device_id: "other", status: null }]))
+    .toEqual({ Reporting: "ok", Antivirus: "ok", Firewall: "bad", "Threat rules": "warn", "Tamper lock": "warn", "Virus list": "warn" });
   const passive = device("windows", [{ key: "defender.status", data: { realtime_enabled: false, running_mode: "Passive Mode" } }]);
-  expect(states(passive)[0]).toBe("ok");
+  expect(states(passive).Antivirus).toBe("ok");
   const phone = device("android", [
-    { key: "guard.local", data: { checked_at: "2026-12-23T10:00:00Z", read: ["apps"], missing: [] } }, { key: "security.config", data: { screen_lock: false, storage_encrypted: true } },
-  ]);
-  expect(states(phone)).toEqual(["ok", "bad", "ok"]);
+    { key: "guard.local", data: { checked_at: "2026-12-23T10:00:00Z", read: ["apps"], missing: [] } },
+    { key: "security.config", data: { screen_lock: false, storage_encrypted: true, usb_debugging: true, security_patch: "2022-04-05" } },
+  ], "delayed");
+  expect(states(phone)).toEqual({ Reporting: "warn", "Own checks": "ok", "Screen lock": "bad", Storage: "ok", "USB debugging": "warn", "Security patch": "warn" });
+});
+
+it("averages rates per slot and keeps times without a report empty", () => {
+  expect(slots([{ t: 0, value: 10 }, { t: 5, value: 20 }, { t: 25, value: null }, { t: 30, value: 4 }, { t: 99, value: 1 }], 0, 40, 4)).toEqual([15, null, null, 4]);
 });
