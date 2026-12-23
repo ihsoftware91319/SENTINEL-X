@@ -40,7 +40,7 @@ MODULES = [
         "An estimate, never proof, that the owner has the device.",
     ),
     ("wearable", "Smartwatch Integration", "Qube companion and wearable adapters."),
-    ("antitheft", "Anti-Theft", "Theft risk, protective locking and recovery."),
+    ("antitheft", "Anti-Theft", "An alarm when your guarded phone is moved, and SIM changes."),
     ("apps", "Application Security", "Installed apps, permissions and changes."),
     ("firewall", "Firewall", "Windows Defender Firewall rules with approval."),
     ("forensics", "Digital Forensics", "Timelines, evidence and integrity."),

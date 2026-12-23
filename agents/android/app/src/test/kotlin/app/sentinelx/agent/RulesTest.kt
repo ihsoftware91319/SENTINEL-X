@@ -92,7 +92,8 @@ class RulesTest {
             apps = listOf(everything, APP.copy(id = "b", granted = listOf("SMS", "camera", "location", "contacts"))),
             screenLock = false, usbDebugging = true, securityPatch = "2020-01-01", certificates = listOf(UserCertificate("CN=x", "ff")),
         )
-        val found = judge(phone, mapOf(APP.id to setOf("aa")))
+        val theft = listOf(movedFinding(1, Cause.UNCOVERED, 2), restartFinding(1, 2), simFinding("A SIM card was taken out", 3))
+        val found = judge(phone, mapOf(APP.id to setOf("aa"))) + theft
         assertEquals(Rules.NAMES.keys, found.map { it.rule }.toSet())
         found.forEach { assertTrue(it.rule, it.rule.matches(Regex("[a-z0-9_.]{1,48}")) && it.reason.length <= 1000 && it.fingerprint.length == 64) }
         assertEquals(found.size, found.map { it.fingerprint }.toSet().size)
