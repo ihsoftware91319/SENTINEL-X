@@ -324,6 +324,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   });
 
   await test.step("the AI analyst explains an event, and what it made up is left out", async () => {
+    await page.goto(`${base}/m/threats`);
     const explain = page.getByRole("button", { name: /^Explain with AI: Port \d+ is open/ }).first();
     await explain.click();
     await expect(page.getByText("Ollama is not running on this computer.")).toBeVisible();
