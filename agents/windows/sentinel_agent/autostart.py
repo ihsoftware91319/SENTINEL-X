@@ -16,7 +16,9 @@ from .capabilities import ProbeError, powershell
 
 NAME = "SENTINEL X agent"
 
-# Started again within five minutes if it stops by itself. A second copy is never started.
+# Started again within five minutes if it stops by itself. A second copy is never started. The
+# TimeTrigger does that: the repetition of a LogonTrigger only begins with the next sign-in, so on
+# its own it left the agent off after an update until then.
 _TASK = """<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
@@ -29,6 +31,11 @@ _TASK = """<?xml version="1.0" encoding="UTF-16"?>
       <Enabled>true</Enabled>
       <UserId>{user}</UserId>
     </LogonTrigger>
+    <TimeTrigger>
+      <Repetition><Interval>PT5M</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
+      <StartBoundary>2026-01-01T00:00:00</StartBoundary>
+      <Enabled>true</Enabled>
+    </TimeTrigger>
   </Triggers>
   <Principals>
     <Principal id="Author">
@@ -65,6 +72,11 @@ $a = $env:SENTINEL_ARGUMENT | ConvertFrom-Json
 Start-ScheduledTask -TaskName $a.name -TaskPath '\'
 'true'
 """
+_START = r"""
+$a = $env:SENTINEL_ARGUMENT | ConvertFrom-Json
+Start-ScheduledTask -TaskName $a.name -TaskPath '\'
+'true'
+"""
 _OFF = r"""
 $a = $env:SENTINEL_ARGUMENT | ConvertFrom-Json
 $found = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq $a.name -and $_.TaskPath -eq '\' })
@@ -78,7 +90,9 @@ $out = $null
 if ($found.Count) {
   $t = $found[0]
   $out = @{state=[string]$t.State; command=[string]$t.Actions[0].Execute;
-    level=[string]$t.Principal.RunLevel}
+    level=[string]$t.Principal.RunLevel;
+    returns=@($t.Triggers | Where-Object {
+      $_.CimClass.CimClassName -eq 'MSFT_TaskTimeTrigger' }).Count -gt 0}
 }
 ConvertTo-Json -Compress $out
 """
@@ -107,6 +121,21 @@ def turn_on(folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     xml = task(powershell(_WHO), python, folder, "SENTINEL_AGENT_DIR" in os.environ)
     powershell(_ON, {"name": NAME, "xml": xml})
+
+
+def resume(folder: Path, running: bool) -> bool:
+    """After an update: start the agent again if automatic start is on. Returns whether it is on.
+
+    Entries made before 0.7.1 did not bring the agent back by themselves, so they are replaced.
+    """
+    found = state()
+    if found is None:
+        return False
+    if not found["returns"]:
+        turn_on(folder)
+    elif not running:
+        powershell(_START, {"name": NAME})
+    return True
 
 
 def turn_off() -> bool:

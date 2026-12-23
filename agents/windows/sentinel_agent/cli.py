@@ -3,13 +3,14 @@
 import argparse
 import json
 import logging
-import re
 import signal
 import socket
 import sqlite3
 import sys
 import threading
+import time
 from datetime import datetime
+from importlib import metadata
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -78,13 +79,11 @@ def enroll(store: Store, args: argparse.Namespace) -> int:
 
 
 def installed_version() -> str | None:
-    """The version on disk, which is newer than the running one after an update."""
+    """What scripts/setup.sh installed last. None while it is being replaced."""
     try:
-        text = Path(__file__).with_name("__init__.py").read_text("utf-8")
-    except OSError:
+        return metadata.version("sentinel-agent")
+    except metadata.PackageNotFoundError:
         return None
-    match = re.search(r'__version__ = "([^"]+)"', text)
-    return match[1] if match else None
 
 
 def protect(store: Store, once: bool, background: bool) -> int:
@@ -110,10 +109,13 @@ def protect(store: Store, once: bool, background: bool) -> int:
         log.info("reporting to %s as %s", e.server, e.name)
         return Client(e.server, key, e.device_id, e.ca_pem, server_key=e.server_key)
 
+    started_as = installed_version()
+
     def leave() -> bool:
-        # Task Scheduler starts the new version within five minutes.
+        # Only once setup has installed the new version, so the computer stays checked until then.
+        # Setup starts it again, and otherwise Task Scheduler does within five minutes.
         return background and (
-            instance.asked_to_leave() or installed_version() not in (None, __version__)
+            instance.asked_to_leave() or installed_version() not in (None, started_as)
         )
 
     print("Checking this computer. Press Ctrl+C to stop.")
@@ -192,6 +194,28 @@ def show_status(store: Store) -> int:
     return 0
 
 
+def resume_autostart(store: Store) -> int:
+    """The last step of an update. Never lets the agent stay off without saying so."""
+    instance = Instance(store.dir)
+    problem = "it did not start"
+    try:
+        if not autostart.resume(store.dir, instance.holder() is not None):
+            return 0
+        end = time.monotonic() + 30
+        while (holder := instance.holder()) is None and time.monotonic() < end:
+            time.sleep(0.5)
+        if holder:
+            print("The agent is checking this computer again.")
+            return 0
+    except ProbeError as exc:
+        problem = str(exc)
+    return fail(
+        f"ATTENTION: the agent that starts by itself is off ({problem}).\n"
+        "Open Git Bash with Run as administrator, go to the project folder and run:\n"
+        "  .venv/Scripts/sentinel-agent autostart on"
+    )
+
+
 def change_autostart(store: Store, choice: str) -> int:
     if choice == "on":
         autostart.turn_on(store.dir)
@@ -203,6 +227,8 @@ def change_autostart(store: Store, choice: str) -> int:
     elif choice == "off":
         was_on = autostart.turn_off()
         print("Off. The agent was stopped." if was_on else "It was already off.")
+    elif choice == "resume":
+        return resume_autostart(store)
     else:
         print("On." if autostart.state() else "Off.")
     return 0
@@ -234,7 +260,7 @@ def main() -> int:
     p = sub.add_parser("events", help="show what was found on this computer, without the dashboard")
     p.add_argument("--all", action="store_true", help="include what you already reviewed")
     p = sub.add_parser("autostart", help="start by itself when you sign in to Windows")
-    p.add_argument("choice", choices=["on", "off", "status"], nargs="?", default="status")
+    p.add_argument("choice", choices=["on", "off", "status", "resume"], nargs="?", default="status")
     sub.add_parser("test-alert", help="show a test notification")
     sub.add_parser("probe", help="print what this computer supports, without contacting a server")
     sub.add_parser("status", help="show whether the agent runs, and what it is linked to")
