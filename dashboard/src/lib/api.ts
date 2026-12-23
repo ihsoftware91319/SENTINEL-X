@@ -67,6 +67,14 @@ export interface Change {
 }
 export interface ChangePage { items: Change[]; next_before: number | null }
 
+export interface ConnectionHistory {
+  /** Times in which lists arrived. Outside of them nothing is known. */
+  read: [from: string, to: string][];
+  spans: { program: string | null; address: string; first_at: string; last_at: string }[];
+  truncated: boolean;
+}
+export interface HistoryState { enabled: boolean; entries: number; oldest_at: string | null; kept_days: number }
+
 export type ThreatLevel = "malicious" | "suspicious" | "unusual";
 export type EventState = "open" | "expected" | "resolved";
 export interface SecurityEvent {

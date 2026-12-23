@@ -32,6 +32,9 @@ it is for icons and marks, not for text.
   lines end on the local network. The hub is this backend, because that is where devices report. Canvas
   only, so it runs on integrated graphics: 30 frames a second at rest, none in a hidden tab. The panel
   has every fact and action of the picture as text and buttons, and the place is in the page address.
+- **Rewind:** the strip under the space is the slider's track. Its height is the number of connected
+  addresses, a gap means that nothing was reported, and a red or yellow line is an open event. In the
+  past nothing moves, and walls are dotted, because their state is not kept.
 - **Device:** a hexagon with one side per check, in the order of its list. Grey means not checked.
 - **Frame:** square panels with two cyan corner marks. No glow and no drop shadow.
 - **Posture:** a state in words, never a score, because nothing measures one.

@@ -346,6 +346,32 @@ class ChangePage(Out):
     next_before: int | None
 
 
+class ConnectionSpanOut(Out):
+    program: str | None
+    address: str
+    first_at: datetime
+    last_at: datetime
+
+
+class ConnectionHistoryOut(Out):
+    # Times in which lists arrived. Outside of them nothing is known.
+    read: list[tuple[datetime, datetime]]
+    spans: list[ConnectionSpanOut]
+    # More exist than are sent. The newest are kept.
+    truncated: bool
+
+
+class HistoryState(Out):
+    enabled: bool
+    entries: int
+    oldest_at: datetime | None
+    kept_days: int
+
+
+class HistoryIn(In):
+    enabled: bool
+
+
 class Fact(Out):
     label: str
     value: str

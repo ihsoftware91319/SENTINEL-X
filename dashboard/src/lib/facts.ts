@@ -290,6 +290,7 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "device.deleted": ["Deleted a device and its data"],
   "device.capabilities_reported": ["Reported its capabilities"],
   "device.capabilities_changed": ["Capabilities changed"],
+  "history.deleted": ["Deleted the connection history"],
 };
 
 const TITLED: Record<string, string> = {
@@ -314,6 +315,7 @@ export function describeAudit(e: AuditEntry): string {
   if (e.action === "intel.turned_on") {
     return `${e.detail.new_key ? "Turned on" : "Changed"} ${e.detail.name}, ${e.detail.every_address ? "every internet address" : "addresses in events only"}`;
   }
+  if (e.action === "history.switched") return `Turned ${e.detail.enabled ? "on" : "off"} the connection history`;
   if (e.action === "device.renamed") return `Renamed ${e.detail.from} to ${e.detail.to}`;
   if (e.action === "device.revoked" || e.action === "device.deleted") return `${text}: ${e.detail.name}`;
   return text;

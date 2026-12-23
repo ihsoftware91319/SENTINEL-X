@@ -65,6 +65,8 @@ F = [
      "Read from the tamper-evident audit log."),
     ("fly", "overview", "Fly-through view", "NOW", "PARTIAL", "net.connections", "system.info",
      "Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop."),
+    ("rewind", "overview", "Rewind of connections", "NOW", "PARTIAL", "net.connections", None,
+     "Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop."),
     ("ask", "overview", "Ask bar", "NOW", "PARTIAL", None, None,
      "Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop."),
     ("capabilities", "devices", "Capability detection", "NOW", "PARTIAL", "system.info", "system.info",

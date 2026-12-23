@@ -139,6 +139,18 @@
    "note": "Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop."
   },
   {
+   "id": "rewind",
+   "module": "overview",
+   "name": "Rewind of connections",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "net.connections",
+    "android": null
+   },
+   "note": "Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop."
+  },
+  {
    "id": "ask",
    "module": "overview",
    "name": "Ask bar",

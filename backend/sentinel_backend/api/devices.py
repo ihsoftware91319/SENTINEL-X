@@ -13,20 +13,24 @@ from ..models import (
     EnrollmentCode,
     InventoryKind,
     RequestNonce,
+    SecurityPolicy,
 )
 from ..schemas import (
     ChangeOut,
     ChangePage,
     ConfirmIn,
+    ConnectionHistoryOut,
     DeviceOut,
     DeviceRenameIn,
     EnrollmentCodeOut,
     EnrollmentCodeStatus,
     HeartbeatOut,
+    HistoryIn,
+    HistoryState,
     InventoryOut,
 )
 from ..security import new_enrollment_code, normalize_code, utcnow
-from ..services import analyst, audit
+from ..services import analyst, audit, history
 from ..services.devices import describe
 from .deps import CurrentUser, Owner, State, confirm_password
 
@@ -147,6 +151,46 @@ def rename(device_id: str, data: DeviceRenameIn, user: Owner, state: State) -> D
         db.flush()
         result = describe(db, [device], state.settings)[0]
     state.hub.publish("devices")
+    return result
+
+
+@router.get("/devices/{device_id}/connection-history")
+def connection_history(
+    device_id: str,
+    _: CurrentUser,
+    state: State,
+    minutes: Annotated[int, Query(ge=5, le=43_200)] = 1440,
+) -> ConnectionHistoryOut:
+    """Which program was connected to which address, and from when to when."""
+    with state.db.read() as db:
+        _get(db, device_id)
+        return history.read(db, device_id, utcnow() - timedelta(minutes=minutes))
+
+
+@router.get("/connection-history")
+def history_state(_: CurrentUser, state: State) -> HistoryState:
+    with state.db.read() as db:
+        return history.state(db, state.settings.connection_retention_days)
+
+
+@router.put("/connection-history")
+def switch_history(data: HistoryIn, user: Owner, state: State) -> HistoryState:
+    """Off stops recording. What was recorded stays until it is deleted or too old."""
+    with state.db.write() as db:
+        db.merge(SecurityPolicy(id=history.SWITCH, enabled=data.enabled))
+        audit.record(
+            db, state.key, user.actor, "history.switched", detail={"enabled": data.enabled}
+        )
+        return history.state(db, state.settings.connection_retention_days)
+
+
+@router.delete("/connection-history")
+def delete_history(user: Owner, state: State) -> HistoryState:
+    with state.db.write() as db:
+        entries = history.forget(db)
+        audit.record(db, state.key, user.actor, "history.deleted", detail={"entries": entries})
+        result = history.state(db, state.settings.connection_retention_days)
+    state.hub.publish("inventory")
     return result
 
 

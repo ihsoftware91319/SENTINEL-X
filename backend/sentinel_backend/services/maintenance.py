@@ -18,7 +18,7 @@ from ..models import (
 )
 from ..security import utcnow
 from ..state import AppState
-from . import actions, analyst, incidents, intel
+from . import actions, analyst, history, incidents, intel
 
 log = logging.getLogger("sentinel.maintenance")
 
@@ -52,6 +52,7 @@ def purge(state: AppState) -> dict[str, int]:
     }
     with state.db.write() as db:
         removed = {name: db.execute(stmt).rowcount for name, stmt in rules.items()}
+        removed["connections"] = history.purge(db, now, s.connection_retention_days)
         return {**removed, "answers": analyst.purge(db, now)}
 
 

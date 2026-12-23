@@ -157,6 +157,7 @@ Environment variables, read at start:
 | `SENTINEL_HEARTBEAT_INTERVAL_SECONDS` | `30` | How often devices report |
 | `SENTINEL_ANDROID_INTERVAL_SECONDS` | `900` | How often phones are expected to report |
 | `SENTINEL_HEARTBEAT_RETENTION_DAYS` | `7` | How long readings are kept |
+| `SENTINEL_CONNECTION_RETENTION_DAYS` | `3` | How long the connection history behind the slider is kept, at most 30 |
 | `SENTINEL_CHANGE_RETENTION_DAYS` | `90` | How long the change history is kept |
 | `SENTINEL_OLLAMA_URL` | `http://127.0.0.1:11434` | Where Ollama listens. Only this computer is accepted. |
 | `SENTINEL_SESSION_IDLE_MINUTES` | `60` | Sign out after inactivity |

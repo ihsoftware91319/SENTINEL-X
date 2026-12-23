@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import DeviceChange, DeviceInventory, EvidenceClass, InventoryKind
 from ..schemas import InventoryIn
-from . import detection
+from . import detection, history
 
 Item = dict[str, Any]
 
@@ -65,4 +65,6 @@ def store(db: Session, device_id: str, data: InventoryIn, now: datetime) -> dete
         )  # fmt: skip
     row.collected_at, row.scope = now, data.scope
     row.truncated, row.items = data.truncated, items
+    if data.kind == InventoryKind.CONNECTIONS:
+        history.record(db, device_id, items, now)
     return detection.run(db, device_id, data.kind, items, now)

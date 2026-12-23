@@ -29,7 +29,7 @@ export function FlyCanvas({ space, place, go }: { space: Space; place: Place; go
     const fit = () => {
       const { width, height } = around.getBoundingClientRect();
       // From this width on, the panel lies over the right side of the picture.
-      if (width && height) s.resize(width, height, window.innerWidth >= 1024 ? { right: 400, top: 40, bottom: 20 } : { right: 0, top: 72, bottom: 44 });
+      if (width && height) s.resize(width, height, window.innerWidth >= 1024 ? { right: 400, top: 40, bottom: 160 } : { right: 0, top: 72, bottom: 44 });
     };
     const watch = new ResizeObserver(fit);
     watch.observe(around);
@@ -65,6 +65,36 @@ const WALL: Record<string, number> = { firewall: 0, adb: 0, defender: 1, signatu
 export interface PanelProps {
   place: Place; go: Go; devices: Device[]; rows: Coverage[]; events: SecurityEvent[]; links: Links[]; processes: Item[] | null;
   situation: Situation; user: User | undefined; now: number; problem: unknown;
+  /** The earlier moment that is shown, or null for now. */
+  past: number | null;
+}
+
+const moment = (t: number) => new Date(t).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+/** An earlier moment: only what was kept, and a word on what was not. */
+function Past({ place, go, devices, events, links, past: t }: PanelProps & { past: number }) {
+  const device = devices.find((d) => d.id === place.device), programs = links.find((l) => l.device.id === place.device)?.programs;
+  const program = programs?.find((p) => programId(p) === place.program);
+  const earlier = events.filter((e) => Date.parse(e.first_at) <= t && (!device || e.device_id === device.id));
+  return (
+    <>
+      <p className="text-sm text-accent-bright">{moment(t)}</p>
+      <Heading>{program ? programTitle(program) : device ? deviceName(device) : "Your devices back then"}</Heading>
+      {!device && (
+        <ul aria-label="Your devices" className="mt-3">
+          {links.map((l) => <Row key={l.device.id} title={deviceName(l.device)} detail={l.device.platform === "android" ? "No connections are collected on the phone" : l.programs ? `${plural(l.programs.length, "program")} connected` : "Nothing was reported then"} onClick={() => go({ device: l.device.id })} />)}
+        </ul>
+      )}
+      {device && !program && place.program !== undefined && <p className="text-soft">{place.program === UNKNOWN_PROGRAM ? "These connections were" : `${place.program} was`} not there at this moment.</p>}
+      {device && !program && (device.platform === "android" ? <p className="mt-2 text-soft">The phone app does not collect connections, so there is nothing to rewind.</p>
+        : !programs ? <p className="mt-2 text-soft">Nothing was reported at this moment. The computer or SENTINEL X was off, or the history was.</p>
+        : programs.length === 0 ? <p className="mt-2 text-soft">No program was connected to another device.</p>
+        : <><Part>Programs that were connected</Part><ul aria-label="Connected programs">{programs.map((p) => <Row key={programId(p)} title={programTitle(p)} detail={plural(p.peers.length, "address", "addresses")} onClick={() => go({ device: device.id, program: programId(p) })} />)}</ul></>)}
+      {program && <><Part>Was connected to</Part><ul aria-label="Connected to">{program.peers.map((x) => <li key={x.address} className={cx("border-t border-line py-2 font-mono text-sm break-all", x.event && (x.event.level === "unusual" ? "text-warn" : "text-bad"))}>{x.address}</li>)}</ul></>}
+      {earlier.length > 0 && !program && <><Part>Already found by then, and still open</Part><ul>{earlier.map((e) => <li key={e.id} className="flex gap-3 border-t border-line py-2">{eventIcon(e)}<span className="min-w-0 break-words">{e.title}</span></li>)}</ul></>}
+      <p className="mt-4 text-sm text-faint">Only connections are kept. The state of the walls is not, so they are drawn as dots.</p>
+    </>
+  );
 }
 
 function Home({ go, devices, events, situation: s, now, problem }: PanelProps) {
@@ -195,9 +225,9 @@ export function FlyPanel(props: PanelProps) {
   const event = mine.find((e) => e.id === place.event);
   const program = links.find((l) => l.device.id === place.device)?.programs?.find((p) => programId(p) === place.program);
   return (
-    <aside aria-label="Details" className="frame border-line bg-panel/95 max-lg:border-t lg:absolute lg:top-5 lg:right-5 lg:w-88 lg:border">
+    <aside aria-label="Details" className="frame border-line bg-panel max-lg:border-t lg:absolute lg:top-5 lg:right-5 lg:w-88 lg:border">
       <div ref={box} className="p-4 sm:p-5 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-        {!device ? <Home {...props} /> : event ? (
+        {props.past !== null ? <Past {...props} past={props.past} /> : !device ? <Home {...props} /> : event ? (
           <>
             <h2 tabIndex={-1} className="sr-only">Security event</h2>
             <ul className="-mx-4 -my-4 sm:-mx-5"><EventRow e={event} device={device} owner={user?.role === "owner"} now={now} /></ul>

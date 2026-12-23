@@ -26,6 +26,11 @@ The AI analyst, and the design of the master plan. Update the computer with `bas
 - Ask bar on every page (Ctrl and K, or a slash): find a device, program, event or page by name, or ask
   "Is everything okay?", "What changed today?" or "What is talking to the internet?". Fixed rules answer
   from what your devices reported and lead to the place. Other questions can go to the AI analyst.
+- Rewind: a slider under the Command Center shows which program was connected to which address at any
+  moment of the last 24 hours or 3 days, and can play it. It says when nothing was reported.
+- Connection history: new data behind the slider. For each computer it holds a program's name, the
+  address and the time, and nothing else. It stays on this computer, is deleted after 3 days, and can be
+  turned off or deleted in Settings.
 - Live Map: the state in words, the protection of each device, pending approvals, recent activity, and
   the traffic and open events of the last 24 hours. It gives no score.
 - Navigation: a slim rail of icons that opens when you point at it or reach it with the keyboard.

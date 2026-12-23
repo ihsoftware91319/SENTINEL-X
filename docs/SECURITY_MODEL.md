@@ -105,7 +105,9 @@ traffic is not decrypted.
 The name typed in a failed sign-in is not sent when no such account exists, because people type
 passwords there by accident. Email addresses used as account names are shortened.
 
-Remote addresses are kept only in the newest connection snapshot, so there is no browsing history.
-There are two exceptions. A connection that matches a detection rule leaves up to 20 addresses in its
+Which program of a computer was connected to which address, and when, is kept for 3 days for the slider
+in the Command Center. That shows roughly which services were used, though not pages or content. It
+stays in this database, and you can turn it off or delete it in Settings. Phones send no connections.
+Two other places hold addresses. A connection that matches a detection rule leaves up to 20 addresses in its
 event, for 90 days after it was last seen. Answers from threat databases are kept for 7 days with the
 address they are about.
