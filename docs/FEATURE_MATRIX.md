@@ -38,6 +38,9 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Installed software inventory | Implement now | Partly working | Store apps are not included. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 | Microsoft Defender status | Implement now | Partly working | Reads Defender's own state. Does not replace antivirus. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Sign-ins and account changes | Implement with limitations | Partly working | Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Protection without the dashboard | Implement now | Partly working | The agent runs the detection rules itself, keeps events and incidents for 90 days, and sends what is new when the dashboard is back. Threat database matches still need the dashboard. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| Alerts on the computer | Implement now | Partly working | A Windows notification for anything suspicious or worse. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| Automatic start | Implement with limitations | Partly working | Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal rights, so sign-ins and firewall changes still need the agent in an administrator window. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 | Ransomware early warning | Implement with limitations | Not built yet | Detects mass changes in watched folders after they begin. Cannot guarantee prevention. |
 
 ## Network Radar

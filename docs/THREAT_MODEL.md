@@ -22,6 +22,8 @@
 | A device makes the backend ask about many addresses | Daily limit, limited queue, public addresses only | Yes | That day's lookups are used up |
 | Someone makes the backend change a computer | Password per change, only blocking changes exist | Yes | Unwanted blocks, by someone who knows the password |
 | A false backend gives an agent orders | Signed changes, bound to device and time | Yes | First contact after updating an old agent |
+| The backend is off, blocked or replaced by an impostor | The computer checks and alerts by itself, and keeps its queue until your backend signs for it | Yes | Threat database matches need the backend |
+| A taken-over computer silences its own events | Verdicts are accepted only in the dashboard | Yes | It can still leave things out |
 | A block cuts the computer off | Router, DNS, DHCP, home network and Windows files are refused | Yes | Blocking an address or program you need. Undo it. |
 | Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
 | Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |

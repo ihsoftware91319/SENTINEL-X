@@ -50,6 +50,7 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /agent/heartbeat` | One reading |
 | `PUT /agent/capabilities` | Replace the capability report |
 | `PUT /agent/inventory` | Replace one list. A failed list is sent with its status and no items. |
+| `POST /agent/events` | Up to 50 events the computer found by itself, possibly none. The answer has a `payload` text with the owner's verdicts and its Ed25519 `signature`. |
 | `POST /agent/actions` | Collect approved changes. Each has a `payload` text and its Ed25519 `signature`. |
 | `POST /agent/actions/{id}/result` | `ok` and `detail` |
 
