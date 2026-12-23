@@ -1,7 +1,8 @@
 name: CI
 on:
   push:
-    branches: [main, "claude/**"]
+    # Other branches are tested through their pull request, once instead of twice.
+    branches: [main]
   pull_request:
 
 permissions:
