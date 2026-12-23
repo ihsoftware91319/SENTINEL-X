@@ -182,9 +182,10 @@ F = [
     ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,
      ("Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. "
-     "Read-only: it can never run commands. Tried with real small models on Linux, not yet on a Windows 10 laptop.")),
-    ("ai-cloud", "analyst", "Cloud AI models", "LIMITED", "PLANNED", None, None,
-     "Would send security records off your computer, so it needs your decision first."),
+     "Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop.")),
+    ("ai-cloud", "analyst", "Online AI", "LIMITED", "PARTIAL", None, None,
+     ("Optional and off until you add your own key for Groq. Shows what will be sent before each question, with "
+     "private names replaced. Tested against a stand-in, not yet with the real service.")),
     ("policies", "automation", "Policies and approvals", "NOW", "PARTIAL", None, None,
      ("Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. "
      "So far the only changes are to the firewall. AI output never triggers an action.")),

@@ -12,10 +12,10 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against a stand-in for Ollama |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq |
 | `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
-| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. The threat databases, Ollama and one Windows computer are stand-ins. |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
 
@@ -34,9 +34,9 @@ bash scripts/test-emulator.sh 28
 
 | Suite | Linux |
 |---|---|
-| Backend | 337 passed, 1 skipped (Windows only) |
+| Backend | 400 passed, 1 skipped (Windows only) |
 | Agent | 114 passed, 25 skipped (Windows only) |
-| Dashboard unit | 28 passed |
+| Dashboard unit | 46 passed |
 | End to end | 1 scenario passed |
 
 The same suites run on Windows Server before anything is merged. They use a stand-in for Ollama, which
@@ -56,10 +56,17 @@ graphics card, on made-up events of a Windows computer:
 That is a handful of answers, not a measurement of how often the models are wrong.
 
 On the Windows 10 laptop the page found Ollama and gave the records of both devices to `llama3`, a model
-that was not tested before. It was still writing after five minutes.
+that was not tested before. It finished after 398 seconds. `qwen3.5:4b` answered another question there in
+181 seconds. Both answers matched the records.
 
-Not tested: a finished answer on Windows, the speed and memory use on a laptop with 16 GB, a real event of a real
-device, and questions in other languages than English.
+The online AI was tested only against a stand-in: that nothing is sent while it is off or before the
+preview is confirmed, that exactly the shown text is sent and only once, that no known private name is in
+it, that the key is never returned or logged, and what each kind of refusal shows. **The real Groq was
+never contacted.** Its address is blocked where this was built, so the first real answer will be on the
+laptop.
+
+Not tested: a real answer of Groq and how good it is, a question about a single real event on the laptop,
+and questions in other languages than English.
 
 ## Report for 0.7.1
 

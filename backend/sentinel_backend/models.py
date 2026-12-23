@@ -448,6 +448,17 @@ class SecurityPolicy(Base):
     enabled: Mapped[bool]
 
 
+class OnlineAI(Base):
+    """The AI on the internet that the owner turned on. No row means nothing is ever sent to it."""
+
+    __tablename__ = "online_ai"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    sealed_key: Mapped[str] = mapped_column(Text)
+    last_ok_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    problem: Mapped[str | None] = mapped_column(String(300))
+
+
 class AnalystAnswer(Base):
     """What the AI analyst said, with a copy of the records it was given.
 
@@ -470,6 +481,8 @@ class AnalystAnswer(Base):
     # The question, or the title of the event or incident.
     title: Mapped[str] = mapped_column(String(500))
     model: Mapped[str] = mapped_column(String(200))
+    # The company the records were sent to. Null when the model ran on this computer.
+    sent_to: Mapped[str | None] = mapped_column(String(40))
     state: Mapped[str] = mapped_column(String(16))
     problem: Mapped[str | None] = mapped_column(String(500))
     records: Mapped[list[dict[str, Any]]] = mapped_column(JSON)

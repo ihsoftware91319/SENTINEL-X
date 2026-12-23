@@ -14,6 +14,7 @@ from .hub import Hub
 from .security import ServerKey
 from .services.analyst import Analyst
 from .services.intel import Queue
+from .services.online import Preview
 from .services.ratelimit import RateLimiter
 
 
@@ -38,6 +39,9 @@ class AppState:
     analyst_limit: RateLimiter = field(default_factory=lambda: RateLimiter(20, 600))
     # Works for both kinds of client, like httpx.MockTransport.
     analyst_transport: Any = None
+    online_transport: Any = None
+    # What the owner is looking at before it is sent. In memory only.
+    previews: dict[str, Preview] = field(default_factory=dict)
     # Held in memory and printed to the console. Proves the person claiming a fresh install
     # controls the machine it runs on. None once an owner exists.
     setup_token: str | None = field(default_factory=lambda: secrets.token_urlsafe(18))

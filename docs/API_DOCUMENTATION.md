@@ -37,9 +37,12 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /actions/{id}/approve` | Owner, password required again. Audited. |
 | `POST /actions/{id}/decline`, `/undo` | Decline, or ask to take a block back. Owner. Audited. |
 | `GET /policies`, `PUT /policies/{id}` | Optional policies. Changing one: owner, audited. |
-| `GET /analyst` | Whether Ollama runs here, and which local models it has |
+| `GET /analyst` | Whether Ollama runs here, which local models it has, and whether the online AI is on |
+| `PUT /analyst/online`, `DELETE /analyst/online` | Turn the online AI on with a `key`, which is tried first and never returned, or delete the key. Owner. Audited. |
+| `POST /analyst/previews` | The same body as an answer, without `model`. Returns exactly what the online AI would get, and a `token`. Sends nothing. Owner. |
+| `POST /analyst/previews/{token}/send` | Send that, once, within 10 minutes. Returns an answer. Owner. Audited. |
 | `GET /analyst/answers?limit=20` | Answers with their records, newest first |
-| `POST /analyst/answers` | Ask. `subject` is `question` with `question`, or `event` or `incident` with `subject_id`. Optional `model`. Returns at once with state `running`. Owner. Audited. |
+| `POST /analyst/answers` | Ask the model on this computer. `subject` is `question` with `question`, or `event` or `incident` with `subject_id`. Optional `model`. Returns at once with state `running`. Owner. Audited. |
 | `POST /analyst/answers/{id}/stop`, `DELETE /analyst/answers/{id}` | Stop or delete. Owner. |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
