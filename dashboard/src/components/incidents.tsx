@@ -39,7 +39,7 @@ function IncidentRow({ i, device, owner, now }: { i: Incident; device: string; o
           </p>
           <ol className="mt-3 border-l border-edge pl-4" aria-label="Timeline">
             {timeline.map((t) => (
-              <li key={t.key} className="py-1.5 break-words">
+              <li key={t.key} className="py-2 break-words">
                 <time dateTime={t.at} className="block text-sm text-faint tabular-nums">{dateTime(t.at)}</time>{t.body}
               </li>
             ))}

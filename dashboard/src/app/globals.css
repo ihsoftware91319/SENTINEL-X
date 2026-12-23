@@ -2,37 +2,52 @@
 
 /* Design tokens. Documented in docs/DESIGN_SYSTEM.md. */
 @theme {
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-base: #0c0e11;
-  --color-panel: #13161a;
-  --color-raised: #1b1f25;
-  --color-line: #272c34;
-  --color-edge: #6b7683;
+  /* Void, Graphite, Elevated */
+  --color-base: #090d14;
+  --color-panel: #151e2b;
+  --color-raised: #1c2938;
+  --color-line: #283749;
+  --color-edge: #6b7d92;
 
-  --color-ink: #e7eaee;
-  --color-soft: #a9b2bd;
-  --color-faint: #87919d;
+  /* Frost, a step between, Muted */
+  --color-ink: #e4edf5;
+  --color-soft: #b4c1cf;
+  --color-faint: #8292a5;
 
-  --color-accent: #58b7e6;
-  --color-accent-ink: #06202d;
-  --color-ok: #4bbd8a;
-  --color-warn: #e3a83f;
-  --color-bad: #ee6f68;
+  /* Signal Cyan for actions and observed data, Intelligence Violet for outside sources and AI */
+  --color-accent: #18b8d5;
+  --color-accent-bright: #4fcde4;
+  --color-accent-ink: #03222a;
+  --color-intel: #8b72ff;
+  --color-ok: #37c98a;
+  --color-warn: #e7ad52;
+  --color-bad: #f06470;
 
-  --radius-sm: 3px;
-  --radius-md: 5px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
   --radius-lg: 8px;
+
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @layer base {
   html { color-scheme: dark; }
   body { @apply bg-base font-sans text-ink text-[0.9375rem] leading-relaxed antialiased; }
+  h1, h2 { @apply font-display; }
   h1, h2, h3 { text-wrap: balance; }
   :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
   button:not(:disabled), summary, select { cursor: pointer; }
-  dialog::backdrop { background: rgb(4 6 8 / 0.7); }
+  dialog::backdrop { background: rgb(3 5 9 / 0.75); }
+  dialog[open] { animation: enter 200ms cubic-bezier(0.2, 0, 0, 1); }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(8px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

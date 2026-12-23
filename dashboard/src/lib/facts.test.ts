@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, phoneChecks } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -168,4 +168,21 @@ it("finds the change that is already waiting, being made or in place", () => {
   expect(ongoing(undefined, "d", change)).toBeUndefined();
   const program = act({ kind: "block_program", target: { path: "C:\\Games\\game.exe" }, state: "approved" });
   expect(ongoing(all([program]), "d", { kind: "block_program", path: "c:\\games\\GAME.exe" })).toBe(program);
+});
+
+it("shows the protection of a device as reported, and unknown when it was not", () => {
+  const device = (platform: string, capabilities: object[]) => ({ id: "d", platform, capabilities }) as unknown as Device;
+  const states = (d: Device, rows: object[] = []) => nodeChecks(d, rows as Coverage[]).map((c) => c.state);
+  expect(states(device("windows", []))).toEqual(["unknown", "unknown", "unknown"]);
+  expect(states(device("android", []))).toEqual(["unknown", "unknown", "unknown"]);
+  const pc = device("windows", [
+    { key: "defender.status", data: { realtime_enabled: true } }, { key: "firewall.read", data: { profiles: { Private: true, Public: false } } },
+  ]);
+  expect(states(pc, [{ device_id: "d", status: "LIMITED" }, { device_id: "d", status: null }, { device_id: "other", status: null }])).toEqual(["ok", "bad", "warn"]);
+  const passive = device("windows", [{ key: "defender.status", data: { realtime_enabled: false, running_mode: "Passive Mode" } }]);
+  expect(states(passive)[0]).toBe("ok");
+  const phone = device("android", [
+    { key: "guard.local", data: { checked_at: "2026-12-23T10:00:00Z", read: ["apps"], missing: [] } }, { key: "security.config", data: { screen_lock: false, storage_encrypted: true } },
+  ]);
+  expect(states(phone)).toEqual(["ok", "bad", "ok"]);
 });

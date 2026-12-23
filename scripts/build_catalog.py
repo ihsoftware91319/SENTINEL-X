@@ -18,7 +18,11 @@ CLASSES = {
 STATES = {"WORKING": "Working", "PARTIAL": "Partly working", "PLANNED": "Not built yet"}
 
 MODULES = [
-    ("overview", "Overview", "Devices, their reporting state and recent activity."),
+    (
+        "overview",
+        "Command Center",
+        "The state of every device, what needs you, and recent activity.",
+    ),
     ("devices", "Device Intelligence", "What each enrolled device is and can do."),
     ("android", "Android Security", "Security posture of enrolled Android phones."),
     ("windows", "Windows Security", "Processes, services, startup and Defender state."),
@@ -96,9 +100,9 @@ F = [
     ("ransomware", "windows", "Ransomware early warning", "LIMITED", "PLANNED", "files.watch", None,
      "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
-     "Computers only, one snapshot a minute. " + WIN10),
-    ("bandwidth", "network", "Bandwidth per device", "NOW", "PLANNED", "net.bandwidth", "net.usage",
-     "Totals are already collected in heartbeats; the module and its chart are not built."),
+     "A map and a table. Computers only, one snapshot a minute. " + WIN10),
+    ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",
+     "Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone."),
     ("dns", "network", "DNS visibility", "LIMITED", "PLANNED", "net.dns", "net.vpn",
      "Apps that use their own encrypted DNS are not visible."),
     ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,
