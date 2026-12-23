@@ -613,7 +613,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   });
 
-  // Wrong passwords, a wrong key, private addresses and asking an AI that is not there are refused on purpose.
-  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
+  // Wrong passwords, wrong keys, private addresses and asking an AI that is not there are refused on purpose.
+  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && (p.includes("/api/v1/intel/") || p.endsWith("/api/v1/analyst/online")));
   expect(problems.filter((p) => !provoked(p))).toEqual([]);
 });
