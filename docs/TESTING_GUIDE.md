@@ -46,7 +46,11 @@ notification. A test app without an icon that may read SMS was found. The phone 
 key from its own keystore, kept its findings while the backend was unreachable, and delivered each of
 them once. The release build, as it is installed on a phone, started and showed the same findings.
 
-Not tested: any real phone, Infinix battery saving, the 15 minute rhythm over hours, a restart of the
+On 23 December 2026 the app was installed on an Infinix with Android 10. The first check finished, read
+the app list and noticed the old security patch. It also showed that the screen said "Nothing found"
+after that finding was reviewed, which 0.7.1 corrects.
+
+Not tested: connecting a real phone, Infinix battery saving, the 15 minute rhythm over hours, a restart of the
 phone, an app replaced by another maker's, and `--phone` on Windows 10 or 11 with its firewall.
 
 ## Report for 0.6.0

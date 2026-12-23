@@ -68,7 +68,8 @@ The master plan asks for devices that protect themselves (its phase 6) before th
 phase 7), so the order is:
 
 1. **Laptop independence.** Built in 0.6.0. Still to be tried on the Windows 10 laptop.
-2. **Phone independence.** Built in 0.7.0. Still to be tried on the Infinix.
+2. **Phone independence.** Built in 0.7.0. The first check worked on an Infinix. Connecting it and its
+   battery saving are still to be tried.
 3. **AI analyst** on Ollama, read-only
 4. **Sensors, owner presence, anti-theft and the Qube adapter,** after the watch test in
    [COMPATIBILITY.md](COMPATIBILITY.md)
