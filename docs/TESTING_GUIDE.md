@@ -23,6 +23,32 @@ The Android tests need JDK 17+ and the Android SDK:
 bash scripts/test-android.sh
 ```
 
+They use a simulated Android 9, 10, 14 and 16 and a real backend. On Linux with KVM, the app can also
+run on an emulated phone, here Android 9:
+
+```bash
+bash scripts/test-emulator.sh 28
+```
+
+## Report for 0.7.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 259 passed, 1 skipped (Windows only) | 260 passed |
+| Agent | 114 passed, 25 skipped (Windows only) | 139 passed |
+| Dashboard unit | 21 passed | 21 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+| Android, simulated 9, 10, 14 and 16 | 86 passed, one of them against the real backend | not run there |
+| Android, emulated 9 and 10 | 1 scenario passed on each | not run there |
+
+On the emulated phones, background work ran the first check without a computer and showed a
+notification. A test app without an icon that may read SMS was found. The phone then connected with a
+key from its own keystore, kept its findings while the backend was unreachable, and delivered each of
+them once. The release build, as it is installed on a phone, started and showed the same findings.
+
+Not tested: any real phone, Infinix battery saving, the 15 minute rhythm over hours, a restart of the
+phone, an app replaced by another maker's, and `--phone` on Windows 10 or 11 with its firewall.
+
 ## Report for 0.6.0
 
 | Suite | Linux | Windows Server |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, phoneChecks } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -60,8 +60,18 @@ it("reads phone security settings", () => {
   const phone = device({ platform: "android", capabilities: [cap("security.config", config)] });
   expect(findings([phone], Date.parse("2020-08-01")).map((f) => f.id)).toEqual(["d:lock", "d:adb"]);
   expect(findings([phone], Date.parse("2021-07-01")).map((f) => f.title)).toContain("Android security patch is 12 months old");
+  expect(unchecked([phone])[0]?.missing).toBe("apps");
+  expect(unchecked([device({ platform: "android" })])[0]?.missing).toBe("security settings and apps");
+});
+
+it("leaves the verdict to a phone that checks itself", () => {
+  const config = { screen_lock: false, storage_encrypted: true, usb_debugging: true, security_patch: "2020-06-05" };
+  const guard = { checked_at: "2026-12-23T10:00:00Z", read: ["12 apps"], missing: [], rules: ["No screen lock is set"] };
+  const phone = device({ platform: "android", capabilities: [cap("security.config", config), cap("guard.local", guard)] });
+  expect(findings([phone])).toEqual([]);
   expect(unchecked([phone])).toEqual([]);
-  expect(unchecked([device({ platform: "android" })])[0]?.missing).toBe("security settings");
+  expect(phoneChecks(phone)?.read).toEqual(["12 apps"]);
+  expect(phoneChecks(device({ platform: "android" }))).toBeNull();
 });
 
 it("names devices whose protection was not checked", () => {

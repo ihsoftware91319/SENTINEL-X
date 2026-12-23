@@ -359,7 +359,7 @@ class IntelAnswerOut(Out):
     checked_at: datetime
 
 
-Subject = Annotated[str, StringConstraints(pattern=r"^(file|address|account):", max_length=500)]
+Subject = Annotated[str, StringConstraints(pattern=r"^(file|address|account|app):", max_length=500)]
 
 
 class FactIn(In):
@@ -382,7 +382,9 @@ class FoundIn(In):
     seen: Annotated[list[Line], Field(max_length=20)]
     subjects: Annotated[
         list[
-            Annotated[str, StringConstraints(pattern=r"^(file|address|account):", max_length=500)]
+            Annotated[
+                str, StringConstraints(pattern=r"^(file|address|account|app):", max_length=500)
+            ]
         ],
         Field(max_length=20),
     ]
@@ -706,6 +708,9 @@ class SystemOut(Out):
     listen: str
     tls: bool
     tls_fingerprint: str | None
+    # Where phones connect, and the certificate they must see there. Null when that is off.
+    phone_address: str | None
+    phone_fingerprint: str | None
     database: str
     database_bytes: int | None
     data_dir: str

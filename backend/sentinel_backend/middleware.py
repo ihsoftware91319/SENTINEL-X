@@ -35,6 +35,24 @@ class BodyLimit:
         await self.app(scope, replay, send)
 
 
+class AgentsOnly:
+    """The door for phones. The dashboard and the owner's sign-in do not exist behind it."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith("/api/v1/agent/"):
+            return await self.app(scope, receive, send)
+        if scope["type"] == "http":
+            response = JSONResponse(
+                body("not_found", "Only enrolled devices are served here."), 404
+            )
+            return await response(scope, receive, send)
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 1008})
+
+
 class SecurityHeaders:
     def __init__(self, app: ASGIApp, csp_for: Callable[[str], str], tls: bool) -> None:
         self.app, self.csp_for, self.tls = app, csp_for, tls

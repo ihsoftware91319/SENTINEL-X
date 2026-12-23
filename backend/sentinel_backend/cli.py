@@ -1,6 +1,7 @@
 """sentinel-backend: run the server and do local administration."""
 
 import argparse
+import contextlib
 import getpass
 import ipaddress
 import json
@@ -19,17 +20,29 @@ from cryptography.x509.oid import NameOID
 from pydantic import ValidationError
 from sqlalchemy import delete, select
 
+from . import phone
 from .app import create_app
-from .config import Settings
+from .config import Settings, home_only
 from .db import Database
 from .models import User, UserSession
 from .security import ServerKey, hash_password, utcnow
 from .services import audit
 
 
-def serve(settings: Settings) -> int:
+def serve(settings: Settings, phone_address: str | None = None) -> int:
+    """`phone_address` opens the door for phones. "auto" finds this computer's own address."""
+    if phone_address:
+        try:
+            found = phone.home_address() if phone_address == "auto" else phone_address
+            settings.phone_host = home_only(found)
+        except ValueError as exc:
+            print(f"Phones cannot connect: {exc}. Everything else works.", file=sys.stderr)
+    if settings.phone_host and not settings.phone_cert.exists():
+        settings.ensure_data_dir()
+        # Long, because a phone trusts exactly this certificate and must enroll again for a new one.
+        _create_cert(settings.phone_cert, settings.phone_key, [], timedelta(days=3650))
     app = create_app(settings)
-    uvicorn.run(
+    main_server = uvicorn.Config(
         app,
         host=settings.host,
         port=settings.port,
@@ -41,7 +54,24 @@ def serve(settings: Settings) -> int:
         # Without a limit, Ctrl+C waits for every open dashboard tab to disconnect.
         timeout_graceful_shutdown=3,
     )
-    return 0
+    server = uvicorn.Server(main_server)
+    door = None
+    if settings.phone_host:
+        try:
+            door = phone.open_door(app, settings)
+        except OSError as exc:
+            print(f"Phones cannot connect: {exc}. Everything else works.", file=sys.stderr)
+            settings.phone_host = None
+    with contextlib.suppress(KeyboardInterrupt):
+        if door:
+            print(
+                f"\n  Phones on your home network: {settings.phone_host}:{settings.phone_port}\n",
+                flush=True,
+            )
+            phone.run(server, *door)
+        else:
+            server.run()
+    return 0 if server.started else 3
 
 
 def _open(settings: Settings) -> tuple[Database, ServerKey]:
@@ -103,13 +133,9 @@ def _write_private(path: Path, data: bytes) -> None:
         f.write(data)
 
 
-def make_cert(settings: Settings, names: list[str]) -> int:
-    """Self-signed certificate for LAN use. Agents pin it as their only trusted issuer."""
-    settings.ensure_data_dir()
-    cert_path, key_path = settings.data_dir / "tls-cert.pem", settings.data_dir / "tls-key.pem"
-    if key_path.exists() or cert_path.exists():
-        print(f"{cert_path} already exists. Delete it and its key first.", file=sys.stderr)
-        return 1
+def _create_cert(
+    cert_path: Path, key_path: Path, names: list[str], valid: timedelta
+) -> x509.Certificate:
     alt: list[x509.GeneralName] = []
     for n in dict.fromkeys(["localhost", "127.0.0.1", *names]):
         try:
@@ -127,7 +153,7 @@ def make_cert(settings: Settings, names: list[str]) -> int:
         .public_key(public)
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - timedelta(minutes=5))
-        .not_valid_after(now + timedelta(days=397))
+        .not_valid_after(now + valid)
         .add_extension(x509.SubjectAlternativeName(alt), critical=False)
         .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
         .add_extension(x509.SubjectKeyIdentifier.from_public_key(public), critical=False)
@@ -150,6 +176,17 @@ def make_cert(settings: Settings, names: list[str]) -> int:
         ),
     )
     cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    return cert
+
+
+def make_cert(settings: Settings, names: list[str]) -> int:
+    """Self-signed certificate for LAN use. Agents pin it as their only trusted issuer."""
+    settings.ensure_data_dir()
+    cert_path, key_path = settings.data_dir / "tls-cert.pem", settings.data_dir / "tls-key.pem"
+    if key_path.exists() or cert_path.exists():
+        print(f"{cert_path} already exists. Delete it and its key first.", file=sys.stderr)
+        return 1
+    cert = _create_cert(cert_path, key_path, names, timedelta(days=397))
     print(f"Certificate: {cert_path}\nPrivate key: {key_path}")
     print(f"SHA-256 fingerprint: {cert.fingerprint(hashes.SHA256()).hex()}")
     print("Copy only the certificate to other devices.")
@@ -164,7 +201,11 @@ def openapi(settings: Settings) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="sentinel-backend", description=__doc__)
     sub = parser.add_subparsers(dest="command")
-    sub.add_parser("serve", help="run the server (default)")
+    p = sub.add_parser("serve", help="run the server (default)")
+    p.add_argument(
+        "--phone", nargs="?", const="auto", metavar="ADDRESS",
+        help="let enrolled phones on your home network connect, encrypted",
+    )  # fmt: skip
     p = sub.add_parser("reset-password", help="recover an account from this machine")
     p.add_argument("username")
     sub.add_parser("verify-audit", help="check the audit log for tampering")
@@ -194,7 +235,7 @@ def main() -> int:
         case "openapi":
             return openapi(settings)
         case _:
-            return serve(settings)
+            return serve(settings, getattr(args, "phone", None))
 
 
 if __name__ == "__main__":

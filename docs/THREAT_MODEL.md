@@ -13,6 +13,8 @@
 | Forged or altered agent request | Signature | Yes | Stolen device key |
 | Recorded request sent again | Nonce and time window | Yes | None known |
 | Eavesdropping on the LAN | TLS required, pinned certificate | Yes | Copying the wrong certificate at setup |
+| Other devices at home probe the door for phones | Only signed agent requests are answered, limited enrollment attempts | Yes | Flooding it |
+| A spying app on the phone | Rules on origin, special access and hidden icons | Yes, on emulated phones | Apps from a store, and preinstalled ones |
 | Lost or stolen device | Revoke | Yes | Data already on the device |
 | Audit log edited or truncated | HMAC chain and head record | Yes | Attacker with the server key |
 | Password guessing against the computer | Rule on failed sign-ins | Yes, with made-up lists | Slow guessing, and Windows not recording failures |

@@ -34,7 +34,7 @@ data class Capability(val key: String, val status: Status, val detail: String, v
 }
 
 /** What this phone can support. Each check only reads, and a failed check is reported as NOT_TESTED. */
-class Probes(private val context: Context, private val keyStorage: String?) {
+class Probes(private val context: Context, private val keyStorage: String?, private val checked: CheckInfo? = null) {
     private val packages: PackageManager = context.packageManager
 
     private fun granted(permission: String) =
@@ -51,9 +51,8 @@ class Probes(private val context: Context, private val keyStorage: String?) {
         check("location.gps") { location() },
         check("telephony.sim") { sim() },
         check("notifications.post") { notifications() },
-        check("apps.inventory") {
-            result(Status.LIMITED, "Android shows this app only part of the installed list until broader access is declared.")
-        },
+        check("guard.local") { guard() },
+        check("apps.inventory") { apps() },
         check("net.vpn") {
             if (Build.VERSION.SDK_INT >= 29) result(Status.PERMISSION_REQUIRED, "You must approve the local VPN when that module is built.")
             else result(Status.LIMITED, "A local VPN is possible, but linking traffic to apps needs Android 10.")
@@ -97,6 +96,24 @@ class Probes(private val context: Context, private val keyStorage: String?) {
             JSONObject().put("screen_lock", lock).put("security_patch", Build.VERSION.SECURITY_PATCH)
                 .put("storage_encrypted", encrypted).put("usb_debugging", debugging),
         )
+    }
+
+    private fun guard(): Outcome {
+        if (checked == null) return result(Status.NOT_TESTED, "The first check has not finished.")
+        val data = JSONObject().put("checked_at", time(checked.at)).put("read", JSONArray(checked.read))
+            .put("missing", JSONArray(checked.missing)).put("rules", JSONArray(Rules.NAMES.values))
+        val gap = checked.gap?.let { (from, to) ->
+            data.put("gap_from", time(from)).put("gap_to", time(to))
+            " No check ran for ${(to - from) / 3_600_000} hours recently: the phone was off, or its battery saving stopped the app."
+        }.orEmpty()
+        return if (checked.missing.isEmpty()) result(Status.AVAILABLE, "The app checks this phone by itself, also without a connection.$gap", data)
+        else result(Status.LIMITED, "Some checks could not read what they need: ${checked.missing.joinToString("; ")}.$gap", data)
+    }
+
+    private fun apps() = when {
+        checked == null -> result(Status.NOT_TESTED, "The first check has not finished.")
+        checked.read.none { "added app" in it } -> result(Status.UNAVAILABLE, "The list of installed apps could not be read.")
+        else -> result(Status.AVAILABLE, "Read on the phone: ${checked.read.first()}. The list stays there. Only findings are sent.")
     }
 
     private fun key() = when (keyStorage) {

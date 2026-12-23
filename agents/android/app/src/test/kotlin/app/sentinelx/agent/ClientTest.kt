@@ -9,6 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,7 +56,7 @@ class ClientTest {
 
         val signer = SoftwareSigner()
         val request = JSONObject().put("code", System.getenv("SENTINEL_TEST_CODE")).put("name", "Kotlin client")
-            .put("platform", "android").put("agent_version", "0.1.0").put("public_key", signer.publicKeyPem).put("key_storage", "test")
+            .put("platform", "android").put("agent_version", "0.7.0").put("public_key", signer.publicKeyPem).put("key_storage", "test")
         assertThrows(IOException::class.java) { SentinelClient(url, "0".repeat(64), signer).send("POST", "enroll", request) }
 
         val id = SentinelClient(url, pin, signer).send("POST", "enroll", request).getString("device_id")
@@ -65,6 +66,21 @@ class ClientTest {
         val found = JSONArray().apply { probes.detect().forEach { put(it.toJson()) } }
         client.send("PUT", "capabilities", JSONObject().put("agent_version", "0.1.0").put("capabilities", found))
         assertEquals(900, client.send("POST", "heartbeat", probes.reading()).getInt("heartbeat_interval_seconds"))
+
+        // Found away from home: both wait, arrive once, and a lost answer changes nothing.
+        val history = memoryHistory()
+        val phone = PHONE.copy(screenLock = false, apps = listOf(APP.copy(powers = setOf(Power.ACCESSIBILITY))))
+        val seenAt = System.currentTimeMillis()
+        history.record(phone, seenAt) { Rules.judge(phone, it, TODAY) }
+        val away = SentinelClient("https://127.0.0.1:1", pin, signer, id)
+        assertThrows(IOException::class.java) { catchUp(away, history, id) }
+        assertEquals(2, history.waitingCount())
+        client.send("POST", "events", JSONObject().put("events", JSONArray(history.waiting(9).map { it.report() })))
+        catchUp(client, history, id)
+        assertEquals(0, history.waitingCount())
+        assertTrue(history.events().all { it.open })
+        history.record(phone, seenAt + 1000) { Rules.judge(phone, it, TODAY) }
+        catchUp(client, history, id)
 
         val stranger = SentinelClient(url, pin, SoftwareSigner(), id)
         val refused = assertThrows(ServerException::class.java) { stranger.send("POST", "heartbeat", JSONObject()) }

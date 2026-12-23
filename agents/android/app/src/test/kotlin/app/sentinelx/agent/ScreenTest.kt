@@ -1,8 +1,11 @@
 package app.sentinelx.agent
 
+import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -11,15 +14,20 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -33,6 +41,14 @@ import org.robolectric.annotation.GraphicsMode
 abstract class ScreenTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    @Before
+    fun prepare() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        // The simulation starts no content providers, which is how it is set up on a phone.
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        shadowOf(app).grantPermissions(Manifest.permission.QUERY_ALL_PACKAGES)
+    }
+
     /** The app works on real threads, while waitUntil() counts simulated time and gives up early. */
     protected fun waitFor(text: String) {
         val deadline = System.nanoTime() + 15_000_000_000
@@ -43,21 +59,50 @@ abstract class ScreenTest {
     }
 }
 
+private fun ScreenTest.shot(name: String) {
+    System.getenv("SCREENSHOT_DIR")?.let { dir ->
+        File(dir, "$name.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+}
+
 class ConnectScreenTest : ScreenTest() {
     @Test
     fun opensListsCapabilitiesAndRefusesPlainHttp() {
         ActivityScenario.launch(MainActivity::class.java)
-        compose.onNodeWithText("Connect to your backend").assertIsDisplayed()
-        compose.onNodeWithText("Connect").assertIsNotEnabled()
+        compose.onNodeWithText("Phone").performClick()
         waitFor("Motion sensors: Needs hardware")
-        System.getenv("SCREENSHOT_DIR")?.let { dir ->
-            File(dir, "android-connect.png").outputStream().use {
-                compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-        }
+        compose.onNodeWithText("Laptop").performClick()
+        compose.onNodeWithText("Connect to your laptop").assertIsDisplayed()
+        compose.onNodeWithText("Connect").assertIsNotEnabled()
+        shot("android-laptop")
         compose.onNodeWithText("Address").performTextInput("http://192.168.1.10:8765")
         compose.onNodeWithText("Connect").performClick()
         waitFor("must use https")
+    }
+}
+
+/** A phone that never met a computer still checks itself, says what it found and can be answered. */
+class SafetyScreenTest : ScreenTest() {
+    @Test
+    fun checksItselfWithoutALaptop() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        install(app, "com.example.torch", "Torch", Manifest.permission.READ_SMS, launcher = false)
+        ActivityScenario.launch(MainActivity::class.java)
+        waitFor("Torch has no icon but may use sensitive data")
+        waitFor("No screen lock is set")
+        waitFor("Last check just now")
+        shot("android-safety")
+        val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
+        assertEquals(1, shown.size)
+        val before = compose.onAllNodesWithText("I know this").fetchSemanticsNodes().size
+        compose.onAllNodesWithText("I know this")[0].performScrollTo().performClick()
+        waitFor("Show what you reviewed (1)")
+        compose.onAllNodesWithText("I know this").assertCountEquals(before - 1)
+        compose.onNodeWithText("Apps").performClick()
+        waitFor("1 app, 1 not from a known store")
+        shot("android-apps")
     }
 }
 
@@ -68,10 +113,11 @@ class RevokedScreenTest : ScreenTest() {
         state.enrollment = Enrollment("https://192.168.1.10:8765", "0".repeat(64), "id", "Test phone")
         state.revoked = true
         ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Laptop").performClick()
         waitFor("This phone was revoked")
-        compose.onNodeWithText("Forget this phone").performClick()
-        compose.onNodeWithText("Delete key and forget").performClick()
-        waitFor("Connect to your backend")
+        compose.onNodeWithText("Forget the laptop").performScrollTo().performClick()
+        compose.onNodeWithText("Delete key and forget").performScrollTo().performClick()
+        waitFor("Connect to your laptop")
         assertNull(state.enrollment)
     }
 }

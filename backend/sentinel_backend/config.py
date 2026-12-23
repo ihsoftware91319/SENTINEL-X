@@ -7,7 +7,7 @@ from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,22 @@ def is_loopback(host: str) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+def home_only(address: str) -> str:
+    """Only an address of a private network. A public one would open a door to the internet."""
+    try:
+        ip = ipaddress.IPv4Address(address)
+    except ValueError:
+        raise ValueError(f"{address} is not an address like 192.168.1.10") from None
+    if ip.is_loopback or ip.is_unspecified or not ip.is_private:
+        raise ValueError(f"{address} is not an address in a home network")
+    return str(ip)
+
+
+def fingerprint_of(cert: Path) -> str:
+    """What a phone shows its owner before trusting this server."""
+    return x509.load_pem_x509_certificate(cert.read_bytes()).fingerprint(hashes.SHA256()).hex()
 
 
 class Settings(BaseSettings):
@@ -36,6 +52,10 @@ class Settings(BaseSettings):
 
     tls_cert: Path | None = None
     tls_key: Path | None = None
+
+    # Set by `serve --phone`: a second, encrypted door on the home network, for agents only.
+    phone_host: str | None = None
+    phone_port: int = Field(8766, ge=1, le=65535)
 
     session_idle_minutes: int = 60
     session_absolute_hours: int = 24
@@ -60,6 +80,12 @@ class Settings(BaseSettings):
             )
         return self
 
+    @field_validator("phone_host")
+    @classmethod
+    def _home_only(cls, v: str | None) -> str | None:
+        # Loopback is harmless, and tests use it.
+        return v if v is None or is_loopback(v) else home_only(v)
+
     @property
     def tls_enabled(self) -> bool:
         return self.tls_cert is not None
@@ -72,11 +98,15 @@ class Settings(BaseSettings):
 
     @cached_property
     def tls_fingerprint(self) -> str | None:
-        """What a phone shows its owner before trusting this server."""
-        if self.tls_cert is None:
-            return None
-        cert = x509.load_pem_x509_certificate(self.tls_cert.read_bytes())
-        return cert.fingerprint(hashes.SHA256()).hex()
+        return fingerprint_of(self.tls_cert) if self.tls_cert else None
+
+    @property
+    def phone_cert(self) -> Path:
+        return self.data_dir / "phone-cert.pem"
+
+    @property
+    def phone_key(self) -> Path:
+        return self.data_dir / "phone-key.pem"
 
     @cached_property
     def db_url(self) -> str:
@@ -87,6 +117,8 @@ class Settings(BaseSettings):
         names = ["localhost", "127.0.0.1", "[::1]"]
         if self.host not in ("0.0.0.0", "::"):  # noqa: S104 - comparison, not a bind
             names.append(self.host)
+        if self.phone_host:
+            names.append(self.phone_host)
         return names + [h.strip() for h in self.allowed_hosts.split(",") if h.strip()]
 
     @cached_property

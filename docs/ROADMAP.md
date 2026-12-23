@@ -42,6 +42,13 @@
 - [x] Events found while the backend is off arrive later, once
 - [x] Automatic start, off until you turn it on
 
+## Done in 0.7.0
+
+- [x] The Android app checks installed apps, their permissions and special access, and the phone's settings
+- [x] History and notifications on the phone, without a computer
+- [x] Findings made away from home arrive later, once
+- [x] A door for phones on the home network. The dashboard stays on the computer.
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -61,8 +68,7 @@ The master plan asks for devices that protect themselves (its phase 6) before th
 phase 7), so the order is:
 
 1. **Laptop independence.** Built in 0.6.0. Still to be tried on the Windows 10 laptop.
-2. **Phone independence.** Local checks, history and alerts in the Android app, and a queue like the
-   laptop's. Starts with apps, permissions and security settings.
+2. **Phone independence.** Built in 0.7.0. Still to be tried on the Infinix.
 3. **AI analyst** on Ollama, read-only
 4. **Sensors, owner presence, anti-theft and the Qube adapter,** after the watch test in
    [COMPATIBILITY.md](COMPATIBILITY.md)
@@ -79,22 +85,22 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 |---|---|---|
 | 1. Core vision | Partly | The twelve goals are covered by the sections below |
 | 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start. Missing: file integrity, and checks before you sign in |
-| 2. Independent nodes: Android | Not started | The app only collects and reports. Step 2 above. |
+| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Missing: network, sensors, anti-theft, biometric lock |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
-| 2. Central dashboard is optional | Partly | True for the laptop. The phone still depends on it. |
+| 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
 | 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: synchronization health on a screen, and change history from while the backend was off |
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
-| 5. Android application | Partly | Hardware, security settings, sensor list, reporting. Missing: modules B to F and a local database (Room) |
+| 5. Android application | Partly | Modules A and B, with Room and WorkManager. Missing: modules C to F |
 | 6. Windows application | Partly | 8 of 12 modules. Missing: file integrity, local reports, AI analyst. Incident response is limited to firewall changes. |
 | 7. Network intelligence | Partly | Live connections, addresses, three threat databases. Missing: DNS, bandwidth trends, connection history, topology, network discovery, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Not started | Approvals and the three action classes exist without AI. Step 3 above. |
 | 9. Smartwatch | Not started | Researched. No public interface was found. Needs a test with the watch. |
 | 10. Owner presence and anti-theft | Not started | Step 4 above |
 | 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics. Missing: the other ten. |
-| 12. Technology | Partly | As planned, except no Framer Motion and no Room yet. PostgreSQL is prepared but untested. |
+| 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
-| 13. Colours | Not started | The plan's ten colours are listed below. The dashboard uses another dark palette. |
+| 13. Colours | Not started | The plan's ten colours are listed below. The Android app uses them. The dashboard has another dark palette. |
 | 13. Fonts | Not started | The plan asks for Inter, Space Grotesk and JetBrains Mono. The dashboard uses IBM Plex. |
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
@@ -103,7 +109,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
 | 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
 | 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
-| 19. Phase 6 | Partly | Windows built, Android next |
+| 19. Phase 6 | Partly | Both built. Android has not run on a real phone. |
 | 19. Phases 7 to 9 | Partly | Threat detection is built. The rest is in the order above. |
 | 20. Documents | Partly | See the table below |
 | 21. Quality requirements | Partly | Checked for each module before it is called done |
@@ -127,7 +133,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 6. Device Detail | Partly | Readings and capabilities |
 | 7. Hardware Intelligence | Not started | |
 | 8. Capability Center | Partly | Per device, on its page |
-| 9. Application Intelligence | Partly | Software list for Windows |
+| 9. Application Intelligence | Partly | Software list for Windows. The app list of a phone is on the phone. |
 | 10. Network Radar | Partly | Table of live connections |
 | 11. Traffic Inspector | Not started | |
 | 12. DNS Intelligence | Not started | |
@@ -170,7 +176,8 @@ A screen that is not started has at most a page that says so. None shows made-up
 
 ## Technical debt
 
-- Rules for phones do not exist
+- Phone rules are written in Kotlin, separate from the shared Python package
+- Phones do not check apps in a work profile or a second space
 - Program signatures are not checked, and Store apps are not listed
 - The backend does not start with Windows. The agent can.
 - An agent that starts by itself has no administrator rights, so sign-ins are then not checked

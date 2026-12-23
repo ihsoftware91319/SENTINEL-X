@@ -14,6 +14,7 @@
 | Device identity | P-256 key generated on the device. One-time enrollment code. |
 | Agent requests | Signed over method, path, time, nonce and body. Replays rejected. |
 | Transport | Loopback only, unless TLS is configured. Agents pin the certificate. |
+| Phones | Second listener, off until you start with `--phone`. TLS, private addresses only, agent endpoints only. The dashboard and sign-in are not there. |
 | Critical actions | Revoke, delete and every change to a computer ask for the password again |
 | Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
 | Checks without the backend | The agent judges, records and alerts by itself. A false or silent backend cannot stop that. |
@@ -62,6 +63,15 @@
   file name. A program that updates into another folder is no longer covered.
 - **Blocks stay when you revoke or delete a device.** Undo them first, or run
   `sentinel-agent remove-blocks` on that computer as administrator.
+- **The phone app judges by origin and access, not by content.** It does not scan files or look inside
+  apps. Malware from a store, or one that came with the phone, is not found. Keep Play Protect on.
+- **A preinstalled app that may install others silently counts as a store.** That is how the maker's own
+  store is recognised, and a preinstalled file sharing app with the same right would count too.
+- **Android or the phone's maker may stop the background checks.** The app then shows the gap at the next
+  check. Force-stopping the app ends the checks until you open it.
+- **Apps in a work profile or second space are not seen.**
+- **The phone's history is in the app's private storage** and not encrypted by the app itself. Backups
+  leave it out.
 - **Rate limits reset** when the backend restarts.
 - **No second factor** for the dashboard yet.
 - **No signed updates** yet. Install only from a source you trust.
@@ -77,6 +87,8 @@
 - **A backup holds `server.key` next to the database,** so whoever has it can read the API keys.
 
 ## Never collected
+
+The list of apps on a phone stays there. Only an app that a rule points out is sent, by name.
 
 Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
 traffic is not decrypted.

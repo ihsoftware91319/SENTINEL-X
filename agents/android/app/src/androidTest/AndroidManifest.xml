@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The test is itself an app from outside a store, without an icon. With this permission granted it
+     looks like a spying app, so the real rules must find it on a real Android. It reads no messages. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_SMS" />
+</manifest>

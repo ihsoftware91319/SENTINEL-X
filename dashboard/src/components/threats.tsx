@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { CheckCircle2, CircleHelp, Eye, ShieldAlert, ShieldX, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { api, type Device, type EventPage, type EventState, type SecurityEvent, type ThreatLevel } from "@/lib/api";
-import { ago, cannotManage, coverage, dateTime, EVIDENCE_TEXT } from "@/lib/facts";
+import { ago, cannotManage, coverage, dateTime, EVIDENCE_TEXT, phoneChecks } from "@/lib/facts";
 import { Ask } from "./actions";
 import { Incidents } from "./incidents";
 import { Answers, ThreatDatabases } from "./intel";
@@ -104,6 +104,7 @@ type View = "open" | "incidents" | "reviewed";
 
 export function ThreatCenter({ devices }: { devices: Device[] }) {
   const detection = useDetection();
+  const now = useNow();
   const me = useMe();
   const [view, setView] = useState<View>("open");
   if (detection.isPending) return <Loading />;
@@ -114,7 +115,8 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
   const owner = me.data?.role === "owner";
   const phones = devices.filter((d) => d.platform === "android");
   const computers = devices.filter((d) => d.platform !== "android");
-  const checked = rows.some((c) => c.collected_at !== null);
+  const checked = rows.some((c) => c.collected_at !== null) || phones.some((d) => phoneChecks(d));
+  const phoneRules = [...new Set(phones.flatMap((d) => phoneChecks(d)?.rules ?? []))];
   const list = (level?: ThreatLevel) => <Events level={level} reviewed={reviewed} devices={devices} owner={owner} />;
   return (
     <div className="space-y-5">
@@ -129,7 +131,7 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
         : (
           <Panel title="Events to review" flush>
             {checked
-              ? <Empty title="No rule found anything to review">This covers only what the rules below could read. It does not prove a computer is clean, so keep Microsoft Defender on.</Empty>
+              ? <Empty title="No rule found anything to review">This covers only what the rules below could read. It does not prove a device is clean, so keep Microsoft Defender and Google Play Protect on.</Empty>
               : <Empty title="Nothing has been checked yet">Enroll a computer and run the agent on it. The rules run on each list it sends.</Empty>}
           </Panel>
         )}
@@ -150,18 +152,30 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
               </li>
             );
           })}
-          {phones.map((d) => (
-            <li key={d.id} className="border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-              <p className="font-medium">{d.name}</p>
-              <p className="flex gap-2 text-sm text-soft"><CircleHelp size={15} className="mt-1 shrink-0 text-faint" aria-hidden />Not checked. There are no rules for phones yet.</p>
-            </li>
-          ))}
+          {phones.map((d) => {
+            const c = phoneChecks(d);
+            return (
+              <li key={d.id} className="border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
+                <p className="font-medium">{d.name}</p>
+                {c && c.read.length > 0 && <p className="flex gap-2 text-sm text-soft"><CheckCircle2 size={15} className="mt-1 shrink-0 text-ok" aria-hidden />Checked on the phone: {c.read.join(", ")}. Last check {ago(c.at, now).toLowerCase()}.</p>}
+                {c?.missing.map((t) => <p key={t} className="flex gap-2 text-sm text-soft"><CircleHelp size={15} className="mt-1 shrink-0 text-faint" aria-hidden />Not checked, {t}</p>)}
+                {!c && <p className="flex gap-2 text-sm text-soft"><CircleHelp size={15} className="mt-1 shrink-0 text-faint" aria-hidden />Not checked. The app has not sent its first check.</p>}
+              </li>
+            );
+          })}
           {devices.length === 0 && <li className="px-4 py-6 text-soft sm:px-5">No devices are enrolled.</li>}
         </ul>
       </Panel>
 
-      <Panel title={`Detection rules (${rules.length})`} flush>
+      <Panel title={`Detection rules (${rules.length + phoneRules.length})`} flush>
+        {phoneRules.length > 0 && <h3 className="px-4 py-2.5 text-sm text-faint sm:px-5">On computers</h3>}
         <ul>{rules.map((r) => <li key={r.id} className="border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5">{r.name}</li>)}</ul>
+        {phoneRules.length > 0 && (
+          <>
+            <h3 className="border-t border-line px-4 py-2.5 text-sm text-faint sm:px-5">On phones, judged by the app itself</h3>
+            <ul>{phoneRules.map((name) => <li key={name} className="border-t border-line px-4 py-2.5 sm:px-5">{name}</li>)}</ul>
+          </>
+        )}
         <p className="border-t border-line px-4 py-3 text-sm text-faint sm:px-5">Fixed rules, no AI and no score. Where an address is in the world is never a reason. “Known malicious” needs a match in a threat database or a serious detection by Microsoft Defender.</p>
       </Panel>
     </div>

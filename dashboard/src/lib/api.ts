@@ -152,7 +152,7 @@ export interface Session {
   ip: string; user_agent: string; current: boolean;
 }
 export interface SystemInfo {
-  version: string; listen: string; tls: boolean; tls_fingerprint: string | null; database: string; database_bytes: number | null;
+  version: string; listen: string; tls: boolean; tls_fingerprint: string | null; phone_address: string | null; phone_fingerprint: string | null; database: string; database_bytes: number | null;
   data_dir: string; heartbeat_interval_seconds: number; heartbeat_retention_days: number; change_retention_days: number; event_retention_days: number;
   session_idle_minutes: number; session_absolute_hours: number;
 }
