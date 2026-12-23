@@ -274,6 +274,23 @@ class DeviceChange(Base):
     after: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
 
 
+class ConnectionSpan(Base):
+    """A program was connected to an address from one list to another. An empty address marks a time
+    in which lists arrived at all, so "nothing connected" can be told from "nothing known"."""
+
+    __tablename__ = "connection_spans"
+    __table_args__ = (Index("ix_connection_spans_device_id_last_at", "device_id", "last_at"),)
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))
+    program: Mapped[str | None] = mapped_column(String(500))
+    address: Mapped[str] = mapped_column(String(500))
+    first_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    last_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
 class SecurityEvent(Base):
     """What a detection rule found. One row per distinct finding, however often it repeats."""
 
