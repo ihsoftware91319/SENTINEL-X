@@ -22,6 +22,7 @@
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
 | Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
+| AI analyst | Optional. Runs on this computer only, gets numbered records, returns text that is checked. No tools, no commands, no route to an action. |
 | API keys | Encrypted with `server.key`, never shown again, never logged |
 | Input | Strict schemas, unknown fields rejected, 512 KB body limit |
 
@@ -77,6 +78,14 @@
 - **No signed updates** yet. Install only from a source you trust.
 - **Viewer role** is enforced by the API, but there is no screen to add viewers.
 
+- **The AI analyst can be wrong.** The checks catch invented names, addresses and numbers, false
+  reassurance and dangerous advice. They do not understand meaning, so a wrong conclusion made of right
+  words can pass. Read the records next to it.
+- **The checks know English only.** The model is told to answer in English.
+- **Any program on this computer could pose as Ollama** by taking its port. It would then see the records
+  that you ask about, as any program running as you can already read the database.
+- **Answers quote records** and are kept for 30 days, the last 50 at most. Deleting a device deletes the
+  answers that quote it. The audit log notes that you asked, not what.
 - **Threat databases learn what you ask.** With "every internet address" turned on, a service can see
   much of where your computers connect. The default sends only addresses from security events. Each
   service also sees your home's own internet address.

@@ -1,0 +1,213 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BrainCircuit, CircleHelp, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { api, type Analyst, type AnalystAnswer, type AnalystRecord, type AnalystSubject } from "@/lib/api";
+import { ago, bytes, dateTime, duration, recordSource } from "@/lib/facts";
+import { useMe, useNow } from "@/lib/hooks";
+import { Command } from "./enroll-dialog";
+import { Button, Empty, ErrorNote, Field, Loading, Panel } from "./ui";
+
+// The choice is about this computer's speed, so it stays in this browser.
+const MODEL = "sentinel-analyst-model";
+const listeners = new Set<() => void>();
+const saved = () => { try { return localStorage.getItem(MODEL); } catch { return null; } };
+const save = (name: string) => { try { localStorage.setItem(MODEL, name); } catch { /* Then the suggested model is used. */ } listeners.forEach((f) => f()); };
+const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
+
+const useAnalyst = () => useQuery({ queryKey: ["analyst", "state"], queryFn: () => api<Analyst>("/analyst"), refetchInterval: 15_000 });
+
+function useAsk(onAsked: () => void) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (subject: AnalystSubject) => {
+      const { models } = await api<Analyst>("/analyst");
+      const model = models.find((m) => m.name === saved())?.name;
+      return api<AnalystAnswer>("/analyst/answers", "POST", model ? { ...subject, model } : subject);
+    },
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ["analyst", "answers"] });
+      onAsked();
+    },
+  });
+}
+
+/** Asks for an explanation from another page, then goes to where it appears. */
+export function Explain({ subject, title }: { subject: AnalystSubject; title: string }) {
+  const router = useRouter();
+  const ask = useAsk(() => router.push("/m/analyst"));
+  return (
+    <>
+      <Button kind="quiet" busy={ask.isPending} aria-label={`Explain with AI: ${title}`} onClick={() => ask.mutate(subject)}><BrainCircuit size={16} className="text-intel" aria-hidden /> Explain with AI</Button>
+      {ask.error && <div className="basis-full"><ErrorNote error={ask.error} /><Link href="/m/analyst" className="text-sm text-accent underline underline-offset-4">Open the AI Analyst</Link></div>}
+    </>
+  );
+}
+
+function Setup({ analyst }: { analyst: Analyst }) {
+  return (
+    <Panel title="Set up the AI analyst">
+      <p className="max-w-[70ch]">{analyst.problem} Everything else in SENTINEL X works without it.</p>
+      <ol className="mt-4 max-w-[70ch] list-decimal space-y-4 pl-5">
+        {analyst.state === "not_running" && <li>Install Ollama from <a href="https://ollama.com/download" target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">ollama.com/download</a>, or start it if you have it. It is free, and runs language models on your own computer.</li>}
+        <li>Download the model, once. It takes about 3.5 GB of disk space.<div className="mt-2"><Command text={`ollama pull ${analyst.suggested}`} /></div></li>
+        <li>Come back here. This page notices it by itself.</li>
+      </ol>
+      <p className="mt-4 max-w-[70ch] text-sm text-soft">If the computer becomes too slow, <span className="font-mono">{analyst.smaller}</span> needs about half the memory, but makes more mistakes.</p>
+      {analyst.remote_models > 0 && <Remote n={analyst.remote_models} />}
+    </Panel>
+  );
+}
+
+const Remote = ({ n }: { n: number }) => (
+  <p className="mt-3 max-w-[70ch] text-sm text-soft">{n === 1 ? "One model in Ollama is" : `${n} models in Ollama are`} not used, because {n === 1 ? "it runs" : "they run"} on Ollama&apos;s servers and your records would leave this computer.</p>
+);
+
+const EXAMPLES = ["What needs my attention?", "What changed on my devices recently?", "What could not be checked?"];
+
+function Ask({ analyst, busy }: { analyst: Analyst; busy: boolean }) {
+  const form = useRef<HTMLFormElement>(null);
+  const ask = useAsk(() => form.current?.reset());
+  const chosen = useSyncExternalStore(subscribe, saved, () => null);
+  const model = analyst.models.find((m) => m.name === chosen)?.name ?? analyst.default_model ?? "";
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    ask.mutate({ subject: "question", question: String(new FormData(e.currentTarget).get("question")) });
+  };
+  return (
+    <Panel title="Ask about your devices">
+      <form ref={form} onSubmit={submit} className="flex max-w-2xl flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1 basis-64"><Field label="Your question" name="question" required minLength={3} maxLength={500} autoComplete="off" /></div>
+        <Button kind="primary" type="submit" disabled={busy} busy={ask.isPending}>Ask</Button>
+      </form>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {EXAMPLES.map((question) => <Button key={question} disabled={busy} busy={ask.isPending} onClick={() => ask.mutate({ subject: "question", question })}>{question}</Button>)}
+      </div>
+      <div className="mt-2"><ErrorNote error={ask.error} /></div>
+      <p className="mt-3 max-w-[70ch] text-sm text-soft">
+        To have one event or incident explained, choose “Explain with AI” in the <Link href="/m/threats" className="text-accent underline underline-offset-4">Threat Center</Link>.
+        The model runs on this computer and nothing is sent to the internet. It can take a few minutes and keeps the processor busy meanwhile.
+      </p>
+      {analyst.models.length > 1 && (
+        <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-soft">Model
+          <select value={model} onChange={(e) => save(e.target.value)} className="min-h-10 max-w-full rounded-md border border-edge bg-base px-2 text-ink">
+            {analyst.models.map((m) => <option key={m.name} value={m.name}>{m.name}, {bytes(m.size_bytes)}</option>)}
+          </select>
+        </label>
+      )}
+      {analyst.remote_models > 0 && <Remote n={analyst.remote_models} />}
+    </Panel>
+  );
+}
+
+const Note = ({ children }: { children: ReactNode }) => (
+  <p className="flex max-w-[70ch] gap-2 text-sm text-warn"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden /><span>{children}</span></p>
+);
+
+function Records({ records, prefix }: { records: AnalystRecord[]; prefix: string }) {
+  return (
+    <ul className="mt-2">
+      {records.map((r) => (
+        <li key={r.id} id={`${prefix}${r.id}`} tabIndex={-1} className="grid gap-x-3 border-t border-line py-2 text-sm first:border-t-0 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
+          <span className="font-mono text-soft">{r.id}</span>
+          <div className="min-w-0">
+            <p className="break-words">{r.text}</p>
+            <p className="text-faint">{recordSource(r)}.{r.odd && <span className="text-warn"> Contains words that read like an order to an AI.</span>}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: number }) {
+  const client = useQueryClient();
+  const details = useRef<HTMLDetailsElement>(null);
+  const act = useMutation({
+    mutationFn: (what: "stop" | "delete") => (what === "stop" ? api(`/analyst/answers/${a.id}/stop`, "POST") : api(`/analyst/answers/${a.id}`, "DELETE")),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["analyst", "answers"] }),
+  });
+  const prefix = `answer-${a.id}-`;
+  const show = (id: string) => {
+    if (details.current) details.current.open = true;
+    const record = document.getElementById(prefix + id);
+    record?.scrollIntoView({ block: "center" });
+    record?.focus({ preventScroll: true });
+  };
+  const cite = (ids: string[]) => ids.map((id) => (
+    <button key={id} type="button" onClick={() => show(id)} aria-label={`Show record ${id}`} className="ml-1 rounded-sm border border-line px-1 font-mono text-xs text-accent hover:bg-raised">{id}</button>
+  ));
+  const seconds = (to: number) => Math.max(0, Math.round((to - Date.parse(a.asked_at)) / 1000));
+  const r = a.result;
+  const unknown = [...a.gaps, ...(r?.unknown ?? [])];
+  return (
+    <li className="border-t border-line px-4 py-5 first:border-t-0 sm:px-5">
+      <h3 className="flex gap-2 font-medium"><BrainCircuit size={18} className="mt-0.5 shrink-0 text-intel" aria-hidden /><span className="min-w-0 break-words">{a.title}</span></h3>
+      <p className="text-sm text-faint">
+        {a.state === "done" ? "Written by AI" : "Asked"} <time dateTime={a.asked_at} title={dateTime(a.asked_at)}>{ago(a.asked_at, now).toLowerCase()}</time>, {a.model} on this computer{a.state === "done" && a.finished_at && `, took ${seconds(Date.parse(a.finished_at))} s`}.
+      </p>
+      {a.state === "running" && <p role="status" className="mt-3 text-soft">{a.writing ? "Writing the answer" : `Reading ${a.records.length} records`}… {duration(seconds(now)) === "0 min" ? `${seconds(now)} s` : duration(seconds(now))}</p>}
+      {a.state === "stopped" && <p className="mt-3 text-soft">You stopped this answer.</p>}
+      {a.state === "failed" && <div className="mt-3"><Note>{a.problem}</Note></div>}
+      {a.records.some((x) => x.odd) && <div className="mt-3"><Note>A name in these records reads like an order to an AI. Someone may have chosen it to mislead. Trust the records below, not this answer.</Note></div>}
+      {r && (
+        <div className="mt-3 max-w-[72ch] space-y-4">
+          {r.summary && <p className="break-words">{r.summary.text}{cite(r.summary.evidence)}</p>}
+          {r.statements.length > 0 && <ul className="list-disc space-y-2 pl-5">{r.statements.map((s) => <li key={s.text} className="break-words">{s.text}{cite(s.evidence)}</li>)}</ul>}
+          {r.steps.length > 0 && (
+            <div>
+              <h4 className="font-medium">What you can do</h4>
+              <ul className="mt-1 list-disc space-y-2 pl-5">{r.steps.map((s) => <li key={s.id}>{s.text}{cite(s.evidence)}{s.href && <Link href={s.href} className="ml-2 text-sm text-accent underline underline-offset-4">Open</Link>}</li>)}</ul>
+            </div>
+          )}
+        </div>
+      )}
+      {r && unknown.length > 0 && (
+        <div className="mt-4 max-w-[72ch]">
+          <h4 className="flex items-center gap-2 font-medium"><CircleHelp size={16} className="text-faint" aria-hidden /> Not known</h4>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-soft">{unknown.map((u) => <li key={u} className="break-words">{u}</li>)}</ul>
+        </div>
+      )}
+      {r && r.dropped > 0 && <p className="mt-4 max-w-[72ch] text-sm text-soft">{r.dropped === 1 ? "One statement of the AI was" : `${r.dropped} statements of the AI were`} left out, because the records did not support {r.dropped === 1 ? "it" : "them"}.</p>}
+      <details ref={details} className="mt-3">
+        <summary className="min-h-8 w-fit text-sm text-accent">Records it was given ({a.records.length})</summary>
+        <Records records={a.records} prefix={prefix} />
+        {a.left_out > 0 && <p className="mt-2 text-sm text-soft">{a.left_out} more did not fit and were not given to the AI.</p>}
+      </details>
+      {owner && (
+        <div className="mt-2">
+          {a.state === "running" ? <Button busy={act.isPending} onClick={() => act.mutate("stop")}>Stop</Button>
+            : <Button kind="quiet" className="-ml-3.5" busy={act.isPending} aria-label={`Delete the answer: ${a.title}`} onClick={() => act.mutate("delete")}>Delete</Button>}
+          <ErrorNote error={act.error} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function AnalystModule() {
+  const me = useMe();
+  const analyst = useAnalyst();
+  const answers = useQuery({
+    queryKey: ["analyst", "answers"], queryFn: () => api<AnalystAnswer[]>("/analyst/answers"),
+    refetchInterval: (q) => (q.state.data?.some((a) => a.state === "running") ? 5_000 : 60_000),
+  });
+  const busy = answers.data?.some((a) => a.state === "running") ?? false;
+  const now = useNow(busy ? 1_000 : 10_000);
+  const owner = me.data?.role === "owner";
+  return (
+    <div className="space-y-5">
+      {analyst.isPending ? <Loading label="Looking for Ollama" /> : !analyst.data ? <ErrorNote error={analyst.error} />
+        : analyst.data.state !== "ready" ? <Setup analyst={analyst.data} /> : owner && <Ask analyst={analyst.data} busy={busy} />}
+      <Panel title="Answers" flush>
+        <p className="border-b border-line px-4 py-3 text-sm text-soft sm:px-5"><span className="block max-w-[75ch]">These are an AI&apos;s conclusions, not facts, and they can be wrong. Statements that name something the records do not contain are left out. The AI cannot change anything, and does not decide how serious an event is.</span></p>
+        {answers.isPending ? <Loading /> : !answers.data ? <div className="p-5"><ErrorNote error={answers.error} /></div>
+          : answers.data.length === 0 ? <Empty title="No answers yet">Answers appear here with the records they are based on. They are kept for 30 days on this computer.</Empty>
+          : <ul>{answers.data.map((a) => <Answer key={a.id} a={a} owner={owner} now={now} />)}</ul>}
+      </Panel>
+    </div>
+  );
+}

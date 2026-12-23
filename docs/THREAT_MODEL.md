@@ -28,10 +28,12 @@
 | A taken-over computer silences its own events | Verdicts are accepted only in the dashboard | Yes | It can still leave things out |
 | A block cuts the computer off | Router, DNS, DHCP, home network and Windows files are refused | Yes | Blocking an address or program you need. Undo it. |
 | Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
+| A file or program name gives the AI analyst orders | Names are cleaned, answers are checked against the records, advice comes from a fixed list, no route to any action, warning on the screen | Yes, with a hostile stand-in and with two real models | A misleading but plausible sentence. The records are shown next to it. |
+| Records leave the computer through the AI | Loopback only, no proxy, no redirects, models on other servers refused | Yes | Ollama itself, or another program on its port, being malicious |
 | Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |
 
 **Out of scope:** an attacker with administrator rights on the backend computer, and physical
 attacks on an unlocked computer.
 
 Future modules need their own review before release, above all remote lock and wipe, the VPN
-monitor, the honeypot and the AI analyst (prompt injection through logged data).
+monitor, the honeypot and any AI model outside this computer.

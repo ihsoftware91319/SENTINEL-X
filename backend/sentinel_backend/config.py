@@ -4,6 +4,7 @@ import ipaddress
 import os
 from functools import cached_property
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
@@ -57,6 +58,9 @@ class Settings(BaseSettings):
     phone_host: str | None = None
     phone_port: int = Field(8766, ge=1, le=65535)
 
+    # The AI analyst's model runs here. Only this computer, because it gets security records.
+    ollama_url: str = "http://127.0.0.1:11434"
+
     session_idle_minutes: int = 60
     session_absolute_hours: int = 24
     enrollment_code_minutes: int = 10
@@ -85,6 +89,14 @@ class Settings(BaseSettings):
     def _home_only(cls, v: str | None) -> str | None:
         # Loopback is harmless, and tests use it.
         return v if v is None or is_loopback(v) else home_only(v)
+
+    @field_validator("ollama_url")
+    @classmethod
+    def _this_computer(cls, v: str) -> str:
+        url = urlsplit(v)
+        if url.scheme != "http" or not is_loopback(url.hostname or "") or url.username:
+            raise ValueError("Ollama must run on this computer, such as http://127.0.0.1:11434")
+        return v.rstrip("/")
 
     @property
     def tls_enabled(self) -> bool:

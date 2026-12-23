@@ -12,6 +12,7 @@ from .config import Settings
 from .db import Database
 from .hub import Hub
 from .security import ServerKey
+from .services.analyst import Analyst
 from .services.intel import Queue
 from .services.ratelimit import RateLimiter
 
@@ -33,6 +34,10 @@ class AppState:
     intel: Queue = field(default_factory=Queue)
     # Tests replace the network here. None means the real one.
     intel_transport: httpx.BaseTransport | None = None
+    analyst: Analyst = field(default_factory=Analyst)
+    analyst_limit: RateLimiter = field(default_factory=lambda: RateLimiter(20, 600))
+    # Works for both kinds of client, like httpx.MockTransport.
+    analyst_transport: Any = None
     # Held in memory and printed to the console. Proves the person claiming a fresh install
     # controls the machine it runs on. None once an owner exists.
     setup_token: str | None = field(default_factory=lambda: secrets.token_urlsafe(18))

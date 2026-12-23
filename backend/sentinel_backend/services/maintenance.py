@@ -18,7 +18,7 @@ from ..models import (
 )
 from ..security import utcnow
 from ..state import AppState
-from . import actions, incidents, intel
+from . import actions, analyst, incidents, intel
 
 log = logging.getLogger("sentinel.maintenance")
 
@@ -51,7 +51,8 @@ def purge(state: AppState) -> dict[str, int]:
         "codes": delete(EnrollmentCode).where(EnrollmentCode.expires_at < now - timedelta(days=1)),
     }
     with state.db.write() as db:
-        return {name: db.execute(stmt).rowcount for name, stmt in rules.items()}
+        removed = {name: db.execute(stmt).rowcount for name, stmt in rules.items()}
+        return {**removed, "answers": analyst.purge(db, now)}
 
 
 async def run_forever(state: AppState, every_seconds: float = 600) -> None:

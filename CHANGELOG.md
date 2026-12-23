@@ -1,9 +1,20 @@
 # Changelog
 
-## Next (unreleased)
+## 0.8.0 (unreleased)
 
-Update the computer with `bash scripts/setup.sh`. Enrolled devices stay enrolled.
+The AI analyst, and the design of the master plan. Update the computer with `bash scripts/setup.sh`. The agent and the app stay as they are.
 
+- AI Analyst: explains one event or incident, and answers questions about your devices, in plain words.
+  It uses a language model that runs on your own computer through Ollama. Nothing goes to the internet.
+- Every statement points at the records it is based on. Statements that name a file, address or number
+  the records do not contain are left out and counted, and so are "it is safe", commands, and advice to
+  turn protection off.
+- What it recommends comes from a fixed list. It cannot change anything, approve anything or decide how
+  serious an event is.
+- Warns when a name in the records reads like an order to an AI.
+- Models that Ollama would run on its own servers are refused.
+- Threat Center: "Explain with AI" on events and incidents.
+- Without Ollama everything else works as before, and the page says how to set it up.
 - Dashboard: the colours, fonts and spacing of the master plan on every screen.
 - Dashboard: the Overview is now the Command Center. It shows the state in words, the protection of each
   device, pending approvals and the latest events. It gives no score.

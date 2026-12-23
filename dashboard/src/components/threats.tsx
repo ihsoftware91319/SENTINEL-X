@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, type Device, type EventPage, type EventState, type SecurityEvent, type ThreatLevel } from "@/lib/api";
 import { ago, cannotManage, coverage, dateTime, EVIDENCE_TEXT, phoneChecks } from "@/lib/facts";
 import { Ask } from "./actions";
+import { Explain } from "./analyst";
 import { Incidents } from "./incidents";
 import { Answers, ThreatDatabases } from "./intel";
 import { useDetection, useMe, useNow } from "@/lib/hooks";
@@ -68,6 +69,7 @@ function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; device: 
               {e.incident_id === null && e.state === "open" && (
                 <Button kind="quiet" busy={follow.isPending} aria-label={`Follow as an incident: ${e.title}`} onClick={() => follow.mutate()}>Follow as an incident</Button>
               )}
+              <Explain subject={{ subject: "event", subject_id: e.id }} title={e.title} />
             </div>
           )}
           {e.incident_id !== null && <p className="mt-2 text-sm text-faint">Part of an incident. See Incidents above.</p>}

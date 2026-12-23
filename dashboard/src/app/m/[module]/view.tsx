@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { CapabilityLabel, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import type { Device, Feature } from "@/lib/api";
+import { AnalystModule } from "@/components/analyst";
 import { AutomationCenter } from "@/components/automation";
 import { FirewallModule } from "@/components/firewall";
 import { InventoryModule } from "@/components/inventory";
@@ -51,6 +52,7 @@ export function ModuleView({ id }: { id: string }) {
       {id === "threats" && devices.data && <div className="mb-5"><ThreatCenter devices={active} /></div>}
       {id === "firewall" && devices.data && <div className="mb-5"><FirewallModule devices={active} /></div>}
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
+      {id === "analyst" && <div className="mb-5"><AnalystModule /></div>}
       {listed.map((d) => (
         <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>
       ))}
