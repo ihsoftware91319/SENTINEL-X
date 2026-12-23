@@ -13,6 +13,9 @@ The AI analyst, and the design of the master plan. Update the computer with `bas
   serious an event is.
 - Warns when a name in the records reads like an order to an AI.
 - Models that Ollama would run on its own servers are refused.
+- Says when a model was not tested with SENTINEL X, and offers Stop next to an answer that takes long.
+- A record of a change names what changed, such as how a service starts. Before, it could show the same
+  command twice.
 - Threat Center: "Explain with AI" on events and incidents.
 - Command Center: the newest AI answer in short, with what you can do and a link to its records.
 - Without Ollama everything else works as before, and the page says how to set it up.

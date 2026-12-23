@@ -111,12 +111,12 @@ def status(state: "AppState") -> Status:
 
 
 def choose(models: list[ModelOut]) -> str:
-    """The suggested model, or else the largest that leaves room on a laptop with 16 GB."""
+    """A tested model, or else the largest that is no slower than the suggested one."""
     names = {m.name for m in models}
     for name in (SUGGESTED, SMALLER):
         if name in names:
             return name
-    fitting = [m for m in models if m.size_bytes <= 6_000_000_000]
+    fitting = [m for m in models if m.size_bytes <= 3_600_000_000]
     if fitting:
         return max(fitting, key=lambda m: m.size_bytes).name
     return min(models, key=lambda m: m.size_bytes).name
@@ -162,8 +162,10 @@ async def _generate(state: "AppState", request: dict[str, Any], job: "Job") -> s
                         raise Refused("The answer became too long and was cut off. Ask again.")
                     return text
     except TimeoutError as exc:
+        faster = SMALLER if request["model"] == SUGGESTED else SUGGESTED
         raise Refused(
-            f"No answer after {TIME_LIMIT // 60} minutes. Try a smaller model such as {SMALLER}."
+            f"Stopped after {TIME_LIMIT // 60} minutes without a complete answer. "
+            f"Try another model: {faster}."
         ) from exc
     except httpx.HTTPError as exc:
         raise Refused("The connection to Ollama broke off. Is it still running?") from exc

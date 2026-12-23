@@ -32,7 +32,7 @@ from ..models import (
     SecurityEvent,
 )
 from ..schemas import DeviceOut, EventOut, RecordOut
-from . import detection, devices, incidents
+from . import detection, devices, incidents, inventory
 
 MAX_RECORDS = 30
 # About 3,000 tokens. A laptop without a graphics card reads this in a minute or two.
@@ -178,9 +178,23 @@ def _device(d: DeviceOut) -> str:
 _THING = {"services": "service", "software": "installed program", "startup": "startup item"}
 
 
+_FIELD = {"start_type": "way of starting", "path": "command", "user": "account"}
+
+
+def _said(value: Any) -> str:
+    return {True: "yes", False: "no"}[value] if isinstance(value, bool) else clean(value)
+
+
 def _change(c: DeviceChange, name: str) -> str:
     thing = _THING.get(c.kind, c.kind)
     text = f"On {name}, {thing} {c.change}: {clean(c.name)}."
+    if c.before and c.after:
+        # Only what differs. The same command twice would look like a change of the command.
+        for f in inventory.WATCHED.get(c.kind, ()):
+            a, b = c.before.get(f), c.after.get(f)
+            if a is not None and b is not None and a != b:
+                text += f" The {_FIELD.get(f, f)} was {_said(a)}, and is now {_said(b)}."
+        return f"{text} Noticed {when(c.at)}."
     for label, item in (("Before", c.before), ("Now", c.after)):
         if item and (what := item.get("command") or item.get("path") or item.get("version")):
             text += f" {label}: {clean(what)}."
@@ -395,10 +409,12 @@ def about_question(db: Session, settings: Settings, question: str) -> Evidence:
         (e for e in rows if e.state == EventState.OPEN), key=lambda e: order[ThreatLevel(e.level)]
     )
     counts = ", ".join(f"{sum(e.level == v for e in opened)} {v}" for v in LEVELS)
+    reviewed = len(rows) - len(opened)
     ev.add(
         "count",
-        f"{len(found)} devices are enrolled. {len(opened)} security events wait for the owner's "
-        f"review: {counts}. {len(rows) - len(opened)} were reviewed.",
+        f"{len(found)} devices are enrolled. {len(opened)} security "
+        f"{'event waits' if len(opened) == 1 else 'events wait'} for the owner's review: {counts}. "
+        f"{reviewed} {'was' if reviewed == 1 else 'were'} reviewed.",
     )
     for d in found[:6]:
         ev.add("device", _device(d), device_id=d.id, at=d.last_seen_at)

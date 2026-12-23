@@ -31,6 +31,7 @@ def overview(_: CurrentUser, state: State) -> AnalystOut:
         state=found.state, problem=found.problem, models=found.models or [],
         default_model=analyst.choose(found.models) if found.models else None,
         remote_models=found.remote, suggested=analyst.SUGGESTED, smaller=analyst.SMALLER,
+        minutes=analyst.TIME_LIMIT // 60,
     )  # fmt: skip
 
 

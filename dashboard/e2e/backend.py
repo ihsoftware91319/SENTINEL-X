@@ -38,12 +38,13 @@ def ollama(installed):
             raise httpx.ConnectError("refused")
         if request.url.path == "/api/tags":
             model = {"name": "qwen3.5:4b", "size": 3_300_000_000}
+            other = {"name": "llama3:latest", "size": 4_700_000_000}
             cloud = {
                 "name": "big:cloud",
                 "size": 300,
                 "remote_host": "https://ollama.com",
             }
-            return httpx.Response(200, json={"models": [model, cloud]})
+            return httpx.Response(200, json={"models": [model, other, cloud]})
         return write()
 
     async def write() -> httpx.Response:

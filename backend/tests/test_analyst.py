@@ -1,6 +1,7 @@
 """The AI analyst. Ollama is a stand-in here, so that hostile answers can be tried too."""
 
 import ast
+import asyncio
 import json
 import time
 from datetime import timedelta
@@ -134,7 +135,7 @@ def test_which_model_is_used(ollama):
         return analyst.choose([analyst.ModelOut(name=n, size_bytes=s) for n, s in sizes.items()])
 
     assert pick(**{"big": 5 * 10**9, "qwen3.5:2b": 10**9}) == "qwen3.5:2b"
-    assert pick(small=10**9, fits=5 * 10**9, huge=40 * 10**9) == "fits"
+    assert pick(small=10**9, fits=3 * 10**9, heavy=5 * 10**9) == "fits"
     assert pick(huge=40 * 10**9, larger=70 * 10**9) == "huge"
 
 
@@ -209,6 +210,39 @@ def test_a_question_finds_what_it_names(ollama, ask, send, event):
     items = [r["text"] for r in a["records"] if r["kind"] == "item"]
     assert len(items) == 2 and all("chrome.exe" in t for t in items)
     assert any(PUBLIC in t for t in items) and a["title"] == "What is Chrome connecting to?"
+
+
+def test_a_change_names_what_changed(ollama, ask, send):
+    def bits(**over):
+        path = r"C:\Windows\System32\svchost.exe -k netsvcs -p"
+        base = {"key": "bits", "name": "BITS", "display_name": None, "state": "running",
+                "start_type": "manual", "path": path, "account": None}  # fmt: skip
+        return {**base, **over}
+
+    def changes():
+        records = ask(question="What changed?")["records"]
+        return [r["text"] for r in records if r["kind"] == "change"]
+
+    send("services", bits())
+    # Starting is not a change, and neither is something that could not be read.
+    send("services", bits(state="stopped", start_type=None))
+    assert changes() == []
+    send("services", bits())
+    send("services", bits(start_type="automatic"))
+    [text] = changes()
+    assert "service changed: BITS. The way of starting was manual, and is now automatic." in text
+    assert "svchost" not in text
+
+
+def test_a_slow_model_is_given_up(ollama, ask, monkeypatch):
+    monkeypatch.setattr(analyst, "TIME_LIMIT", 0.01)
+
+    async def never(_):
+        await asyncio.sleep(30)
+
+    ollama.chat = never
+    a = ask(question="What is new?")
+    assert a["state"] == "failed" and analyst.SMALLER in a["problem"]
 
 
 def test_a_flood_is_cut_and_counted(ollama, ask, send):

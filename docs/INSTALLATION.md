@@ -102,7 +102,8 @@ ollama pull qwen3.5:4b
 
 An answer takes minutes on a laptop without a graphics card, and uses about 5 GB of memory until five
 minutes after the last one. If that is too much, `ollama pull qwen3.5:2b` needs about half and makes
-more mistakes. To stop using it, delete the model with `ollama rm qwen3.5:4b` or uninstall Ollama.
+more mistakes. Other models can be chosen, but were not tested with SENTINEL X. An answer is given up
+after 15 minutes. To stop using it, delete the model with `ollama rm qwen3.5:4b` or uninstall Ollama.
 
 Only models stored on this computer are used. To keep Ollama itself from offering models on its own
 servers, set the Windows environment variable `OLLAMA_NO_CLOUD` to `1` and restart Ollama.

@@ -340,10 +340,17 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     writeFileSync(join(dir, "data", "ollama"), "");
     await expect(page.getByLabel("Your question")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/One model in Ollama is not used/)).toBeVisible();
+    await expect(page.getByLabel("Model")).toHaveValue("qwen3.5:4b");
+    await page.getByLabel("Model").selectOption("llama3:latest");
+    await expect(page.getByText(/llama3:latest was not tested with SENTINEL X/)).toBeVisible();
+    await page.getByLabel("Model").selectOption("qwen3.5:4b");
+    await expect(page.getByText(/was not tested with SENTINEL X/)).toHaveCount(0);
     await page.goto(`${base}/m/threats`);
     await explain.click();
     await expect(page.getByRole("heading", { name: "Answers" })).toBeVisible();
     await expect(page.getByText(/Reading \d+ records/)).toBeVisible();
+    await expect(page.getByText("It stops by itself after 15 minutes.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
     await expect(page.getByText("A program on this computer accepts connections from other devices.")).toBeVisible();
     await expect(page.getByText("2 statements of the AI were left out")).toBeVisible();
     await expect(page.getByText(/invented\.exe|Turn off the firewall/)).toHaveCount(0);
