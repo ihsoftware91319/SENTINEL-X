@@ -66,6 +66,12 @@ export function EnrollDialog({ onClose }: { onClose: () => void }) {
           <>
             <p className="mt-4 mb-2 text-soft">Then start reporting on that computer:</p>
             <Command text="sentinel-agent run" />
+            {device.data.platform === "windows" && (
+              <>
+                <p className="mt-4 mb-2 text-soft">Or have it start by itself, without a window, each time you sign in:</p>
+                <Command text="sentinel-agent autostart on" />
+              </>
+            )}
           </>
         )}
         <Button kind="primary" className="mt-5" onClick={onClose}>Done</Button>

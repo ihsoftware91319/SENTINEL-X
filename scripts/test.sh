@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Every check that CI runs. Use --fast to skip the browser test.
 source "$(dirname "$0")/common.sh"
-"$BIN/ruff" check backend scripts agents/windows
-"$BIN/ruff" format --check backend scripts agents/windows
+"$BIN/ruff" check backend scripts agents/windows packages
+"$BIN/ruff" format --check backend scripts agents/windows packages
 (cd backend && "$BIN/python" -m pytest -q)
 (cd agents/windows && "$BIN/python" -m pytest -q)
 "$BIN/python" scripts/build_catalog.py

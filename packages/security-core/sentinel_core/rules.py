@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from ..models import EvidenceClass, InventoryKind, ThreatLevel
+from .kinds import EvidenceClass, InventoryKind, ThreatLevel
 
 Item = dict[str, Any]
 OBSERVED, INFERRED = EvidenceClass.REAL_OBSERVATION, EvidenceClass.INFERRED
@@ -57,15 +57,18 @@ Check = Callable[[Lists], Iterator[Finding]]
 @dataclass(frozen=True)
 class Rule:
     id: str
-    kinds: tuple[InventoryKind, ...]
+    kinds: tuple[str, ...]
     name: str
     check: Check
 
 
 RULES: list[Rule] = []
 
+# Not a list that is sent: the state of Defender and the firewall, judged only on the computer.
+PROTECTION = "protection"
 
-def rule(id: str, name: str, *kinds: InventoryKind) -> Callable[[Check], Check]:
+
+def rule(id: str, name: str, *kinds: str) -> Callable[[Check], Check]:
     def register(fn: Check) -> Check:
         RULES.append(Rule(id, kinds, name, fn))
         return fn
@@ -257,6 +260,32 @@ def _protection_disabled(lists: Lists) -> Iterator[Finding]:
                 "Unless you or another antivirus turned it off, set it back to Automatic in "
                 "Services and run a full Microsoft Defender scan.",
                 known(("Service", i["name"]), ("State", i["state"])), (i["name"].lower(),),
+            )  # fmt: skip
+
+
+@rule("protection.off", "Defender's real-time protection or the firewall is off", PROTECTION)
+def _protection_off(lists: Lists) -> Iterator[Finding]:
+    """Reads two capability results. A state that could not be read is not reported as off."""
+    data = {i["key"]: i["data"] for i in lists.items}
+    defender = data.get("defender.status", {})
+    # In passive mode another antivirus is in charge, and Defender being off is normal.
+    passive = "passive" in str(defender.get("running_mode")).lower()
+    if defender.get("realtime_enabled") is False and not passive:
+        yield Finding(
+            SUSPICIOUS, OBSERVED, "Microsoft Defender's real-time protection is off",
+            "New files are not checked while it is off. Malware turns it off, and so can you or "
+            "another antivirus.",
+            "Turn it on in Windows Security, unless another antivirus is in charge.",
+            known(("Defender mode", defender.get("running_mode"))), ("defender",),
+        )  # fmt: skip
+    for name, on in sorted(data.get("firewall.read", {}).get("profiles", {}).items()):
+        if on is False:
+            yield Finding(
+                SUSPICIOUS, OBSERVED, f"Windows Firewall is off for {name.lower()} networks",
+                "Other devices on such a network can reach programs that wait for connections. "
+                "Malware turns it off, and so can you or another security program.",
+                "Turn it on in Windows Security under Firewall and network protection.",
+                known(("Network type", name)), ("firewall", name.lower()),
             )  # fmt: skip
 
 

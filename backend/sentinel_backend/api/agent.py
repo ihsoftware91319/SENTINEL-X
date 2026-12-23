@@ -1,8 +1,11 @@
 """Endpoints called by device agents. Every request is signed by the device's own key."""
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from sentinel_core.events import Found
+from sentinel_core.rules import Finding
 from sqlalchemy import delete, select, update
 
 from ..errors import ApiError, too_many
@@ -19,13 +22,15 @@ from ..schemas import (
     CapabilityReportIn,
     EnrollIn,
     EnrollOut,
+    FoundReportIn,
     HeartbeatAck,
     HeartbeatIn,
     InventoryIn,
     SignedAction,
+    SignedVerdicts,
 )
 from ..security import key_fingerprint, load_device_key, normalize_code, utcnow, verify_signature
-from ..services import actions, audit, intel, inventory
+from ..services import actions, audit, detection, intel, inventory
 from ..services.audit import Actor
 from .deps import CurrentDevice, Signed, State, client_ip
 
@@ -221,3 +226,38 @@ def put_inventory(data: InventoryIn, device: CurrentDevice, state: State) -> Non
     if data.collected:
         items = [i.model_dump(mode="json") for i in data.items]
         intel.enqueue(state, device.id, data.kind, items, result.addresses)
+
+
+@router.post("/events")
+def put_events(data: FoundReportIn, device: CurrentDevice, state: State) -> SignedVerdicts:
+    """Events the computer found by itself, perhaps while this backend was off.
+
+    They join what the backend found in the lists: same fingerprint, same event. The answer holds
+    the owner's verdicts. Verdicts travel only this way, so a computer cannot silence an event here.
+    """
+    now = utcnow()
+    found = {
+        e.fingerprint: Found(
+            e.rule,
+            Finding(
+                e.level, EvidenceClass(e.evidence), e.title, e.reason, e.action,
+                [(f.label, f.value) for f in e.facts], (), first_at=e.first_at, last_at=e.last_at,
+            ),
+            e.seen, e.subjects,
+        )
+        for e in data.events
+    }  # fmt: skip
+    with state.db.write() as db:
+        noticed = {e.fingerprint: e.noticed_at for e in data.events}
+        result = detection.record(db, device.id, found, now, noticed)
+        verdicts = detection.verdicts(db, device.id)
+    if result.news:
+        state.hub.publish("events")
+    intel.enqueue_found(state, device.id, result.addresses)
+    payload = json.dumps(
+        {
+            "purpose": "SENTINELX-VERDICTS-V1", "device": device.id,
+            "issued": now.isoformat(), "verdicts": verdicts,
+        }
+    )  # fmt: skip
+    return SignedVerdicts(payload=payload, signature=state.key.sign(payload.encode()))

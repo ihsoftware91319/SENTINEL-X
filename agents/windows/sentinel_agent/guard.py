@@ -1,0 +1,117 @@
+"""Checks this computer and raises alerts. Works the same with, without or far from a backend."""
+
+import logging
+import sqlite3
+import threading
+import time
+from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
+from typing import Any
+
+from sentinel_core.events import gather
+from sentinel_core.rules import PROTECTION, RULES, Lists
+
+from . import alerts
+from .capabilities import PROBES, WINDOWS, ProbeError
+from .history import Event, History
+from .inventory import COLLECTORS, report
+
+log = logging.getLogger("sentinel.guard")
+
+PROTECTION_SECONDS = 300
+PURGE_SECONDS = 3600
+ALERT_RETRY_SECONDS = 3600
+JUDGED = {kind for r in RULES for kind in r.kinds}
+
+
+def words(events: list[Event]) -> tuple[str, str]:
+    """One notification for everything new, however much it is."""
+    more = "Open the dashboard, or run: sentinel-agent events"
+    if len(events) == 1:
+        kind = "known malicious" if events[0].level == "malicious" else "suspicious"
+        return f"SENTINEL X found something {kind}", f"{events[0].title}\n{more}"
+    names = "; ".join(e.title for e in events[:2])
+    rest = f" and {len(events) - 2} more" if len(events) > 2 else ""
+    return f"SENTINEL X found {len(events)} things to look at", f"{names}{rest}\n{more}"
+
+
+class Guard:
+    def __init__(self, history: History, alert: Callable[[str, str], None] = alerts.show) -> None:
+        self.history, self._alert = history, alert
+        # The newest list of each kind, until the backend has it.
+        self.outbox: dict[str, dict[str, Any]] = {}
+        self._due: dict[str, float] = {}
+        self._processes: list[dict[str, Any]] = []
+        self._alert_again = 0.0
+
+    def soon(self, kind: str) -> None:
+        self._due[kind] = 0.0
+
+    def next_due(self, linked: bool) -> float:
+        return min((self._due.get(k, 0.0) for k in self._kinds(linked)), default=0.0)
+
+    def _kinds(self, linked: bool) -> list[str]:
+        """Lists that no rule reads are for the dashboard only."""
+        return [
+            *(k for k in COLLECTORS if linked or k in JUDGED),
+            *([PROTECTION] if WINDOWS else []), "purge",
+        ]  # fmt: skip
+
+    def check(self, stop: threading.Event, linked: bool) -> None:
+        for kind in self._kinds(linked):
+            if stop.is_set():
+                return
+            if time.monotonic() < self._due.get(kind, 0.0):
+                continue
+            try:
+                every = self._check_one(kind)
+            except Exception:
+                # For example a full disk. Reporting must go on, and so must the other checks.
+                log.exception("checking %s failed", kind)
+                every = 300
+            self._due[kind] = time.monotonic() + every
+        try:
+            self._raise_alerts()
+        except sqlite3.Error:
+            log.exception("the local history could not be read")
+
+    def _check_one(self, kind: str) -> int:
+        now = datetime.now(UTC)
+        if kind == "purge":
+            self.history.purge(now)
+            return PURGE_SECONDS
+        if kind == PROTECTION:
+            results = {k: PROBES[k]() for k in ("defender.status", "firewall.read")}
+            bad = [r for r in results.values() if r.status != "AVAILABLE"]
+            status = bad[0] if bad else next(iter(results.values()))
+            detail = " ".join(r.detail for r in results.values())
+            self.history.checked(kind, status.status, detail, now)
+            self._judge(kind, [{"key": k, "data": r.data} for k, r in results.items()], now)
+            return PROTECTION_SECONDS
+        body = self.outbox[kind] = report(kind)
+        if kind in JUDGED:
+            self.history.checked(kind, body["status"], body["detail"], now)
+        if body["status"] in ("AVAILABLE", "LIMITED"):
+            if kind == "processes":
+                self._processes = body["items"]
+            self._judge(kind, body["items"], now)
+        return COLLECTORS[kind].every_seconds
+
+    def _judge(self, kind: str, items: list[Mapping[str, Any]], now: datetime) -> None:
+        processes = self._processes if kind == "connections" else []
+        if found := gather(kind, Lists(list(items), processes)):
+            self.history.record(found, now)
+
+    def _raise_alerts(self) -> None:
+        events = self.history.to_alert()
+        if not events or time.monotonic() < self._alert_again:
+            return
+        for e in events:
+            log.warning("%s: %s", e.level, e.title)
+        try:
+            self._alert(*words(events))
+        except ProbeError as exc:
+            log.warning("Windows did not show the alert: %s", exc)
+            self._alert_again = time.monotonic() + ALERT_RETRY_SECONDS
+            return
+        self.history.alerted(events, datetime.now(UTC))

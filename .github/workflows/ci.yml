@@ -46,7 +46,7 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - run: python -m venv .venv && .venv/bin/pip install -e backend
+      - run: python -m venv .venv && .venv/bin/pip install -e packages/security-core -e backend
       - run: .venv/bin/pip install httpx && bash scripts/test-android.sh
 
   dependencies:
@@ -56,6 +56,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pip-audit && pip install ./backend ./agents/windows
+      - run: pip install pip-audit && pip install ./packages/security-core ./backend ./agents/windows
       - run: pip-audit --skip-editable
       - run: cd dashboard && npm audit --omit=dev --audit-level=high

@@ -1,24 +1,36 @@
-"""sentinel-agent: enroll this computer and report its status."""
+"""sentinel-agent: checks this computer, and reports to your dashboard if you have linked one."""
 
 import argparse
 import json
 import logging
+import re
 import signal
 import socket
+import sqlite3
 import sys
 import threading
+from datetime import datetime
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from . import __version__
+from . import __version__, alerts, autostart
 from .capabilities import ProbeError, detect
 from .client import Client, ServerError, check_server_url
 from .firewall import Refused, remove_all
+from .guard import Guard
+from .history import History
+from .instance import Instance
 from .runner import Revoked, run
 from .store import KEY_STORAGE, Enrollment, Store
 from .telemetry import host_facts
+
+log = logging.getLogger("sentinel.agent")
+
+LOG_FORMAT = "%(asctime)s %(levelname)s %(message)s"
+HISTORY = "history.db"
 
 
 def fail(message: str) -> int:
@@ -58,34 +70,151 @@ def enroll(store: Store, args: argparse.Namespace) -> int:
         ),
         key,
     )
-    print(f"Enrolled as {name}. Start reporting with: sentinel-agent run")
+    if Instance(store.dir).holder():
+        print(f"Enrolled as {name}. The agent that is running starts reporting within a minute.")
+    else:
+        print(f"Enrolled as {name}. Start reporting with: sentinel-agent run")
     return 0
 
 
-def report(store: Store, once: bool) -> int:
-    loaded = store.load()
-    if loaded is None:
-        return fail("This computer is not enrolled. Run `sentinel-agent enroll` first.")
-    enrollment, key = loaded
-    client = Client(
-        enrollment.server,
-        key,
-        enrollment.device_id,
-        enrollment.ca_pem,
-        server_key=enrollment.server_key,
-    )
+def installed_version() -> str | None:
+    """The version on disk, which is newer than the running one after an update."""
+    try:
+        text = Path(__file__).with_name("__init__.py").read_text("utf-8")
+    except OSError:
+        return None
+    match = re.search(r'__version__ = "([^"]+)"', text)
+    return match[1] if match else None
+
+
+def protect(store: Store, once: bool, background: bool) -> int:
     stop = threading.Event()
     for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
         if hasattr(signal, name):
             signal.signal(getattr(signal, name), lambda *_: stop.set())
-    print(f"Reporting to {enrollment.server} as {enrollment.name}. Press Ctrl+C to stop.")
+    instance = Instance(store.dir)
+    if not background and (holder := instance.holder()) and holder["background"]:
+        print("Taking over from the agent in the background. This can take a minute.")
+    if not instance.take(background, stop):
+        if background:
+            return 0  # The window that runs already does the work.
+        return fail("The agent is already running in another window.")
+    history = History(store.dir / HISTORY)
+
+    def connect(revoked: str | None) -> Client | None:
+        """Read again each time, so enrolling later needs no restart."""
+        loaded = store.load()
+        if loaded is None or loaded[0].device_id == revoked:
+            return None
+        e, key = loaded
+        log.info("reporting to %s as %s", e.server, e.name)
+        return Client(e.server, key, e.device_id, e.ca_pem, server_key=e.server_key)
+
+    def leave() -> bool:
+        # Task Scheduler starts the new version within five minutes.
+        return background and (
+            instance.asked_to_leave() or installed_version() not in (None, __version__)
+        )
+
+    print("Checking this computer. Press Ctrl+C to stop.")
+    if store.load() is None:
+        print("It is not linked to a dashboard. Alerts and history stay on this computer.")
+    if background:
+        try:
+            alerts.show(
+                "SENTINEL X is on", "It is checking this computer, because you turned this on."
+            )
+        except ProbeError as exc:
+            log.warning("no notification at the start: %s", exc)
     try:
-        run(client, enrollment.interval, stop, once, store.remember_server_key)
+        run(
+            None, 30, stop, once, store.remember_server_key,
+            Guard(history), connect, leave,
+        )  # fmt: skip
     except Revoked:
         return fail("The owner revoked this device. Reporting has stopped.")
     finally:
-        client.close()
+        history.close()
+        instance.release()
     return 0
+
+
+def local(at: str) -> str:
+    return datetime.fromisoformat(at).astimezone().strftime("%Y-%m-%d %H:%M")
+
+
+def show_events(store: Store, everything: bool) -> int:
+    path = store.dir / HISTORY
+    if not path.exists():
+        return fail("Nothing has been checked yet. Start with: sentinel-agent run")
+    history = History(path)
+    events, checks = history.events(everything), history.checks()
+    history.close()
+    for e in reversed(events):
+        print(f"[{e.level}] {e.title}")
+        print(f"  First seen {local(e.first_at)}, last seen {local(e.last_at)}", end="")
+        print("" if e.state == "open" else f". You marked it as {e.state}", end="")
+        print("." if e.incident_id is None else f". Part of incident {e.incident_id}.")
+        for label, value in [*e.facts, *(["Seen", s] for s in e.seen)]:
+            print(f"  {label}: {value}")
+        print(f"  Why: {e.reason}\n  What to do: {e.action}\n")
+    if not events:
+        print("The rules found nothing that needs a look. That is no proof that all is well.")
+    # Never let an empty list read as safe.
+    gaps = [c for c in checks if c[1] != "AVAILABLE"]
+    if gaps:
+        print("Not or only partly checked:")
+        for kind, _, detail, at in gaps:
+            print(f"  {kind.replace('_', ' ')} ({local(at)}): {detail}")
+    return 0
+
+
+def show_status(store: Store) -> int:
+    loaded = store.load()
+    if loaded:
+        e = loaded[0]
+        print(f"Enrolled as {e.name}\nServer: {e.server}\nDevice: {e.device_id}")
+    else:
+        print("Not linked to a dashboard. This computer can still check itself.")
+    holder = Instance(store.dir).holder()
+    where = "in the background" if holder and holder["background"] else "in a window"
+    print(f"Running: {'yes, ' + where if holder else 'no'}")
+    if sys.platform == "win32":
+        print(f"Starts by itself when you sign in: {'yes' if autostart.state() else 'no'}")
+    if (store.dir / HISTORY).exists():
+        history = History(store.dir / HISTORY)
+        checks = [c[3] for c in history.checks()]
+        print(f"Last check: {local(max(checks)) if checks else 'none yet'}")
+        print(f"Events to look at: {len(history.events())}")
+        if loaded:
+            print(f"Waiting for the dashboard: {len(history.waiting())}")
+        history.close()
+    return 0
+
+
+def change_autostart(store: Store, choice: str) -> int:
+    if choice == "on":
+        autostart.turn_on(store.dir)
+        print(
+            "On. The agent is starting now, and will start each time you sign in to Windows.\n"
+            f'You can see it in Task Scheduler as "{autostart.NAME}".\n'
+            "Turn it off with: sentinel-agent autostart off"
+        )
+    elif choice == "off":
+        was_on = autostart.turn_off()
+        print("Off. The agent was stopped." if was_on else "It was already off.")
+    else:
+        print("On." if autostart.state() else "Off.")
+    return 0
+
+
+def log_to_file(folder: Path) -> None:
+    """In the background there is no window to write to."""
+    folder.mkdir(parents=True, exist_ok=True)
+    handler = RotatingFileHandler(
+        folder / "agent.log", maxBytes=1_000_000, backupCount=1, encoding="utf-8", delay=True
+    )
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, handlers=[handler])
 
 
 def main() -> int:
@@ -97,33 +226,49 @@ def main() -> int:
     p.add_argument("--code", help="enrollment code; asked for if omitted")
     p.add_argument("--name", help="name shown in the dashboard; defaults to the host name")
     p.add_argument("--ca", type=Path, help="certificate of a backend on another machine")
-    p = sub.add_parser("run", help="report status until stopped")
-    p.add_argument("--once", action="store_true", help="send one report and exit")
+    p = sub.add_parser("run", help="check this computer until stopped, and report if enrolled")
+    p.add_argument("--once", action="store_true", help="check and report once, then exit")
+    # Used by automatic start.
+    p.add_argument("--background", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--dir", type=Path, help=argparse.SUPPRESS)
+    p = sub.add_parser("events", help="show what was found on this computer, without the dashboard")
+    p.add_argument("--all", action="store_true", help="include what you already reviewed")
+    p = sub.add_parser("autostart", help="start by itself when you sign in to Windows")
+    p.add_argument("choice", choices=["on", "off", "status"], nargs="?", default="status")
+    sub.add_parser("test-alert", help="show a test notification")
     sub.add_parser("probe", help="print what this computer supports, without contacting a server")
-    sub.add_parser("status", help="show the local enrollment")
+    sub.add_parser("status", help="show whether the agent runs, and what it is linked to")
     sub.add_parser("forget", help="delete the local key; also revoke the device in the dashboard")
     sub.add_parser(
         "remove-blocks", help="remove every firewall rule SENTINEL X made on this computer"
     )
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    store = Store(getattr(args, "dir", None))
+    if getattr(args, "background", False):
+        log_to_file(store.dir)
+    else:
+        logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    store = Store()
     try:
         match args.command:
             case "enroll":
                 return enroll(store, args)
             case "run":
-                return report(store, args.once)
+                return protect(store, args.once, args.background)
             case "probe":
                 print(json.dumps({"host": host_facts(), "capabilities": detect()}, indent=2))
             case "status":
-                loaded = store.load()
-                if loaded is None:
-                    return fail("Not enrolled.")
-                e = loaded[0]
-                print(f"Enrolled as {e.name}\nServer: {e.server}\nDevice: {e.device_id}")
+                return show_status(store)
+            case "events":
+                return show_events(store, args.all)
+            case "autostart":
+                return change_autostart(store, args.choice)
+            case "test-alert":
+                if sys.platform != "win32":
+                    return fail("Notifications are shown only on Windows.")
+                alerts.show("SENTINEL X test", "Alerts work. Nothing was found, this is a test.")
+                print("Sent. It should appear at the bottom right of your screen.")
             case "forget":
                 store.clear()
                 print("Local key deleted. Revoke the device in the dashboard as well.")
@@ -132,12 +277,12 @@ def main() -> int:
                     return fail("SENTINEL X changes the firewall only on Windows.")
                 print(f"Removed {remove_all()} firewall rules made by SENTINEL X.")
     except (Refused, ProbeError) as exc:
-        return fail(f"Nothing more was changed: {exc}")
+        return fail(f"That did not work: {exc}")
     except ServerError as exc:
         return fail(f"The server refused: {exc}")
     except httpx.HTTPError as exc:
         return fail(f"Cannot reach the server: {exc}")
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
         return fail(str(exc))
     return 0
 

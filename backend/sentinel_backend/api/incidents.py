@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from sentinel_core.events import LEVELS, incident_title
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -47,8 +48,8 @@ def _describe(db: Session, incident: Incident) -> IncidentOut:
     return IncidentOut(
         id=incident.id, device_id=incident.device_id, origin=incident.origin,
         opened_at=incident.opened_at, open=any(e.state == EventState.OPEN for e in events),
-        title=incidents.title(events),
-        level=min((ThreatLevel(e.level) for e in events), key=incidents.LEVELS.index),
+        title=incident_title(events),
+        level=min((ThreatLevel(e.level) for e in events), key=LEVELS.index),
         shared=incidents.shared(events), events=detection.describe(db, events),
         notes=[NoteOut.model_validate(n) for n in notes],
     )  # fmt: skip
@@ -65,7 +66,7 @@ def _find(db: Session, incident_id: int) -> Incident:
 def _record(db: Session, state: State, user: Principal, action: str, incident: Incident) -> None:
     audit.record(
         db, state.key, user.actor, action, target_id=incident.device_id,
-        detail={"incident": incident.id, "title": incidents.title(_events(db, incident.id))},
+        detail={"incident": incident.id, "title": incident_title(_events(db, incident.id))},
     )  # fmt: skip
 
 

@@ -11,7 +11,7 @@ import psutil
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from sentinel_agent import capabilities, defender, inventory, runner, security_log, telemetry
+from sentinel_agent import capabilities, defender, guard, inventory, runner, security_log, telemetry
 from sentinel_agent.client import Client, ServerError, check_server_url
 from sentinel_agent.store import Enrollment, Store
 
@@ -209,17 +209,40 @@ def test_windows_lists_are_stable(kind):
     assert first == second
 
 
-def test_revocation_stops_the_loop(monkeypatch):
-    monkeypatch.setattr(runner, "detect", lambda: [])
-    body = {"error": {"code": "device_revoked", "message": "revoked"}}
-    with pytest.raises(runner.Revoked):
-        runner.run(client_for(lambda _: httpx.Response(403, json=body)), 30, threading.Event())
-
-
-def test_loop_recovers_after_an_outage(monkeypatch):
+@pytest.fixture
+def no_checks(monkeypatch):
+    monkeypatch.setattr(guard, "COLLECTORS", {})
+    monkeypatch.setattr(guard, "WINDOWS", False)
     monkeypatch.setattr(runner, "detect", lambda: [])
     monkeypatch.setattr(runner, "reading", dict)
     monkeypatch.setattr(runner, "backoff", lambda n: 0)
+    monkeypatch.setattr(runner, "pause", lambda *_: False)
+
+
+def test_revocation_stops_reporting_but_not_the_checks(monkeypatch, no_checks):
+    body, sent, checks = {"error": {"code": "device_revoked", "message": "revoked"}}, [], []
+    stop, revoked = threading.Event(), []
+
+    def handler(request):
+        sent.append(request.url.path)
+        return httpx.Response(403, json=body)
+
+    def check(self, stop, linked):
+        checks.append(linked)
+        if len(checks) == 3:
+            stop.set()
+
+    monkeypatch.setattr(guard.Guard, "check", check)
+    with pytest.raises(runner.Revoked):
+        runner.run(client_for(handler), 0, stop, once=True)
+    sent.clear()
+    checks.clear()
+    runner.run(client_for(handler), 0, stop, connect=revoked.append)
+    assert len(sent) == 1 and checks == [True, False, False]
+    assert set(revoked) == {"id"}, "a revoked identity must be recognised, not used again"
+
+
+def test_loop_recovers_after_an_outage(no_checks):
     stop, calls = threading.Event(), []
 
     def handler(request):
@@ -237,7 +260,7 @@ def test_loop_recovers_after_an_outage(monkeypatch):
     assert [c.rsplit("/", 1)[1] for c in calls] == ["capabilities"] * 3 + ["heartbeat"]
 
 
-def test_once_reports_failure():
+def test_once_reports_failure(no_checks):
     with pytest.raises((ServerError, httpx.HTTPError)):
         runner.run(client_for(lambda _: httpx.Response(500)), 30, threading.Event(), once=True)
 
@@ -247,7 +270,7 @@ def test_backoff_is_bounded():
     assert runner.backoff(1000) <= runner.MAX_BACKOFF_SECONDS
 
 
-def test_inventory_schedule(monkeypatch):
+def test_lists_wait_until_they_are_delivered():
     sent = []
 
     def handler(request):
@@ -256,16 +279,11 @@ def test_inventory_schedule(monkeypatch):
         # "b" is refused for good, "c" fails for now.
         return httpx.Response({"a": 204, "b": 422, "c": 503}[kind])
 
-    listing = inventory.Listing([], "none")
-    monkeypatch.setattr(
-        runner, "COLLECTORS", {k: inventory.Collector(lambda: listing, 60) for k in "abc"}
-    )
-    monkeypatch.setattr(runner, "report", lambda kind: {"kind": kind})
-    client, due = client_for(handler), {}
+    client, outbox = client_for(handler), {k: {"kind": k} for k in "abc"}
     for _ in range(2):
         with pytest.raises(ServerError):
-            runner.report_inventory(client, due, threading.Event())
-    assert sent == ["a", "b", "c", "c"]
+            runner.send_lists(client, outbox, threading.Event())
+    assert sent == ["a", "b", "c", "c"] and list(outbox) == ["c"]
 
 
 def log_row(id=4625, at="2026-12-22T10:00:00Z", **over):

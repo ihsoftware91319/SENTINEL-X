@@ -13,6 +13,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from sentinel_core.rules import public_address
 
 from .models import (
     ActionKind,
@@ -356,6 +357,67 @@ class IntelAnswerOut(Out):
     evidence: EvidenceClass
     summary: str
     checked_at: datetime
+
+
+Subject = Annotated[str, StringConstraints(pattern=r"^(file|address|account):", max_length=500)]
+
+
+class FactIn(In):
+    label: Annotated[str, StringConstraints(max_length=100)]
+    value: Annotated[str, StringConstraints(max_length=2500)]
+
+
+class FoundIn(In):
+    """An event the computer found with the same rules and kept until it could report it."""
+
+    fingerprint: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+    # Not limited to rules known here, because the agent may be the newer one.
+    rule: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.]{1,48}$")]
+    level: ThreatLevel
+    evidence: Literal[EvidenceClass.REAL_OBSERVATION, EvidenceClass.INFERRED]
+    title: Annotated[str, StringConstraints(min_length=1, max_length=300)]
+    reason: Annotated[str, StringConstraints(max_length=1000)]
+    action: Annotated[str, StringConstraints(max_length=1000)]
+    facts: Annotated[list[FactIn], Field(max_length=20)]
+    seen: Annotated[list[Line], Field(max_length=20)]
+    subjects: Annotated[
+        list[
+            Annotated[str, StringConstraints(pattern=r"^(file|address|account):", max_length=500)]
+        ],
+        Field(max_length=20),
+    ]
+    first_at: AwareDatetime
+    last_at: AwareDatetime
+    noticed_at: AwareDatetime
+
+    @field_validator("subjects")
+    @classmethod
+    def _addresses(cls, v: list[str]) -> list[str]:
+        for s in v:
+            kind, _, value = s.partition(":")
+            if kind == "address" and public_address(value) != value:
+                raise ValueError("not a public address")
+        return v
+
+    @model_validator(mode="after")
+    def _plausible(self) -> Self:
+        # The backend alone asks threat databases, so no computer can speak for them.
+        if self.rule.startswith("intel."):
+            raise ValueError("this rule runs only in the backend")
+        if self.level == ThreatLevel.MALICIOUS and not self.rule.startswith("defender."):
+            raise ValueError("rules about behaviour cannot say malicious")
+        return self
+
+
+class FoundReportIn(In):
+    events: Annotated[list[FoundIn], Field(max_length=50)]
+
+
+class SignedVerdicts(Out):
+    """`payload` is JSON text: the owner's verdicts on this computer's events."""
+
+    payload: str
+    signature: str
 
 
 class BlockAddress(In):

@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from conftest import API, PASSWORD
+from sentinel_core.rules import about
 from sqlalchemy import select, text, update
 from test_detection import BAD, PUBLIC, entry, found, listening, peer, process, task
 from test_inventory import body
@@ -11,7 +12,6 @@ from test_inventory import body
 from sentinel_backend.models import AuditLog, Incident, SecurityEvent
 from sentinel_backend.security import utcnow
 from sentinel_backend.services import maintenance
-from sentinel_backend.services.rules import about
 
 
 @pytest.fixture

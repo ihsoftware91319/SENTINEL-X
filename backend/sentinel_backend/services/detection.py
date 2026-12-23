@@ -1,13 +1,13 @@
 """Runs the rules on a list that just arrived and keeps their findings as security events."""
 
-import hashlib
-import json
 import logging
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from sentinel_core.events import MAX_OPEN_PER_DEVICE, Found, gather, merge
+from sentinel_core.rules import Lists
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -20,21 +20,10 @@ from ..models import (
 )
 from ..schemas import EventOut
 from . import incidents, intel
-from .rules import Finding, Lists, evaluate
 
 log = logging.getLogger("sentinel.detection")
 
-# A device that floods the list with findings must not fill the disk or hide the first ones.
-MAX_OPEN_PER_DEVICE = 500
-MAX_SEEN = 20
-
-
-@dataclass
-class _Found:
-    rule: str
-    finding: Finding
-    seen: list[str] = field(default_factory=list)
-    subjects: list[str] = field(default_factory=list)
+MAX_VERDICTS = 5000
 
 
 @dataclass(frozen=True)
@@ -43,15 +32,6 @@ class Result:
     news: bool = False
     # Public addresses in what was found, whether new or not.
     addresses: frozenset[str] = frozenset()
-
-
-def fingerprint(rule: str, finding: Finding) -> str:
-    return hashlib.sha256(json.dumps([rule, *finding.identity]).encode()).hexdigest()
-
-
-def _merge(old: list[str], new: Iterable[str]) -> list[str]:
-    """A new list object, because SQLAlchemy does not notice changes inside a JSON value."""
-    return list(dict.fromkeys([*old, *new]))[:MAX_SEEN]
 
 
 def run(
@@ -68,13 +48,21 @@ def run(
         row = db.get(DeviceInventory, (device_id, InventoryKind.PROCESSES))
         processes = row.items if row else []
 
-    found: dict[str, _Found] = {}
-    for rule, finding in evaluate(kind, Lists(items, processes, intel.listed(db, items, now))):
-        if only and rule != only:
-            continue
-        f = found.setdefault(fingerprint(rule, finding), _Found(rule, finding))
-        f.seen += [finding.seen] if finding.seen else []
-        f.subjects += finding.subjects
+    lists = Lists(items, processes, intel.listed(db, items, now))
+    return record(db, device_id, gather(kind, lists, only), now)
+
+
+def record(
+    db: Session,
+    device_id: str,
+    found: Mapping[str, Found],
+    now: datetime,
+    noticed: Mapping[str, datetime] | None = None,
+) -> Result:
+    """Keep findings by fingerprint, whether the backend or the computer itself noticed them.
+
+    `noticed` says when the computer did. The same finding from both is one event.
+    """
     if not found:
         return Result()
 
@@ -96,6 +84,7 @@ def run(
         f = entry.finding
         # The device's clock can be wrong, but nothing it reports happened after now.
         last_at = min(f.last_at or now, now)
+        first_at = min(f.first_at or now, last_at)
         event = known.get(key)
         if event is None:
             if room <= 0:
@@ -107,26 +96,45 @@ def run(
             news = True
             event = SecurityEvent(
                 device_id=device_id, fingerprint=key, rule=entry.rule, state=EventState.OPEN,
-                first_at=min(f.first_at or now, last_at), noticed_at=now, last_at=last_at, seen=[],
-                subjects=[],
+                first_at=first_at, last_at=last_at, seen=[], subjects=[],
+                noticed_at=min((noticed or {}).get(key, now), now),
             )  # fmt: skip
             db.add(event)
+        elif event.rule != entry.rule:
+            continue  # A computer may not rewrite an event of another rule.
         elif event.state == EventState.RESOLVED and event.reviewed_at:
             # Dealt with, yet it happened again after that. "Expected" stays quiet instead.
             if last_at > event.reviewed_at:
                 event.state, event.reviewed_at = EventState.OPEN, None
                 news = True
-        event.level, event.evidence, event.title = f.level, f.evidence, f.title[:300]
-        event.reason, event.action = f.reason, f.action
-        event.facts = [{"label": a, "value": b} for a, b in f.facts]
+        # What a computer kept while it was offline can be older than what is known here.
+        if last_at >= event.last_at:
+            event.level, event.evidence, event.title = f.level, f.evidence, f.title[:300]
+            event.reason, event.action = f.reason, f.action
+            event.facts = [{"label": a, "value": b} for a, b in f.facts]
+        event.first_at = min(event.first_at, first_at)
         event.last_at = max(event.last_at, last_at)
-        event.seen = _merge(event.seen, entry.seen)
-        event.subjects = _merge(event.subjects, entry.subjects)
+        event.seen = merge(event.seen, entry.seen)
+        event.subjects = merge(event.subjects, entry.subjects)
     db.flush()
     # Not only for new events: a known one may now share an address with another.
     news = incidents.group(db, device_id, now) or news
     subjects = {s for f in found.values() for s in f.subjects}
     return Result(news, frozenset(incidents.addresses(subjects)))
+
+
+def verdicts(db: Session, device_id: str) -> dict[str, tuple[str, str]]:
+    """The owner's verdicts, so that the computer can stay quiet about the same things by itself.
+
+    Whatever is missing here is open.
+    """
+    rows = db.scalars(
+        select(SecurityEvent)
+        .where(SecurityEvent.device_id == device_id, SecurityEvent.state != EventState.OPEN)
+        .order_by(SecurityEvent.reviewed_at.desc())
+        .limit(MAX_VERDICTS)
+    )
+    return {e.fingerprint: (e.state, e.reviewed_at.isoformat()) for e in rows if e.reviewed_at}
 
 
 def describe(db: Session, events: list[SecurityEvent]) -> list[EventOut]:

@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from sentinel_core.rules import plain, public_address
 from sqlalchemy.orm import Session
 
 from ..models import (
@@ -20,7 +21,6 @@ from ..models import (
     Platform,
     SecurityPolicy,
 )
-from .rules import plain, public_address
 
 Target = dict[str, Any]
 
