@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource, watchReport } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -72,6 +72,14 @@ it("leaves the verdict to a phone that checks itself", () => {
   expect(unchecked([phone])).toEqual([]);
   expect(phoneChecks(phone)?.read).toEqual(["12 apps"]);
   expect(phoneChecks(device({ platform: "android" }))).toBeNull();
+});
+
+it("reads which folders are watched, and does not guess for an older agent", () => {
+  expect(watchReport(device({ capabilities: [cap("files.watch", {})] }))).toBeNull();
+  const row = { label: "Documents", files: 12, problem: null, unchanging: false };
+  const report = watchReport(device({ capabilities: [cap("files.watch", { on: true, watched: [row, { files: 1 }, { label: "Folder 4", files: "x" }], looked_at: null })] }));
+  expect(report?.watched).toEqual([row, { label: "Folder 4", files: null, problem: null, unchanging: false }]);
+  expect(report?.lookedAt).toBeNull();
 });
 
 it("names devices whose protection was not checked", () => {

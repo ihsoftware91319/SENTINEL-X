@@ -181,3 +181,49 @@ def test_windows_firewall_is_changed_and_changed_back_for_real(owner, agent):
     report(agent)
     assert state(owner, action_id)["state"] == "undone"
     assert in_windows(action_id) == 0
+
+
+def test_a_warning_about_files_arrives_without_their_names(owner, agent, state, tmp_path):
+    """Neither the database nor what the AI would read may hold a name from the owner's folder."""
+    from sentinel_agent import watch
+    from sentinel_agent.guard import Guard
+    from sentinel_agent.history import History
+
+    from sentinel_backend.services import analyst, evidence
+
+    folder = tmp_path / "Divorce papers"
+    folder.mkdir()
+    files = [folder / f"Letter to lawyer {n}.pdf" for n in range(15)]
+    for f in files:
+        f.write_bytes(b"%PDF-1.7" + os.urandom(5000))
+    history = History()
+    guard = Guard(history, lambda *_: None)
+    guard.files = watch.current = watch.Watch(tmp_path / "agent")
+    try:
+        guard.files.choice.add(folder)
+        guard.files.choice.add(files[0], unchanging=True)
+        watcher = watch.Watcher(guard.files, guard, lambda: history)
+        watcher.once(history)
+        for f in files:
+            f.write_bytes(os.urandom(5000))
+        guard.files._kept_due = 0
+        watcher.once(history)
+        runner.run(agent, 30, threading.Event(), once=True, guard=guard)
+    finally:
+        watch.current = None
+    got = {e["rule"]: e for e in owner.get(f"{API}/events").json()["items"]}
+    assert got["files.scrambled"]["title"] == "Files are being made unreadable in: Folder 1"
+    assert got["files.kept"]["title"] == "Item 2 that you keep unchanged was changed"
+    d = owner.get(f"{API}/devices/{agent.device_id}").json()
+    [found] = [c for c in d["capabilities"] if c["key"] == "files.watch"]
+    assert found["data"]["on"] and found["data"]["watched"][0]["files"] == 15
+    with state.db.read() as db:
+        read = evidence.about_question(db, state.settings, "What happened to my files?")
+    records = read.records
+    assert analyst.STEPS["stop_ransomware"].fits(read)
+    assert any("made unreadable" in r.text for r in records)
+    stored = b"".join(f.read_bytes() for f in state.settings.data_dir.glob("*.db*"))
+    texts = [str(got), str(d), *(r.text for r in records)]
+    for private in ("Divorce", "lawyer", tmp_path.name):
+        assert not any(private in t for t in texts)
+        assert private.encode() not in stored

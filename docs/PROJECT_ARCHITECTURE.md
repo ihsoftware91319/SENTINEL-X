@@ -126,6 +126,23 @@ flowchart LR
 | Automatic start has no administrator rights | The program files can be changed by any of your programs, so malware could use such a task to gain full control |
 | A window takes over from the background | Two agents would report everything twice, and administrator checks need a window |
 
+## Watching files
+
+`files.py` compares a folder with its last state and decides whether a changed file still looks like a file.
+`watch.py` holds the owner's choice, the files that should stay the same, and a thread that repeats the look.
+
+| Decision | Reason |
+|---|---|
+| Compare names, sizes and times instead of listening for events | Windows drops events under load, which is when ransomware runs. A look at 90,000 files took 0.2 s on a Linux server. |
+| Wait 30 times as long as a look took, 10 s to 5 min | The cost stays near 3% of one processor core, however many files there are |
+| Only a file of a known kind that turned into noise counts | Unzipping, git, npm and copying create or change thousands of files, but these stay readable |
+| A new file is read only where a known one vanished | So a large installation is not read at all |
+| Its own thread, history connection and alert | The other checks can take a minute |
+| The rules get "Folder 4", never a path | What a rule says reaches the dashboard and, if you use it, the online AI |
+| Folders are chosen on the computer, not in the dashboard | The backend would have to learn the names, and could turn the watch off |
+| No decoy files | They would clutter your folders, and the rule needs few files anyway |
+| It never stops a program or changes a file | It cannot tell which program did it, and a wrong guess would lose your work |
+
 ## A phone that protects itself
 
 The Android app has the same parts: `Apps.kt` reads, `Rules.kt` judges, `History.kt` keeps events in

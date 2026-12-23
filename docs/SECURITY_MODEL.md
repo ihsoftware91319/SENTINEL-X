@@ -18,6 +18,7 @@
 | Critical actions | Revoke, delete and every change to a computer ask for the password again |
 | Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
 | Checks without the backend | The agent judges, records and alerts by itself. A false or silent backend cannot stop that. |
+| Watched files | Off until you choose folders on the computer itself. Read only. Names and contents stay there; the backend gets counts and neutral labels. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
@@ -39,8 +40,15 @@
   first report, and the first one after switching the agent to or from administrator, only set a
   starting point.
 - **Detection finds only what its rules describe.** Fixed rules look at names, folders, commands,
-  ports and sign-in counts. They do not read file contents or check signatures. No event does not
+  ports and sign-in counts. They do not search files for malware or check signatures. No event does not
   mean no malware, so keep Defender on.
+- **The ransomware warning comes after the first files are damaged, and stops nothing.** It notices known
+  kinds of files that turn into noise. It misses ransomware that leaves the start of each file intact, damages
+  fewer than ten files an hour, writes its output as text, only deletes files, or works outside the folders you chose. It
+  does not see which program did it, nor what happened while the agent was not running.
+- **The names of affected and kept files are stored on the computer unencrypted,** in the agent's folder. The names of
+  affected files go after 90 days, or when 2,000 newer ones exist.
+- **Files that exist only in the cloud are not opened,** because that would download them, so they are not judged.
 - **Sign-ins are checked only when the agent runs as administrator.** Windows may also be set not to
   record failed sign-ins. The Threat Center says so when either applies.
 - **Security events are not chained like the audit log.** Someone who can write the database can
@@ -110,6 +118,9 @@ The list of apps on a phone stays there. Only an app that a rule points out is s
 With anti-theft on, the phone keeps only the latest time of each sign, such as the last unlock, and no history
 of them. The estimate goes to your computer with each report, which keeps the newest one. The phone's
 location is never read, nothing is scanned over Bluetooth, and the SIM's number is not read.
+
+Of watched files, the first 4 KB of those that changed are read on the computer to see whether they turned into
+noise, and files you keep unchanged are read whole to compare them. Neither content nor names are sent.
 
 Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
 traffic is not decrypted.

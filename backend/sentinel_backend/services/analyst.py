@@ -199,6 +199,12 @@ def _has_event(ev: Evidence) -> bool:
     return any(r.kind == "event" for r in ev.records)
 
 
+def _files_unreadable(ev: Evidence) -> bool:
+    return any(
+        r.kind == "event" and "Files are being made unreadable" in r.text for r in ev.records
+    )
+
+
 _ADDRESS = re.compile(
     r"(?<![\w.:])(?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7})", re.I
 )
@@ -211,6 +217,11 @@ def _has_public_address(ev: Evidence) -> bool:
 
 
 STEPS = {
+    "stop_ransomware": Step(
+        "If you are not encrypting files yourself, disconnect the internet and unplug backup drives "
+        "now. If more files keep changing, switch the computer off.",
+        "a record says that files are being made unreadable", _files_unreadable, "/m/files",
+    ),
     "review_event": Step(
         "Open the event in the Threat Center and say whether you recognise it.",
         "an event is not reviewed yet", _has_event, "/m/threats",

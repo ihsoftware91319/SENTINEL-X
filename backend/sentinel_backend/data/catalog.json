@@ -66,9 +66,14 @@
    "summary": "Windows Defender Firewall rules with approval."
   },
   {
+   "id": "files",
+   "name": "Ransomware and Files",
+   "summary": "Warns when files in folders you choose are made unreadable, or change when they should not."
+  },
+  {
    "id": "forensics",
    "name": "Digital Forensics",
-   "summary": "Timelines, evidence and integrity."
+   "summary": "Timelines and evidence."
   },
   {
    "id": "vault",
@@ -353,18 +358,6 @@
     "android": null
    },
    "note": "Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal rights, so sign-ins and firewall changes still need the agent in an administrator window. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
-  },
-  {
-   "id": "ransomware",
-   "module": "windows",
-   "name": "Ransomware early warning",
-   "classification": "LIMITED",
-   "state": "PLANNED",
-   "capability": {
-    "windows": "files.watch",
-    "android": null
-   },
-   "note": "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."
   },
   {
    "id": "connections",
@@ -715,6 +708,30 @@
    "note": "Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on Windows 11."
   },
   {
+   "id": "ransomware",
+   "module": "files",
+   "name": "Ransomware early warning",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "files.watch",
+    "android": null
+   },
+   "note": "Off until you choose folders on the computer. Warns within seconds to a few minutes, after about ten files became unreadable. It cannot stop the program or restore files, and does not see which program did it. Tested with made-up files on Linux and Windows Server, never with real ransomware and not yet on the laptop."
+  },
+  {
+   "id": "fim",
+   "module": "files",
+   "name": "File integrity monitoring",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "files.watch",
+    "android": null
+   },
+   "note": "Reports any change to files or folders you name, and to the Windows hosts file and PowerShell's start script. Tested on Linux and Windows Server, not yet on the laptop."
+  },
+  {
    "id": "timeline",
    "module": "forensics",
    "name": "Event timeline",
@@ -722,18 +739,6 @@
    "state": "PLANNED",
    "capability": {
     "windows": null,
-    "android": null
-   },
-   "note": ""
-  },
-  {
-   "id": "fim",
-   "module": "forensics",
-   "name": "File integrity monitoring",
-   "classification": "NOW",
-   "state": "PLANNED",
-   "capability": {
-    "windows": "files.watch",
     "android": null
    },
    "note": ""

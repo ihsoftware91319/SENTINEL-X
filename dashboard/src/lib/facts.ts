@@ -43,7 +43,7 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "firewall.manage": "Firewall changes",
   "defender.status": "Microsoft Defender status",
   "events.security": "Windows Security log",
-  "files.watch": "File monitoring",
+  "files.watch": "Watching files",
   "power.battery": "Battery",
   "bluetooth.adapter": "Bluetooth",
   "biometric.hello": "Windows Hello sensor",
@@ -236,6 +236,20 @@ export function guardReport(device: Device): GuardReport | null {
     phase, since: typeof since === "string" ? since : null, sound: sound === true,
     last: last && typeof last === "object" ? (last as GuardRun) : null, problem: found.status === "AVAILABLE" ? null : found.detail,
   };
+}
+
+export interface Watched { label: string; files: number | null; problem: string | null; unchanging: boolean }
+export interface WatchReport { on: boolean; watched: Watched[]; lookedAt: string | null; checkedAt: string }
+
+/** Which folders a computer watches, by the names it is willing to tell. Null for an agent that cannot. */
+export function watchReport(device: Device): WatchReport | null {
+  const found = device.capabilities.find((c) => c.key === "files.watch");
+  if (typeof found?.data.on !== "boolean") return null;
+  const { on, watched, looked_at } = found.data;
+  const rows = (Array.isArray(watched) ? watched : []).filter((r) => typeof r?.label === "string").map((r): Watched => ({
+    label: r.label, files: typeof r.files === "number" ? r.files : null, problem: typeof r.problem === "string" ? r.problem : null, unchanging: r.unchanging === true,
+  }));
+  return { on, watched: rows, lookedAt: typeof looked_at === "string" ? looked_at : null, checkedAt: found.checked_at };
 }
 
 const READS: Partial<Record<Item["key"], string>> = {

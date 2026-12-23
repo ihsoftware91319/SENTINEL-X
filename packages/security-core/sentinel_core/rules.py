@@ -66,6 +66,9 @@ RULES: list[Rule] = []
 
 # Not a list that is sent: the state of Defender and the firewall, judged only on the computer.
 PROTECTION = "protection"
+# Not a list that is sent either: counts from the files the owner chose to watch. The names of the
+# files are left out here, because what a rule says also reaches the dashboard.
+FILES = "files"
 
 
 def rule(id: str, name: str, *kinds: str) -> Callable[[Check], Check]:
@@ -710,6 +713,64 @@ def _defender(lists: Lists) -> Iterator[Finding]:
                 ("Severity", {"high": "High or severe"}.get(i["severity"], i["severity"])),
             ),
             (i["key"],), subjects=about(file=i["path"]), **_span([i]),
+        )  # fmt: skip
+
+
+# --- Files --------------------------------------------------------------------------------
+
+# Few, because every single one was a readable file before and holds only noise now.
+SCRAMBLED_FILES, SCRAMBLED_WITH_NOTE = 10, 3
+
+
+@rule(
+    "files.scrambled",
+    f"At least {SCRAMBLED_FILES} files in the folders you watch became unreadable within an hour",
+    FILES,
+)
+def _scrambled(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        if i["what"] != "scrambled":
+            continue
+        count, notes = i["count"], i["notes"]
+        if count < (SCRAMBLED_WITH_NOTE if notes else SCRAMBLED_FILES):
+            continue
+        yield Finding(
+            SUSPICIOUS, INFERRED, f"Files are being made unreadable in: {i['label']}",
+            "Documents, pictures or other files turned into data that looks random, which is what "
+            "ransomware does. An encryption tool that you use yourself looks the same."
+            + (" A file with a name like a ransom note appeared as well." if notes else ""),
+            "If you are not encrypting files yourself, disconnect the internet and unplug backup "
+            "drives now. If more files keep changing, switch the computer off. Do not pay and do "
+            "not delete anything. On this computer, sentinel-agent watch report lists the files.",
+            known(
+                ("Files made unreadable in the last hour", count), ("Folders", i["label"]),
+                ("Names like a ransom note", notes or None),
+            ),
+            (i["day"],),
+        )  # fmt: skip
+
+
+_KEPT = {"changed": "was changed", "gone": "is gone", "added": "has new files"}
+
+
+@rule("files.kept", "A file that should stay the same was changed", FILES)
+def _kept(lists: Lists) -> Iterator[Finding]:
+    for i in lists.items:
+        if i["what"] != "kept":
+            continue
+        # Docker, VPN and developer tools change the files of Windows on this list too.
+        yield Finding(
+            UNUSUAL if i["system"] else SUSPICIOUS, OBSERVED,
+            f"{i['label']} "
+            + ("was created" if i["system"] and i["change"] == "added" else _KEPT[i["change"]]),
+            i["why"] if i["system"] else "You asked SENTINEL X to tell you when this changes.",
+            "If neither you nor a program you installed did this, scan with Microsoft Defender. On "
+            "this computer, sentinel-agent watch report says which file it was.",
+            known(
+                ("Changed files", i["changed"] or None), ("Missing files", i["gone"] or None),
+                ("New files", i["added"] or None),
+            ),
+            (i["key"], i["day"]),
         )  # fmt: skip
 
 

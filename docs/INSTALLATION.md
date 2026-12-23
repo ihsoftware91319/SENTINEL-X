@@ -52,6 +52,10 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 | `status` | Show whether it runs, its last check and what still waits for the dashboard |
 | `events`, `events --all` | Show what was found on this computer, without the dashboard |
 | `test-alert` | Show a test notification |
+| `watch on`, `off`, `status` | Warn when files on the Desktop, in Documents or Pictures are made unreadable |
+| `watch add PATH`, `watch remove PATH` | Watch another folder, or stop. With `--unchanging`, report every change to it. |
+| `watch report` | Names of the files that were made unreadable or changed |
+| `watch test` | A drill with made-up files in a temporary folder |
 | `autostart on`, `off`, `status` | Start by itself when you sign in to Windows |
 | `forget` | Delete the local key. The history in `history.db` stays. |
 | `remove-blocks` | Remove every firewall rule SENTINEL X made. Needs administrator, works without the backend. |
@@ -80,6 +84,28 @@ Off until you turn it on. Open Git Bash with **Run as administrator** once for t
 
 The backend and dashboard do not start by themselves. The agent does not need them to check and
 alert, and sends what it found when you start them.
+
+## Ransomware warning
+
+Off until you choose folders. This takes Desktop, Documents and Pictures, wherever Windows keeps them:
+
+```bash
+.venv/Scripts/sentinel-agent watch on
+```
+
+```bash
+.venv/Scripts/sentinel-agent watch test
+```
+
+- The agent must be running. It notices the choice by itself, without a restart.
+- If the warning appears and you are not encrypting files yourself: disconnect the internet, unplug backup
+  drives, and switch the computer off if more files keep changing. `watch report` lists the files.
+- Encrypting ten or more of your own files with a tool sets it off too. Mark that event as expected.
+- For another folder: `watch add "/d/Work"`. For a file that should never change: `watch add PATH --unchanging`.
+- `node_modules`, `.git`, `.venv` and similar folders inside are skipped. At most 100,000 files per folder.
+- It only warns, after the first files are damaged. Keep a copy of important files on a drive that is not
+  always plugged in. Windows itself can block unknown programs from changing your folders, under Windows
+  Security, Virus and threat protection, Manage ransomware protection.
 
 ## Threat databases (optional)
 

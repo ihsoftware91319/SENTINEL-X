@@ -152,11 +152,14 @@ class Link:
         self.due = 0.0
         self._failures = 0
         self._capabilities_due = self._events_due = self._events_blocked = 0.0
+        self._files_seen = 0
 
     def greet(self, stop: threading.Event) -> None:
         """Before the checks, so that the owner's verdicts are known when they run."""
-        if time.monotonic() >= self._capabilities_due:
+        files = self.guard.files.revision if self.guard.files else 0
+        if time.monotonic() >= self._capabilities_due or files != self._files_seen:
             report_capabilities(self.client)
+            self._files_seen = files
             self._capabilities_due = time.monotonic() + CAPABILITY_REFRESH_SECONDS
         answer = self.client.send("POST", "heartbeat", reading())
         self.interval = answer["heartbeat_interval_seconds"]

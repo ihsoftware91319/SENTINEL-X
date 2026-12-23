@@ -3,7 +3,8 @@
  * machine, real browser. Only the threat databases and the AI on the internet, Ollama (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -544,7 +545,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
-    expect(await links.count()).toBe(21);
+    expect(await links.count()).toBe(22);
     for (const link of await links.all()) {
       const name = (await link.innerText()).split("\n")[0]!;
       await link.click();
@@ -565,9 +566,29 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("The history is off. You can turn it on in Settings.")).toBeVisible();
   });
 
+  await test.step("files made unreadable on the computer raise a warning without their names", async () => {
+    const folder = join(dir, "Private folder");
+    mkdirSync(folder);
+    const files = Array.from({ length: 24 }, (_, n) => join(folder, `Salary ${n}.pdf`));
+    for (const f of files) writeFileSync(f, Buffer.concat([Buffer.from("%PDF-1.7"), randomBytes(5000)]));
+    await page.goto(`${base}/m/files`);
+    await expect(page.getByText("No folder is watched for ransomware")).toBeVisible();
+    await shot(page, "40-files-off");
+    const local = async (...args: string[]) => (await run(join(bin, "sentinel-agent"), args, { env: agentEnv() })).stdout;
+    expect(await local("watch", "add", folder)).toContain("1. Folder 1: ");
+    const row = page.getByRole("list", { name: "Files on E2E machine" });
+    await expect(row).toContainText("24 files", { timeout: 60_000 });
+    await expect(page.getByText("Watching", { exact: true })).toBeVisible();
+    for (const f of files.slice(0, 14)) writeFileSync(f, randomBytes(5000));
+    await expect(page.getByText("Files are being made unreadable in: Folder 1")).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/Salary|Private folder/)).toHaveCount(0);
+    await shot(page, "41-files-warning");
+    expect(await local("watch", "report")).toContain("Salary 3.pdf");
+  });
+
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/automation", "/m/analyst"]) {
+    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/automation", "/m/analyst"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
@@ -576,6 +597,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       if (path === "/") await shot(page, "07-mobile");
       if (path === "/m/network") await shot(page, "28-mobile-radar");
       if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
+      if (path === "/m/files") await shot(page, "42-mobile-files");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
       if (path === "/m/analyst") await shot(page, "27-mobile-analyst");
     }

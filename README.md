@@ -3,12 +3,12 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.8.0, early.** You can enroll a computer and see its real status, processes, services,
+**Status: 0.10.0, early.** You can enroll a computer and see its real status, processes, services,
 startup items, software and connections, plus a history of what changed. Fixed rules point out
 suspicious and unusual activity, with the reason, the evidence and what to do. Related events are
 joined into incidents. If you add your own keys, threat databases on the internet can say what they
 know about an address. With your approval for each change, it can block an address, a port or a
-program in Windows Firewall, and undo that. Each computer also checks itself: it keeps its own
+program in Windows Firewall, and undo that. Each computer also checks itself: it warns when files in folders you choose are made unreadable, as ransomware does, keeps its own
 history and shows Windows notifications while the backend is off. A language model can explain events
 and answer questions, with the records behind each statement. It runs on your own computer with Ollama,
 or online with your own key, after showing you what would be sent. It cannot change anything. Everything you do is kept in a
