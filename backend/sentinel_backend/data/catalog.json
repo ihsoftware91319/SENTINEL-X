@@ -151,6 +151,30 @@
    "note": "Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop."
   },
   {
+   "id": "replay",
+   "module": "overview",
+   "name": "Threat replay",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "net.connections",
+    "android": null
+   },
+   "note": "Only recorded moments. Which program started another is not recorded. Not yet tried on the laptop."
+  },
+  {
+   "id": "calm",
+   "module": "overview",
+   "name": "Calm mode and sounds",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Needs the dashboard to be open. Sounds are off by default. Not yet tried on the laptop."
+  },
+  {
    "id": "ask",
    "module": "overview",
    "name": "Ask bar",

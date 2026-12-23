@@ -35,6 +35,11 @@ it is for icons and marks, not for text.
 - **Rewind:** the strip under the space is the slider's track. Its height is the number of connected
   addresses, a gap means that nothing was reported, and a red or yellow line is an open event. In the
   past nothing moves, and walls are dotted, because their state is not kept.
+- **Replay:** one step per record, with its time. A change that only happened shortly before says that
+  this proves no link.
+- **Calm:** the space alone, dimmed, with the time and how fresh the data is. Silence must not look like
+  safety, so a lost connection ends it.
+- **Sound:** two quiet notes, off by default, and never the only sign of anything.
 - **Device:** a hexagon with one side per check, in the order of its list. Grey means not checked.
 - **Frame:** square panels with two cyan corner marks. No glow and no drop shadow.
 - **Posture:** a state in words, never a score, because nothing measures one.

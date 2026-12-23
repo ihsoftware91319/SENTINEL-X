@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
+import { SoundToggle } from "@/components/sound";
 import { Button, Dialog, ErrorNote, Field, Loading, PageHeader, Panel } from "@/components/ui";
 import { api, type HistoryState, type Session, type SystemInfo } from "@/lib/api";
 import { ago, bytes } from "@/lib/facts";
@@ -117,6 +118,10 @@ export default function SettingsPage() {
         <div className="min-w-0 space-y-5">
           <Sessions />
           <History />
+          <Panel title="Sounds">
+            <p className="mb-4 max-w-[70ch] text-soft">Two soft notes when something new needs you, while the dashboard is open in this browser. Off unless you turn them on. A browser allows them only after you have clicked on the page.</p>
+            <SoundToggle />
+          </Panel>
           <Panel title="System">
             {system.isPending && <Loading />}
             <ErrorNote error={system.error} />

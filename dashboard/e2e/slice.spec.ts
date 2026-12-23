@@ -395,6 +395,49 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "33-fly-event");
   });
 
+  await test.step("an event is replayed from its records", async () => {
+    const panel = page.getByRole("complementary", { name: "Details" });
+    await page.goto(base);
+    await panel.getByRole("list", { name: "Needs you" }).getByRole("button", { name: /^powershell\.exe is connected/ }).click();
+    await panel.getByRole("button", { name: "Replay it step by step" }).click();
+    const steps = panel.getByRole("list", { name: "Steps" });
+    await expect(steps.getByRole("button").first()).toContainText("powershell.exe was connected to 93.184.216.34");
+    await panel.getByRole("button", { name: "Next step" }).click();
+    await expect(steps.locator("[aria-current=step]")).toContainText("powershell.exe is connected to the internet");
+    await shot(page, "37-replay");
+    await panel.getByRole("button", { name: "End replay" }).click();
+    await expect(panel.getByRole("button", { name: /^Block 93\.184\.216\.34/ })).toBeVisible();
+  });
+
+  await test.step("calm mode ends by a key, and by something new", async () => {
+    const event = await page.evaluate(async () => {
+      const page = await (await fetch("/api/v1/events?limit=200", { headers: { "X-Sentinel-Request": "1" } })).json() as { items: { id: number; title: string }[] };
+      return page.items.find((e) => e.title.startsWith("Torch"))!.id;
+    });
+    const review = (state: string) => page.evaluate(([id, to]) => fetch(`/api/v1/events/${id}/review`, {
+      method: "POST", headers: { "X-Sentinel-Request": "1", "Content-Type": "application/json" }, body: JSON.stringify({ state: to }),
+    }).then((r) => r.status), [event, state] as const);
+    // A real full screen would keep the later steps from changing the size of the window.
+    await page.addInitScript(() => { Reflect.deleteProperty(Element.prototype, "requestFullscreen"); });
+    await page.goto(base);
+    const calm = page.getByRole("button", { name: "Leave calm mode" }), panel = page.getByRole("complementary", { name: "Details" });
+    await expect(page.getByRole("button", { name: "Sounds" })).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "Calm mode", exact: true }).click();
+    await expect(calm).toContainText(/Nothing new\. \d+ things were already waiting/);
+    await expect(panel).toHaveCount(0);
+    await shot(page, "38-calm");
+    await page.keyboard.press("a");
+    await expect(calm).toHaveCount(0);
+
+    expect(await review("expected")).toBe(200);
+    await expect(panel.getByRole("list", { name: "Needs you" })).not.toContainText("Torch");
+    await page.getByRole("button", { name: "Calm mode", exact: true }).click();
+    await expect(calm).toBeVisible();
+    expect(await review("open")).toBe(200);
+    await expect(calm).toHaveCount(0);
+    await expect(panel.getByRole("heading", { name: "Torch has no icon but may use sensitive data" })).toBeVisible();
+  });
+
   await test.step("the AI analyst explains an event, and what it made up is left out", async () => {
     await page.goto(`${base}/m/threats`);
     const explain = page.getByRole("button", { name: /^Explain with AI: Port \d+ is open/ }).first();

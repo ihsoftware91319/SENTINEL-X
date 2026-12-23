@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, History } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Coverage, Device, Item, SecurityEvent, User } from "@/lib/api";
@@ -12,15 +12,16 @@ import type { Program } from "@/lib/radar";
 import { MeterRow } from "./charts";
 import { POSTURE, STATE } from "./command";
 import { plural, programTitle } from "./radar-map";
+import { ReplayView, type ReplayState } from "./replay";
 import { EventRow, LEVEL } from "./threats";
-import { cx, ErrorNote, PresenceLabel } from "./ui";
+import { Button, cx, ErrorNote, PresenceLabel } from "./ui";
 
 export type Go = (place: Place) => void;
 
 /** The picture. Everything in it is also in the panel, as text and buttons. */
-export function FlyCanvas({ space, place, go }: { space: Space; place: Place; go: Go }) {
+export function FlyCanvas({ space, place, go, bare }: { space: Space; place: Place; go: Go; bare: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null);
-  const latest = useRef(go);
+  const latest = useRef(go), refit = useRef(() => {});
   useEffect(() => { latest.current = go; }, [go]);
   useEffect(() => {
     const around = box.current!;
@@ -29,14 +30,16 @@ export function FlyCanvas({ space, place, go }: { space: Space; place: Place; go
     const fit = () => {
       const { width, height } = around.getBoundingClientRect();
       // From this width on, the panel lies over the right side of the picture.
-      if (width && height) s.resize(width, height, window.innerWidth >= 1024 ? { right: 400, top: 40, bottom: 160 } : { right: 0, top: 72, bottom: 44 });
+      if (width && height) s.resize(width, height, around.dataset.bare ? { right: 0, top: 20, bottom: window.innerWidth >= 700 ? 20 : 170 } : window.innerWidth >= 1024 ? { right: 400, top: 40, bottom: 160 } : { right: 0, top: 72, bottom: 44 });
     };
+    refit.current = fit;
     const watch = new ResizeObserver(fit);
     watch.observe(around);
     return () => { watch.disconnect(); s.destroy(); };
   }, []);
+  useEffect(() => { refit.current(); }, [bare]);
   useEffect(() => { scene.current?.set(space, place); }, [space, place]);
-  return <div ref={box} className="absolute inset-0"><canvas ref={canvas} aria-hidden className="block h-full w-full touch-none" /></div>;
+  return <div ref={box} data-bare={bare || undefined} className="absolute inset-0"><canvas ref={canvas} aria-hidden className="block h-full w-full touch-none" /></div>;
 }
 
 const ROW = "flex min-h-10 w-full items-center gap-3 border-t border-line py-2 text-left transition-colors hover:text-accent-bright";
@@ -67,6 +70,8 @@ export interface PanelProps {
   situation: Situation; user: User | undefined; now: number; problem: unknown;
   /** The earlier moment that is shown, or null for now. */
   past: number | null;
+  /** The records of the event that is open, once there are enough of them to walk through. */
+  replay: ReplayState | null; offer: (() => void) | null;
 }
 
 const moment = (t: number) => new Date(t).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
@@ -227,10 +232,11 @@ export function FlyPanel(props: PanelProps) {
   return (
     <aside aria-label="Details" className="frame border-line bg-panel max-lg:border-t lg:absolute lg:top-5 lg:right-5 lg:w-88 lg:border">
       <div ref={box} className="p-4 sm:p-5 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-        {props.past !== null ? <Past {...props} past={props.past} /> : !device ? <Home {...props} /> : event ? (
+        {props.replay && event ? <ReplayView title={event.title} replay={props.replay} /> : props.past !== null ? <Past {...props} past={props.past} /> : !device ? <Home {...props} /> : event ? (
           <>
             <h2 tabIndex={-1} className="sr-only">Security event</h2>
             <ul className="-mx-4 -my-4 sm:-mx-5"><EventRow e={event} device={device} owner={user?.role === "owner"} now={now} /></ul>
+            {props.offer && <Button className="mt-4 w-full" onClick={props.offer}><History size={16} aria-hidden /> Replay it step by step</Button>}
           </>
         ) : program ? <ProgramView {...props} device={device} program={program} /> : (
           <>

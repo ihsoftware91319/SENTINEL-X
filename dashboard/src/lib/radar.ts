@@ -29,11 +29,13 @@ export interface Radar { programs: Program[]; inside: number; open: OpenPort[] }
 
 const SERIOUS: ThreatLevel[] = ["unusual", "suspicious", "malicious"];
 
-/** Whether an event names this address, with or without the port. Never a part of a longer address. */
-function names(event: SecurityEvent, i: Item): boolean {
-  const wanted = [String(i.remote_address), endpoint(i.remote_address, i.remote_port)];
-  return [event.title, ...event.facts.map((f) => f.value), ...event.seen]
-    .some((t) => t.split(/[\s,;()]+/).some((word) => wanted.includes(word.replace(/\.$/, ""))));
+/** Whether an event names this address, never as a part of a longer one. Without a port, any port counts. */
+export function names(event: SecurityEvent, address: string, port: number | null): boolean {
+  const bare = endpoint(address, "");
+  return [event.title, ...event.facts.map((f) => f.value), ...event.seen].some((t) => t.split(/[\s,;()]+/).some((part) => {
+    const word = part.replace(/\.$/, "");
+    return word === address || (port === null ? word.startsWith(bare) : word === endpoint(address, port));
+  }));
 }
 
 /** Arranges one snapshot of connections by program and by who is on the other side. */
@@ -59,7 +61,7 @@ export function radar(items: Item[], events: SecurityEvent[]): Radar {
     peer.active ||= i.state === "established" || i.protocol === "udp";
     if (typeof i.remote_port === "number" && !peer.ports.includes(i.remote_port)) peer.ports.push(i.remote_port);
     for (const e of events) {
-      if (names(e, i) && (!peer.event || SERIOUS.indexOf(e.level) > SERIOUS.indexOf(peer.event.level))) peer.event = { id: e.id, title: e.title, level: e.level };
+      if (names(e, i.remote_address, typeof i.remote_port === "number" ? i.remote_port : null) && (!peer.event || SERIOUS.indexOf(e.level) > SERIOUS.indexOf(peer.event.level))) peer.event = { id: e.id, title: e.title, level: e.level };
     }
   }
   return {
