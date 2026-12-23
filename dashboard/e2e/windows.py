@@ -10,7 +10,7 @@ import sys
 import threading
 
 from cryptography.hazmat.primitives.asymmetric import ec
-from sentinel_agent import __version__, capabilities, firewall, inventory, runner
+from sentinel_agent import __version__, capabilities, firewall, guard, inventory, runner
 from sentinel_agent.client import Client
 
 rules = [
@@ -65,7 +65,8 @@ def detect():
 firewall.powershell = powershell
 firewall.is_elevated = lambda: True
 runner.detect = detect
-runner.COLLECTORS = {"firewall": inventory.COLLECTORS["firewall"]}
+guard.WINDOWS = False  # The real state of this machine is not part of the test.
+guard.COLLECTORS = {"firewall": inventory.COLLECTORS["firewall"]}
 if sys.platform != "win32":
     inventory.COLLECTORS["firewall"] = inventory.Collector(firewall.firewall, 900)
 

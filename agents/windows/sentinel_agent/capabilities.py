@@ -325,6 +325,24 @@ def _hello() -> Result:
     return Result("NOT_TESTED", "A biometric sensor is present. Sign-in with it was not tested.")
 
 
+@probe("agent.autostart", windows_only=True)
+def _autostart() -> Result:
+    from . import autostart  # Not at the top: it needs powershell() from here.
+
+    on = autostart.state() is not None
+    text = "On. The agent starts when you sign in." if on else "Off. You start the agent yourself."
+    return Result("AVAILABLE", text, {"on": on})
+
+
+@probe("agent.alerts", windows_only=True)
+def _alerts() -> Result:
+    from . import alerts
+
+    if reason := alerts.turned_off():
+        return Result("PERMISSION_REQUIRED", reason)
+    return Result("AVAILABLE", "This computer can show alerts without the dashboard.")
+
+
 def detect() -> list[dict[str, Any]]:
     """Run every probe. Four at a time, since PowerShell start-up dominates on Windows."""
     with ThreadPoolExecutor(max_workers=4) as pool:

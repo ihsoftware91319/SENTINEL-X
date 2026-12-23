@@ -259,6 +259,42 @@
    "note": "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows must be set to record failed sign-ins. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
+   "id": "local-protection",
+   "module": "windows",
+   "name": "Protection without the dashboard",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "system.info",
+    "android": null
+   },
+   "note": "The agent runs the detection rules itself, keeps events and incidents for 90 days, and sends what is new when the dashboard is back. Threat database matches still need the dashboard. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
+  },
+  {
+   "id": "local-alerts",
+   "module": "windows",
+   "name": "Alerts on the computer",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "agent.alerts",
+    "android": null
+   },
+   "note": "A Windows notification for anything suspicious or worse. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
+  },
+  {
+   "id": "autostart",
+   "module": "windows",
+   "name": "Automatic start",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "agent.autostart",
+    "android": null
+   },
+   "note": "Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal rights, so sign-ins and firewall changes still need the agent in an administrator window. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
+  },
+  {
    "id": "ransomware",
    "module": "windows",
    "name": "Ransomware early warning",

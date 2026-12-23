@@ -16,14 +16,14 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from sqlalchemy import select, update
+from sentinel_core.rules import public_address
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..errors import ApiError
 from ..models import EvidenceClass, IntelAnswer, IntelService, InventoryKind, Verdict
 from ..schemas import IntelAnswerOut
 from ..security import utcnow
-from .rules import public_address
 
 if TYPE_CHECKING:
     from ..state import AppState
@@ -157,13 +157,17 @@ class Queue:
     lock: threading.Lock = field(default_factory=threading.Lock)
     waiting: dict[str, _Waiting] = field(default_factory=dict)
 
-    def add(self, address: str, event: bool, source: tuple[str, str], item: dict[str, Any]) -> None:
+    def add(
+        self, address: str, event: bool, source: tuple[str, str], item: dict[str, Any] | None
+    ) -> None:
+        """Without an item the answer is only kept, and no rule runs on it."""
         with self.lock:
             if address not in self.waiting and len(self.waiting) >= MAX_WAITING:
                 return
             entry = self.waiting.setdefault(address, _Waiting())
             entry.event |= event
-            entry.items[(*source, item["key"])] = item
+            if item:
+                entry.items[(*source, item["key"])] = item
 
     def take(self) -> tuple[str, _Waiting] | None:
         with self.lock:
@@ -242,6 +246,17 @@ def enqueue(
             continue
         if address in found or every:
             state.intel.add(address, address in found, (device_id, kind), item)
+
+
+def enqueue_found(state: "AppState", device_id: str, found: frozenset[str]) -> None:
+    """The same for events a computer kept while it was offline. The connections are gone by now."""
+    with state.db.read() as db:
+        if not db.scalar(select(func.count()).select_from(IntelService)):
+            return
+    for address in found:
+        # An IPv6 address may be a device at home, and nothing is left to tell by.
+        if ipaddress.ip_address(address).version == 4:
+            state.intel.add(address, True, (device_id, "events"), None)
 
 
 # --- Asking --------------------------------------------------------------------------------

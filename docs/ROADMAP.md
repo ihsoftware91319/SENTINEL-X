@@ -34,12 +34,22 @@
 - [x] Firewall rules listed. Block an address, port or program, undo it, and turn the firewall on
 - [x] Optional policies that prepare a request
 
+## Done in 0.6.0
+
+- [x] The agent runs the detection rules itself, also without a backend or an enrollment
+- [x] Events and incidents kept on the computer, readable without the dashboard
+- [x] Windows notifications for what is suspicious or worse
+- [x] Events found while the backend is off arrive later, once
+- [x] Automatic start, off until you turn it on
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
   sign-ins, Defender and the firewall, and no rule gave a false alarm in the first 13 minutes.
 - [ ] Compare what it shows with Windows itself, and correct any check that misreads it
 - [x] Block and unblock one address on the Windows 10 laptop
+- [ ] Update the Windows 10 laptop to 0.6.0, see a test notification, turn automatic start on and
+  see it survive a restart
 - [ ] Try each threat database once with a real key
 - [ ] Run the agent as administrator for a day and correct any rule that is too noisy
 - [ ] Run the app on your Infinix using the list in [ANDROID_SETUP.md](ANDROID_SETUP.md)
@@ -47,16 +57,123 @@
 
 ## Next, in order
 
-1. **AI analyst** on Ollama, read-only
-2. **Anti-theft, owner presence and the Qube adapter,** after the watch test in
+The master plan asks for devices that protect themselves (its phase 6) before the AI analyst (its
+phase 7), so the order is:
+
+1. **Laptop independence.** Built in 0.6.0. Still to be tried on the Windows 10 laptop.
+2. **Phone independence.** Local checks, history and alerts in the Android app, and a queue like the
+   laptop's. Starts with apps, permissions and security settings.
+3. **AI analyst** on Ollama, read-only
+4. **Sensors, owner presence, anti-theft and the Qube adapter,** after the watch test in
    [COMPATIBILITY.md](COMPATIBILITY.md)
-3. **Vault, file integrity, ransomware warning, reports**
+5. **File integrity, ransomware warning, privacy guard, forensics timeline, reports, vault**
+6. **Design pass:** the plan's colours, fonts and the screens that are still missing. Screens for a
+   new module are built with that module.
+
+## The whole master plan
+
+Every section has a place here, so nothing gets lost. **Done** means built and tested, not that it
+was tried on your own devices. **Partly** and **not started** mean what they say.
+
+| Section of the plan | State | What exists, and what is missing |
+|---|---|---|
+| 1. Core vision | Partly | The twelve goals are covered by the sections below |
+| 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start. Missing: file integrity, and checks before you sign in |
+| 2. Independent nodes: Android | Not started | The app only collects and reports. Step 2 above. |
+| 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
+| 2. Central dashboard is optional | Partly | True for the laptop. The phone still depends on it. |
+| 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: synchronization health on a screen, and change history from while the backend was off |
+| 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
+| 4. Capability states | Done | All eight states, measured by each agent |
+| 5. Android application | Partly | Hardware, security settings, sensor list, reporting. Missing: modules B to F and a local database (Room) |
+| 6. Windows application | Partly | 8 of 12 modules. Missing: file integrity, local reports, AI analyst. Incident response is limited to firewall changes. |
+| 7. Network intelligence | Partly | Live connections, addresses, three threat databases. Missing: DNS, bandwidth trends, connection history, topology, network discovery, and the levels "low risk" and "verified safe" |
+| 8. AI security intelligence | Not started | Approvals and the three action classes exist without AI. Step 3 above. |
+| 9. Smartwatch | Not started | Researched. No public interface was found. Needs a test with the watch. |
+| 10. Owner presence and anti-theft | Not started | Step 4 above |
+| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics. Missing: the other ten. |
+| 12. Technology | Partly | As planned, except no Framer Motion and no Room yet. PostgreSQL is prepared but untested. |
+| 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
+| 13. Colours | Not started | The plan's ten colours are listed below. The dashboard uses another dark palette. |
+| 13. Fonts | Not started | The plan asks for Inter, Space Grotesk and JetBrains Mono. The dashboard uses IBM Plex. |
+| 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
+| 14. The 34 screens | Partly | See the table below |
+| 15. Flagship experiences | Partly | Command center and device page are basic. Network Radar has no map. Investigation has no workspace. |
+| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence and approvals. Missing: search, notification center, topology, AI parts |
+| 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
+| 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
+| 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
+| 19. Phase 6 | Partly | Windows built, Android next |
+| 19. Phases 7 to 9 | Partly | Threat detection is built. The rest is in the order above. |
+| 20. Documents | Partly | See the table below |
+| 21. Quality requirements | Partly | Checked for each module before it is called done |
+| 22. Final instruction | Ongoing | Engineering before appearance, one tested module at a time |
+
+### Colours of the plan
+
+Void `#090D14`, Graphite `#151E2B`, Elevated `#1C2938`, Signal Cyan `#18B8D5`, Intelligence Violet
+`#8B72FF`, Success `#37C98A`, Warning `#E7AD52`, Critical `#F06470`, Frost `#E4EDF5`, Muted `#8292A5`.
+Contrast must be checked when they are applied, because text needs enough of it to be readable.
+
+### The 34 screens
+
+| Screen | State | Today |
+|---|---|---|
+| 1. Main Command Center | Partly | Overview |
+| 2. Security Posture | Partly | "Needs attention" on the overview |
+| 3. Live Activity Feed | Partly | "Recent activity" on the overview |
+| 4. Global Search | Not started | |
+| 5. Device Manager | Done | |
+| 6. Device Detail | Partly | Readings and capabilities |
+| 7. Hardware Intelligence | Not started | |
+| 8. Capability Center | Partly | Per device, on its page |
+| 9. Application Intelligence | Partly | Software list for Windows |
+| 10. Network Radar | Partly | Table of live connections |
+| 11. Traffic Inspector | Not started | |
+| 12. DNS Intelligence | Not started | |
+| 13. Network Discovery | Not started | |
+| 14. Threat Center | Done | |
+| 15. Threat Investigation | Partly | Incidents with evidence and notes |
+| 16. Firewall Control | Done | |
+| 17. Privacy Guard | Not started | |
+| 18. Ransomware and File Integrity | Not started | |
+| 19. Biometric Security Center | Not started | |
+| 20. Sensor Fusion Studio | Partly | Sensor list only |
+| 21. Owner Presence Intelligence | Not started | |
+| 22. Anti-Theft Command | Not started | |
+| 23. Security Policy Editor | Partly | Two policies to switch on or off |
+| 24. AI Security Analyst | Not started | |
+| 25. AI Investigation Workspace | Not started | |
+| 26. Automation Center | Partly | Policies and approvals |
+| 27. Approval Center | Done | Part of the Automation Center |
+| 28. Digital Forensics Timeline | Not started | |
+| 29. Security Reports | Not started | |
+| 30. Audit Logs | Done | |
+| 31. Integrations Hub | Partly | Threat databases, inside the Threat Center |
+| 32. Device Enrollment | Done | A dialog |
+| 33. System Settings | Partly | Account, sessions and system facts |
+| 34. System Diagnostics | Not started | |
+
+A screen that is not started has at most a page that says so. None shows made-up data.
+
+### Documents
+
+| Document in the plan | State | Today |
+|---|---|---|
+| PROJECT_STATUS.md | Not started | This page holds the same facts |
+| FEATURE_COMPATIBILITY.md | Partly | [FEATURE_MATRIX.md](FEATURE_MATRIX.md) and [COMPATIBILITY.md](COMPATIBILITY.md) |
+| ENGINEERING_DECISIONS.md | Partly | "Decisions" in [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md). Missing: rejected approaches. |
+| README.md, INSTALLATION.md, API_DOCUMENTATION.md, CHANGELOG.md | Done | |
+| SECURITY.md | Partly | [SECURITY_MODEL.md](SECURITY_MODEL.md) and [THREAT_MODEL.md](THREAT_MODEL.md). Missing: how to report a flaw. |
+| TESTING.md | Done | [TESTING_GUIDE.md](TESTING_GUIDE.md) |
+| CONTRIBUTING.md | Not started | |
 
 ## Technical debt
 
 - Rules for phones do not exist
 - Program signatures are not checked, and Store apps are not listed
-- Agent does not start with Windows
+- The backend does not start with Windows. The agent can.
+- An agent that starts by itself has no administrator rights, so sign-ins are then not checked
 - Python dependencies are not locked to exact versions
 - PostgreSQL untested
 - No second factor for sign-in

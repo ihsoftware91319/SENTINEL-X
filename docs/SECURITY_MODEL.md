@@ -16,6 +16,9 @@
 | Transport | Loopback only, unless TLS is configured. Agents pin the certificate. |
 | Critical actions | Revoke, delete and every change to a computer ask for the password again |
 | Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
+| Checks without the backend | The agent judges, records and alerts by itself. A false or silent backend cannot stop that. |
+| Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
+| Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
 | Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
 | API keys | Encrypted with `server.key`, never shown again, never logged |
@@ -42,8 +45,17 @@
   remove one. Your verdicts are in the audit log.
 - **Masking of secrets in commands is a best effort.** It covers names such as `password`, `token`
   and `api-key`, not a bare secret without a name.
-- **The agent runs as administrator from a folder you can write to.** Malware running as you could
-  change the agent itself. The signature does not protect against that.
+- **The agent runs from a folder you can write to.** Malware running as you could change the agent
+  itself, and with it get administrator rights the next time you start it as administrator. The
+  signature does not protect against that. Automatic start therefore never uses those rights.
+- **Malware running as you can stop the agent,** turn automatic start off or edit its history. It
+  cannot remove events the backend already has.
+- **Automatic start begins when you sign in,** not when Windows starts, and checks no sign-ins,
+  because reading them needs an administrator.
+- **A notification can be missed.** Do Not Disturb hides it, and it may appear on the lock screen.
+  Merely unusual findings are recorded without one.
+- **The history on the computer is not encrypted,** like the backend's database. It holds what the
+  rules found, not the lists.
 - **An agent updated from before 0.5.0 trusts the first server key it receives.** New enrollments get
   the key together with the one-time code.
 - **A block stops an address, port or program, not an attacker.** Malware can use another address or

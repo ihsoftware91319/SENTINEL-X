@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from sentinel_core.rules import RULES
 from sqlalchemy import func, select
 
 from ..errors import ApiError
@@ -20,7 +21,6 @@ from ..models import (
 from ..schemas import CoverageOut, DetectionOut, EventOut, EventPage, EventReviewIn, RuleOut
 from ..security import utcnow
 from ..services import audit, detection
-from ..services.rules import RULES
 from .deps import CurrentUser, Owner, State
 
 router = APIRouter(tags=["detection"])
@@ -120,6 +120,9 @@ def overview(_: CurrentUser, state: State) -> DetectionOut:
     return DetectionOut(
         open={level: counts.get(level, 0) for level in ThreatLevel},
         open_incidents=open_incidents or 0,
-        rules=[RuleOut(id=r.id, name=r.name, kinds=list(r.kinds)) for r in RULES],
+        rules=[
+            RuleOut(id=r.id, name=r.name, kinds=[k for k in InventoryKind if k in r.kinds])
+            for r in RULES
+        ],
         coverage=coverage,
     )

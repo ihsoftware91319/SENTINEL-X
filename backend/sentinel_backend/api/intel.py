@@ -1,6 +1,7 @@
 """Threat databases: turning them on with your own key, and checking one address by hand."""
 
 from fastapi import APIRouter
+from sentinel_core.rules import public_address
 from sqlalchemy import select
 
 from ..errors import ApiError
@@ -8,7 +9,6 @@ from ..models import IntelService
 from ..schemas import IntelCheckIn, IntelCheckOut, IntelServiceIn, IntelServiceOut
 from ..security import utcnow
 from ..services import audit, intel
-from ..services.rules import public_address
 from .deps import CurrentUser, Owner, State
 
 router = APIRouter(prefix="/intel", tags=["intel"])

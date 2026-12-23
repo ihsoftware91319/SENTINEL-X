@@ -74,7 +74,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 };
 
-test.setTimeout(210_000);
+test.setTimeout(270_000);
 
 test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
   const problems: string[] = [];
@@ -311,18 +311,24 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.setViewportSize({ width: 1280, height: 800 });
   });
 
-  await test.step("revoke, and the agent stops", async () => {
+  await test.step("revoke: reporting stops, the checks on the computer go on", async () => {
     await page.goto(`${base}/manager`);
     await page.getByRole("button", { name: "Revoke E2E machine" }).click();
     await page.getByLabel("Your password").fill("wrong");
     await page.getByRole("button", { name: "Revoke device" }).click();
     await expect(page.getByText("That password is not correct.")).toBeVisible();
     await shot(page, "08-revoke");
-    const stopped = new Promise((done) => agent!.on("exit", done));
     await page.getByLabel("Your password").fill(PASSWORD);
     await page.getByRole("button", { name: "Revoke device" }).click();
     await expect(page.getByRole("button", { name: "Delete E2E machine and its data" })).toBeVisible();
-    expect(await stopped).toBe(1);
+    const local = async (...args: string[]) => (await run(join(bin, "sentinel-agent"), args, { env: agentEnv() })).stdout;
+    await page.waitForTimeout(35_000); // Long enough for the agent to hear of it.
+    expect(agent!.exitCode).toBeNull();
+    expect(await local("status")).toContain("Running: yes, in a window");
+    expect(await local("events", "--all")).toContain("First seen");
+    const stopped = new Promise((done) => agent!.on("exit", done));
+    agent!.kill();
+    await stopped;
     await expect(run(join(bin, "sentinel-agent"), ["run", "--once"], { env: agentEnv() })).rejects.toThrow(/revoked/);
   });
 

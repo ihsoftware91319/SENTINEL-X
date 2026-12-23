@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# Not on PyPI. The backend and the agent need it but do not list it as a dependency, because pip
+# would then look for a stranger's package of this name. scripts/setup.sh installs all three.
+[project]
+name = "sentinel-core"
+version = "0.6.0"
+description = "SENTINEL X detection rules, shared by the backend and the agent"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["sentinel_core*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]

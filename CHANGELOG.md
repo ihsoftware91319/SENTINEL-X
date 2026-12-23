@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+The computer agent protects by itself. Update the backend and the agent together, then run
+`bash scripts/setup.sh`. Enrolled computers stay enrolled.
+
+- Agent: runs the detection rules itself, so it finds threats while the backend is off, or without
+  any dashboard. It also notices when Defender's real-time protection or the firewall is off.
+- Agent: keeps events and incidents on the computer for 90 days. `sentinel-agent events` shows them.
+- Agent: shows a Windows notification for anything suspicious or worse. `sentinel-agent test-alert`
+  shows a test.
+- Agent: events wait until the backend confirms them. The same finding from both is one event.
+- Agent: your verdicts reach the computer, signed by the backend, so it stays quiet about them too.
+- Agent: `sentinel-agent autostart on` starts it at sign-in, without a window and without
+  administrator rights. It is off by default, visible in Task Scheduler, and says so when it starts.
+- Agent: a revoked computer stops reporting but keeps checking itself.
+- Agent: reaches a returning backend within a minute instead of five.
+- Code: the rules are in `packages/security-core`, shared by the backend and the agent.
+- Docs: the roadmap lists every section of the master plan.
+
 ## 0.5.0 (unreleased)
 
 Approvals, policies and firewall changes. Update the backend and the agent together, then run

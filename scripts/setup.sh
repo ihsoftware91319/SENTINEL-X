@@ -11,7 +11,7 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(
   || { echo "Node.js 20.9 or newer is required: https://nodejs.org/" >&2; exit 1; }
 
 [ -d .venv ] || "$PYTHON" -m venv .venv
-"$BIN/python" -m pip install --quiet --disable-pip-version-check -e 'backend[dev]' -e 'agents/windows[dev]'
+"$BIN/python" -m pip install --quiet --disable-pip-version-check -e packages/security-core -e 'backend[dev]' -e 'agents/windows[dev]'
 (cd dashboard && npm ci --no-audit --no-fund && npm run build)
 echo
 echo "Ready. Start SENTINEL X with: bash scripts/start.sh"

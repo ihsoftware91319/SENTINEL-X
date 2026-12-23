@@ -32,14 +32,36 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 |---|---|
 | `probe` | Show what this computer supports, without contacting a server |
 | `enroll --code XXXXX-XXXXX` | Link this computer |
-| `run` | Report until stopped |
-| `status` | Show the local enrollment |
-| `forget` | Delete the local key |
+| `run` | Check this computer until stopped, and report if it is enrolled |
+| `status` | Show whether it runs, its last check and what still waits for the dashboard |
+| `events`, `events --all` | Show what was found on this computer, without the dashboard |
+| `test-alert` | Show a test notification |
+| `autostart on`, `off`, `status` | Start by itself when you sign in to Windows |
+| `forget` | Delete the local key. The history in `history.db` stays. |
 | `remove-blocks` | Remove every firewall rule SENTINEL X made. Needs administrator, works without the backend. |
 
-The agent runs only while its window is open. Automatic start is on the roadmap. Running it as
-administrator lets more checks succeed and is needed to change the firewall. It is not required
-otherwise.
+Running it as administrator lets more checks succeed and is needed to change the firewall. It is not
+required otherwise.
+
+## Automatic start
+
+Off until you turn it on. Open Git Bash with **Run as administrator** once for this:
+
+```bash
+.venv/Scripts/sentinel-agent autostart on
+```
+
+- The agent starts now and each time you sign in, without a window. A notification says so.
+- It is the entry **SENTINEL X agent** in Task Scheduler. `autostart off` stops and removes it.
+- It runs with normal rights, so it cannot read sign-ins or change the firewall. When you need that,
+  use `run` in an administrator window. That window takes over, and the agent in the background
+  returns within five minutes after you close it.
+- After an update it restarts by itself within about six minutes.
+- Its log is `agent.log` in `%LOCALAPPDATA%\SentinelX\agent`, next to `history.db`.
+- If you move the project folder, run `autostart on` again.
+
+The backend and dashboard do not start by themselves. The agent does not need them to check and
+alert, and sends what it found when you start them.
 
 ## Threat databases (optional)
 
@@ -103,4 +125,7 @@ Environment variables, read at start:
 | Invalid host header | Add the name you are using to `SENTINEL_ALLOWED_HOSTS` |
 | The device clock differs too much | Turn on automatic time on both devices |
 | Too many attempts | Wait the time shown |
+| The agent is already running in another window | Use that window, or close it first |
+| Notifications are turned off | Windows Settings, System, Notifications |
+| No module named sentinel_core | Run `scripts/setup.sh` after updating |
 | The owner revoked this device | Run `sentinel-agent forget`, then enroll again |

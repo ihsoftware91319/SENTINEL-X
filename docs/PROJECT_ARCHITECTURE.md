@@ -9,10 +9,12 @@ flowchart LR
     D[Dashboard, static files] -. served by .- B
     O[Ollama]:::plan
     R[Detection rules]
+    G[Rules, history and alerts of its own]
     E[Policy and approvals]
   end
   Browser -- HTTPS or loopback, session cookie --> B
   B -- WebSocket: what changed --> Browser
+  G --- W
   W[Windows / Linux agent] -- signed requests --> B
   A[Android app] -- signed requests --> B
   Q[Wearable adapter]:::plan --- A
@@ -71,13 +73,15 @@ Any agent, in any language, must:
 3. Report each capability with one of the eight statuses and a plain explanation. A check that
    could not run is `NOT_TESTED`, never `AVAILABLE`.
 4. Send `null` for anything it cannot measure.
-5. Stop when told `device_revoked`.
+5. Stop reporting when told `device_revoked`. Local checks go on.
+6. Accept verdicts only when the backend signed them, and forget a queued event only after such an
+   answer.
 
 `backend/tests/test_agent_contract.py` runs the real agent against the real backend.
 
 ## Detection
 
-When a list arrives, `services/rules.py` checks it and `services/detection.py` stores the findings in
+When a list arrives, `sentinel_core/rules.py` checks it and `services/detection.py` stores the findings in
 the same transaction. Rules are plain functions with no database, network or shell access.
 
 | Decision | Reason |
@@ -91,6 +95,33 @@ the same transaction. Rules are plain functions with no database, network or she
 
 To add a rule, write one function with `@rule` and add cases to `backend/tests/test_detection.py`,
 including ordinary software it must not report.
+
+## A computer that protects itself
+
+The agent runs the same rules on the same lists before it sends them. `guard.py` checks and alerts,
+`history.py` keeps events and incidents in SQLite, and `runner.py` reports when there is a backend.
+
+```mermaid
+flowchart LR
+  L[Lists and protection state] --> R[Rules from security-core]
+  R --> H[(history.db)]
+  H --> N[Windows notification]
+  H -- events not confirmed yet --> B[Backend]
+  L -- newest list of each kind --> B
+  B -- signed verdicts --> H
+```
+
+| Decision | Reason |
+|---|---|
+| One package holds the rules | Two copies would drift apart and find different things |
+| Checks come before sending and never wait for it | A backend that is slow, off or replaced by something else must not weaken them |
+| Both sides compute the same fingerprint | The same finding from both is one event, and sending twice changes nothing |
+| Incidents are not sent | Both sides join the same events in the same way, so there is nothing to merge |
+| Events go up, verdicts come down, never the other way | No conflicts to solve, and a taken-over computer cannot silence an event in the dashboard |
+| Missed lists and readings are not sent later | The newest list replaces older ones. A gap in the chart is the truth. |
+| Threat database matches stay in the backend | It alone holds your keys and contacts the internet |
+| Automatic start has no administrator rights | The program files can be changed by any of your programs, so malware could use such a task to gain full control |
+| A window takes over from the background | Two agents would report everything twice, and administrator checks need a window |
 
 ## Threat databases and incidents
 

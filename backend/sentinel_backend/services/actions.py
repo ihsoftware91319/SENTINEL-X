@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from sentinel_core.rules import public_address
 from sqlalchemy import and_, delete, select
 from sqlalchemy.orm import Session
 
@@ -23,7 +24,6 @@ from ..models import (
 from ..schemas import ActionOut, ChangeOffer, SignedAction
 from . import audit, incidents, policy
 from .audit import SYSTEM, Actor
-from .rules import public_address
 
 if TYPE_CHECKING:
     from ..state import AppState

@@ -48,6 +48,8 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "bluetooth.adapter": "Bluetooth",
   "biometric.hello": "Windows Hello sensor",
   "identity.key": "Device key protection",
+  "agent.autostart": "Automatic start",
+  "agent.alerts": "Alerts on the computer itself",
   "security.config": "Security settings",
   "biometric.prompt": "Biometrics",
   "sensors.motion": "Motion sensors",

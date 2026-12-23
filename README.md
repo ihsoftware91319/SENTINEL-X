@@ -3,14 +3,16 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.5.0, early.** You can enroll a computer and see its real status, processes, services,
+**Status: 0.6.0, early.** You can enroll a computer and see its real status, processes, services,
 startup items, software and connections, plus a history of what changed. Fixed rules point out
 suspicious and unusual activity, with the reason, the evidence and what to do. Related events are
 joined into incidents. If you add your own keys, threat databases on the internet can say what they
 know about an address. With your approval for each change, it can block an address, a port or a
-program in Windows Firewall, and undo that. Everything you do is kept in a tamper-evident audit log. An Android app that
-enrolls and reports is included but has not run on a real phone. Most other modules are **not built
-yet**. The dashboard marks them "Planned". See the [feature matrix](docs/FEATURE_MATRIX.md).
+program in Windows Firewall, and undo that. Each computer also checks itself: it keeps its own
+history and shows Windows notifications while the backend is off. Everything you do is kept in a
+tamper-evident audit log. An Android app that enrolls and reports is included but has not run on a
+real phone. Most other modules are **not built yet**. The dashboard marks them "Planned". See the
+[feature matrix](docs/FEATURE_MATRIX.md).
 
 It does not replace antivirus software. Keep Microsoft Defender on.
 
@@ -30,7 +32,8 @@ bash scripts/start.sh
 2. Choose **Enroll a device** and copy the command.
 3. In a second terminal, run it with the path to the agent: `.venv/Scripts/sentinel-agent` on
    Windows, `.venv/bin/sentinel-agent` on Linux.
-4. Start reporting: `.venv/Scripts/sentinel-agent run`
+4. Start the checks: `.venv/Scripts/sentinel-agent run`. On Windows, `autostart on` instead of `run`
+   starts it by itself each time you sign in.
 
 ## Layout
 
@@ -40,6 +43,7 @@ bash scripts/start.sh
 | `dashboard/` | Next.js dashboard, exported as static files |
 | `agents/windows/` | Agent for Windows 10/11. Runs on Linux too. |
 | `agents/android/` | Android app |
+| `packages/security-core/` | Detection rules, shared by the backend and the agent |
 | `scripts/` | Setup, start, development, tests, feature catalogue |
 | `docs/` | Documentation |
 

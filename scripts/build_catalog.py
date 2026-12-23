@@ -84,6 +84,14 @@ F = [
     ("security-events", "windows", "Sign-ins and account changes", "LIMITED", "PARTIAL", "events.security", None,
      "Counted from the Windows Security log for the last 24 hours. Needs an elevated agent, and Windows "
      "must be set to record failed sign-ins. " + WIN10),
+    ("local-protection", "windows", "Protection without the dashboard", "NOW", "PARTIAL", "system.info", None,
+     "The agent runs the detection rules itself, keeps events and incidents for 90 days, and sends what is new when "
+     "the dashboard is back. Threat database matches still need the dashboard. " + SERVER_ONLY),
+    ("local-alerts", "windows", "Alerts on the computer", "NOW", "PARTIAL", "agent.alerts", None,
+     "A Windows notification for anything suspicious or worse. " + SERVER_ONLY),
+    ("autostart", "windows", "Automatic start", "LIMITED", "PARTIAL", "agent.autostart", None,
+     "Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal "
+     "rights, so sign-ins and firewall changes still need the agent in an administrator window. " + SERVER_ONLY),
     ("ransomware", "windows", "Ransomware early warning", "LIMITED", "PLANNED", "files.watch", None,
      "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",

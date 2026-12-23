@@ -8,6 +8,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from conftest import API, PASSWORD
+from sentinel_core.events import MAX_SEEN
+from sentinel_core.rules import RULES, Lists, evaluate
 from sqlalchemy import func, select, text, update
 from test_inventory import body, service
 
@@ -15,7 +17,6 @@ from sentinel_backend import db as database
 from sentinel_backend.models import DeviceInventory, SecurityEvent
 from sentinel_backend.security import utcnow
 from sentinel_backend.services import detection, maintenance
-from sentinel_backend.services.rules import RULES, Lists, evaluate
 
 _ids = itertools.count(1)
 
@@ -274,7 +275,7 @@ def test_addresses_are_collected_up_to_a_limit(send, events):
     send("connections", *(peer("mshta.exe", f"93.184.216.{n}") for n in range(3, 60)))
     [e] = events()
     assert e["seen"][:2] == ["Connected to 93.184.216.1:443", "Connected to 93.184.216.2:443"]
-    assert len(e["seen"]) == len(set(e["seen"])) == detection.MAX_SEEN
+    assert len(e["seen"]) == len(set(e["seen"])) == MAX_SEEN
 
 
 def test_one_device_cannot_flood_the_list(monkeypatch, send, events):

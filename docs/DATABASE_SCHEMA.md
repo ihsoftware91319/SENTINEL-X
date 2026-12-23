@@ -47,6 +47,18 @@ erDiagram
 Deleting a device erases its telemetry. Audit entries stay and contain its name and key
 fingerprint.
 
+## On each computer
+
+The agent has its own SQLite file, `history.db`, in its data folder.
+
+| Table | Holds | Kept for |
+|---|---|---|
+| `events` | The same facts as `security_events`, and whether the backend confirmed them | 90 days after it was last seen |
+| `incidents` | Which events belong together | Until its events expire |
+| `verdicts` | Your verdicts, as last received | Replaced by the next answer |
+| `checks` | When each check last ran and what it could not read | Replaced by the next check |
+| `meta` | The device id and the time of the last answer | Until enrolling again |
+
 ## Planned tables
 
 Added with the module that needs them, so no empty tables exist: `sensor_inventory`,
