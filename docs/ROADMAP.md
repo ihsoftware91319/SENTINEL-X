@@ -101,7 +101,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A and B, with Room and WorkManager. Missing: modules C to F |
 | 6. Windows application | Partly | 8 of 12 modules, and the AI analyst in the dashboard. Missing: file integrity, local reports. Incident response is limited to firewall changes. |
-| 7. Network intelligence | Partly | Live connections, addresses, three threat databases. Missing: DNS, bandwidth per program, connection history, network discovery, and the levels "low risk" and "verified safe" |
+| 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama. Missing: reports, comparison over longer times, optional cloud models |
 | 9. Smartwatch | Not started | Researched. No public interface was found. Needs a test with the watch. |
 | 10. Owner presence and anti-theft | Not started | Step 4 above |
