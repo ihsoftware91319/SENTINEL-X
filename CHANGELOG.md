@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 (unreleased)
+
+Only the Android app is new. Computers stay on 0.7.0.
+
+- App: a finding that you reviewed but that is still true stays visible at the top. Before, the screen
+  said "Nothing found".
+- App: says that it does not count itself among the apps, and whether it came from a store.
+- Dashboard: the overview says "No open problems", because reviewed findings are not counted there.
+
 ## 0.7.0 (unreleased)
 
 The Android app protects the phone by itself. Update the computer with `bash scripts/setup.sh`.
