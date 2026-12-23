@@ -134,15 +134,21 @@ private fun Safety(ui: UiState, model: MainViewModel) {
     val open = ui.events.filter { it.open }.sortedBy { it.level != Level.SUSPICIOUS.key }
     val quiet = ui.events.filterNot { it.open }
     val checked = ui.checked
+    // Reviewing a finding does not make it go away, so the screen must not sound as if it did.
+    val remaining = quiet.filter { it.stillTrue(checked) }
     Heading(
         when {
             checked == null -> if (ui.checking) "Checking this phone…" else "Not checked yet"
             open.size == 1 -> "1 thing to look at"
             open.isNotEmpty() -> "${open.size} things to look at"
+            remaining.isNotEmpty() -> "Nothing new"
             else -> "Nothing found"
         },
     )
     ui.checkError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (remaining.isNotEmpty()) {
+        Text("Reviewed, but still true: ${remaining.joinToString("; ") { it.title }}.", color = MaterialTheme.colorScheme.tertiary)
+    }
     if (checked != null) {
         Soft("Last check ${ago(checked.at)}. Looked at: ${checked.read.joinToString()}.")
         checked.missing.forEach { Text("Not checked, $it", color = MaterialTheme.colorScheme.tertiary) }
@@ -164,6 +170,9 @@ private fun Safety(ui: UiState, model: MainViewModel) {
         if (shown) quiet.forEach { Finding(it, checked, model) }
     }
 }
+
+/** The latest check found it again. What happens only once is over, so it does not count. */
+private fun Event.stillTrue(checked: CheckInfo?) = checked != null && lastAt >= checked.at && rule !in Rules.ONCE
 
 @Composable
 private fun AllowAlerts(model: MainViewModel) {
@@ -210,7 +219,7 @@ private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
             color = if (suspicious) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
         )
         Text(e.title, style = MaterialTheme.typography.titleMedium)
-        if (checked != null && e.lastAt < checked.at && e.rule !in Rules.ONCE) {
+        if (checked != null && e.rule !in Rules.ONCE && !e.stillTrue(checked)) {
             Text("The latest check did not find this any more.", color = MaterialTheme.colorScheme.secondary)
         }
         Soft(e.reason)
@@ -249,6 +258,10 @@ private fun Apps(ui: UiState) {
     }
     val outside = apps.count { it.origin == Origin.OUTSIDE }
     Soft("${apps.size} ${if (apps.size == 1) "app" else "apps"}, $outside not from a known store. ${ui.systemApps} more came with the phone and are not judged. This list stays on the phone.")
+    Soft(
+        "SENTINEL X does not judge or count itself. " +
+            if (ui.fromStore) "It came from a known store." else "It did not come from a known store either: you installed it from a file or over USB.",
+    )
     apps.sortedWith(compareBy({ it.origin != Origin.OUTSIDE }, { -it.powers.size }, { -it.granted.size }, { it.name.lowercase() })).forEach { app ->
         Box {
             Text(app.name, style = MaterialTheme.typography.titleMedium)

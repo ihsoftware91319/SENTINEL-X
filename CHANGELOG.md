@@ -2,11 +2,18 @@
 
 ## 0.7.1 (unreleased)
 
+Fixes for the computer agent and the phone. Update the computer with `bash scripts/setup.sh`.
+Enrolled devices stay enrolled.
+
 - Agent: with automatic start on, an update could leave the agent off until your next sign-in. Task
   Scheduler now starts it again within five minutes, whatever stopped it.
 - Setup: starts that agent again at the end, replaces the older Task Scheduler entry, and says so if it
   could not. The old entry may need `sentinel-agent autostart on` in an administrator window once.
 - Agent: keeps checking until setup has installed the new version, instead of stopping at `git pull`.
+- App: a finding that you reviewed but that is still true stays visible at the top. Before, the screen
+  said "Nothing found".
+- App: says that it does not count itself among the apps, and whether it came from a store.
+- Dashboard: the overview says "No open problems", because reviewed findings are not counted there.
 
 ## 0.7.0 (unreleased)
 

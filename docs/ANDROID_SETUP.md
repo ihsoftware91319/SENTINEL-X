@@ -3,8 +3,10 @@
 Supports Android 9 and later. It checks the phone by itself, without a computer or internet, and can
 send what it finds to your dashboard.
 
-**It has not run on a real phone yet.** It is tested on simulated Android 9, 10, 14 and 16, and on
-emulated Android 9 and 10 together with the real backend.
+**On a real phone only the start is tried so far:** it installed and finished its first check on an
+Infinix with Android 10. Connecting that phone, its notifications and its battery saving are not tried
+yet. The app is tested on simulated Android 9, 10, 14 and 16, and on emulated Android 9 and 10 together
+with the real backend.
 
 ## What it checks
 
