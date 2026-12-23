@@ -30,6 +30,25 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.9.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 346 passed, 1 skipped (Windows only) | 347 passed |
+| Agent | 115 passed, 25 skipped (Windows only) | 140 passed |
+| Dashboard unit | 48 passed | 48 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+| Android, simulated 9, 10, 14 and 16 | 144 passed, one of them against the real backend | not run there |
+| Android, emulated 9 and 10 | 2 scenarios passed on each | not run there |
+
+On the emulated phones the guard ran with a PIN set and the screen off. After 35 seconds its sensor still
+answered. The emulator then turned its motion sensor: the warning came, then the alarm, and the record
+reached the backend. Entering the PIN ended it. The sound itself was not heard by anyone.
+
+Not tested: any real phone. That includes whether the Infinix delivers its sensor with the screen off, what a
+night of guarding costs in battery, whether its battery saving stops the guard, a real SIM card, any real
+Bluetooth device, the proximity sensor in a real pocket, and a restart of the phone.
+
 ## Report for 0.8.0
 
 | Suite | Linux |
