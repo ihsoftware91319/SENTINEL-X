@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -100,8 +101,20 @@ class SafetyScreenTest : ScreenTest() {
         compose.onAllNodesWithText("I know this")[0].performScrollTo().performClick()
         waitFor("Show what you reviewed (1)")
         compose.onAllNodesWithText("I know this").assertCountEquals(before - 1)
+        // With everything reviewed, what is still true stays in sight.
+        repeat(before - 1) { left ->
+            compose.onAllNodesWithText("I know this")[0].performScrollTo().performClick()
+            waitFor("Show what you reviewed (${left + 2})")
+        }
+        waitFor("Nothing new")
+        waitFor("Reviewed, but still true: ")
+        compose.onNodeWithText("Reviewed, but still true: ", substring = true).performScrollTo()
+            .assertTextContains("No screen lock is set", substring = true)
+        compose.onAllNodesWithText("Nothing found").assertCountEquals(0)
+        shot("android-reviewed")
         compose.onNodeWithText("Apps").performClick()
         waitFor("1 app, 1 not from a known store")
+        waitFor("SENTINEL X does not judge or count itself. It did not come from a known store either")
         shot("android-apps")
     }
 }

@@ -8,9 +8,9 @@ once the test creates the file `ollama` in the data folder. It also says two thi
 shown.
 """
 
+import asyncio
 import json
 import sys
-import time
 
 import httpx
 
@@ -44,7 +44,10 @@ def ollama(installed):
                 "remote_host": "https://ollama.com",
             }
             return httpx.Response(200, json={"models": [model, cloud]})
-        time.sleep(2)  # Long enough to see that it is reading.
+        return write()
+
+    async def write() -> httpx.Response:
+        await asyncio.sleep(2)  # Long enough to see that it is reading.
         said = {
             "summary": {"text": "A program on this computer accepts connections from other devices.",
                         "evidence": ["E1"]},

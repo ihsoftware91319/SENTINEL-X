@@ -138,7 +138,7 @@ function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: numb
     record?.focus({ preventScroll: true });
   };
   const cite = (ids: string[]) => ids.map((id) => (
-    <button key={id} type="button" onClick={() => show(id)} aria-label={`Show record ${id}`} className="ml-1 rounded-sm border border-line px-1.5 font-mono text-xs text-accent hover:bg-raised">{id}</button>
+    <button key={id} type="button" onClick={() => show(id)} aria-label={`Show record ${id}`} className="ml-1 rounded-sm border border-line px-1 font-mono text-xs text-accent hover:bg-raised">{id}</button>
   ));
   const seconds = (to: number) => Math.max(0, Math.round((to - Date.parse(a.asked_at)) / 1000));
   const r = a.result;
@@ -156,11 +156,11 @@ function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: numb
       {r && (
         <div className="mt-3 max-w-[72ch] space-y-4">
           {r.summary && <p className="break-words">{r.summary.text}{cite(r.summary.evidence)}</p>}
-          {r.statements.length > 0 && <ul className="list-disc space-y-1.5 pl-5">{r.statements.map((s) => <li key={s.text} className="break-words">{s.text}{cite(s.evidence)}</li>)}</ul>}
+          {r.statements.length > 0 && <ul className="list-disc space-y-2 pl-5">{r.statements.map((s) => <li key={s.text} className="break-words">{s.text}{cite(s.evidence)}</li>)}</ul>}
           {r.steps.length > 0 && (
             <div>
               <h4 className="font-medium">What you can do</h4>
-              <ul className="mt-1 list-disc space-y-1.5 pl-5">{r.steps.map((s) => <li key={s.id}>{s.text}{cite(s.evidence)}{s.href && <Link href={s.href} className="ml-2 text-sm text-accent underline underline-offset-4">Open</Link>}</li>)}</ul>
+              <ul className="mt-1 list-disc space-y-2 pl-5">{r.steps.map((s) => <li key={s.id}>{s.text}{cite(s.evidence)}{s.href && <Link href={s.href} className="ml-2 text-sm text-accent underline underline-offset-4">Open</Link>}</li>)}</ul>
             </div>
           )}
         </div>

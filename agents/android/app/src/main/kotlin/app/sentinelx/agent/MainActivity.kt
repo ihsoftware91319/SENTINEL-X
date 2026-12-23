@@ -30,6 +30,8 @@ data class UiState(
     /** Null until this screen's first check, because the list is not kept. */
     val apps: List<InstalledApp>? = null,
     val systemApps: Int = 0,
+    /** Where this app itself came from. */
+    val fromStore: Boolean = false,
     val checking: Boolean = false,
     val checkError: String? = null,
     val alertsAllowed: Boolean = true,
@@ -81,7 +83,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val error = try {
                 val phone = guard.check()
-                state.update { it.copy(apps = phone.apps, systemApps = phone.systemApps) }
+                state.update { it.copy(apps = phone.apps, systemApps = phone.systemApps, fromStore = phone.selfFromStore) }
                 null
             } catch (e: Exception) {
                 "The check failed: ${e.javaClass.simpleName}. Nothing can be said about this phone until it works."

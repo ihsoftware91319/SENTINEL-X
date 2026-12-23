@@ -99,6 +99,14 @@ class PhoneReaderTest {
     }
 
     @Test
+    fun saysWhereThisAppCameFrom() {
+        assertFalse(read().selfFromStore)
+        install(context, context.packageName, "SENTINEL X", installer = "com.android.vending")
+        shadowOf(context).grantPermissions(Manifest.permission.QUERY_ALL_PACKAGES)
+        assertTrue(read().selfFromStore)
+    }
+
+    @Test
     fun findsSpecialAccess() {
         install(context, "com.example.a", "A")
         val secure = context.contentResolver
