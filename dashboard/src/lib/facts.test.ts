@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, recordSource } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -168,6 +168,17 @@ it("finds the change that is already waiting, being made or in place", () => {
   expect(ongoing(undefined, "d", change)).toBeUndefined();
   const program = act({ kind: "block_program", target: { path: "C:\\Games\\game.exe" }, state: "approved" });
   expect(ongoing(all([program]), "d", { kind: "block_program", path: "c:\\games\\GAME.exe" })).toBe(program);
+});
+
+it("says where a record of the AI analyst comes from", () => {
+  expect(recordSource({ kind: "event", evidence: "INFERRED" })).toBe("Inferred from real data");
+  expect(recordSource({ kind: "note", evidence: null })).toBe("Written by you");
+  expect(recordSource({ kind: "event", evidence: null })).toBe("Source not recorded");
+});
+
+it("names the subject of a question to the AI, never the question", () => {
+  const asked = (about: string) => describeAudit({ action: "analyst.asked", outcome: "success", detail: { about } } as unknown as AuditEntry);
+  expect([asked("question"), asked("event")]).toEqual(["Asked the AI analyst", "Asked the AI analyst about an event"]);
 });
 
 it("shows the protection of a device as reported, and unknown when it was not", () => {

@@ -75,6 +75,13 @@ class ApprovalState(StrEnum):
     UNDONE = "undone"
 
 
+class AnswerState(StrEnum):
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    STOPPED = "stopped"
+
+
 class UtcDateTime(TypeDecorator[datetime]):
     """SQLite drops timezones; this keeps every value timezone-aware UTC on both engines."""
 
@@ -422,6 +429,37 @@ class SecurityPolicy(Base):
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True)
     enabled: Mapped[bool]
+
+
+class AnalystAnswer(Base):
+    """What the AI analyst said, with a copy of the records it was given.
+
+    The copy is the evidence: the records themselves can change or expire.
+    """
+
+    __tablename__ = "analyst_answers"
+    __table_args__ = (
+        CheckConstraint(_in("state", AnswerState), name="state"),
+        CheckConstraint("subject IN ('question', 'event', 'incident')", name="subject"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    asked_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    asked_by: Mapped[str] = mapped_column(String(64))
+    subject: Mapped[str] = mapped_column(String(16))
+    subject_id: Mapped[int | None]
+    # The question, or the title of the event or incident.
+    title: Mapped[str] = mapped_column(String(500))
+    model: Mapped[str] = mapped_column(String(200))
+    state: Mapped[str] = mapped_column(String(16))
+    problem: Mapped[str | None] = mapped_column(String(500))
+    records: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    gaps: Mapped[list[str]] = mapped_column(JSON)
+    left_out: Mapped[int]
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class RequestNonce(Base):

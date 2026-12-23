@@ -1,4 +1,4 @@
-import type { Action, ActionChange, Actions, AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
+import type { Action, ActionChange, Actions, AnalystRecord, AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
 
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   AVAILABLE: "Available",
@@ -227,6 +227,14 @@ export function timeWindow(times: number[], minutes: number, now: number): [from
   return [first === undefined ? start : Math.max(start, Math.min(first, to - 5 * 60_000)), to];
 }
 
+const RECORD: Partial<Record<AnalystRecord["kind"], string>> = {
+  note: "Written by you", count: "Counted by SENTINEL X", history: "Looked up by SENTINEL X",
+};
+
+/** Where a record that the AI was given comes from. */
+export const recordSource = (r: Pick<AnalystRecord, "kind" | "evidence">): string =>
+  RECORD[r.kind] ?? (r.evidence ? EVIDENCE_TEXT[r.evidence] : "Source not recorded");
+
 const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "auth.setup": ["Created the owner account"],
   "auth.login": ["Signed in", "Failed sign-in attempt"],
@@ -259,6 +267,7 @@ export function describeAudit(e: AuditEntry): string {
   const text = e.outcome === "denied" ? (denied ?? `${success} (denied)`) : success;
   if (e.action === "event.reviewed") return `${VERDICT[String(e.detail.to)] ?? "Reviewed"}: ${e.detail.title}`;
   if (TITLED[e.action]) return `${TITLED[e.action]}: ${e.detail.title}`;
+  if (e.action === "analyst.asked") return `Asked the AI analyst${e.detail.about === "question" ? "" : ` about an ${e.detail.about}`}`;
   if (e.action === "policy.changed") return `Turned ${e.detail.enabled ? "on" : "off"} a policy: ${e.detail.name}`;
   if (e.action === "intel.turned_off") return `Turned off ${e.detail.name}`;
   if (e.action === "intel.turned_on") {

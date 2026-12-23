@@ -7,7 +7,7 @@ flowchart LR
   subgraph PC[Your computer]
     B[FastAPI backend] --- DB[(SQLite)]
     D[Dashboard, static files] -. served by .- B
-    O[Ollama]:::plan
+    O[Ollama, optional]
     R[Detection rules]
     G[Rules, history and alerts of its own]
     E[Policy and approvals]
@@ -21,7 +21,8 @@ flowchart LR
   Q[Wearable adapter]:::plan --- A
   R --- B
   E --- B
-  O --- E
+  B -- chosen records --> O
+  O -- text, checked before it is shown --> B
   B -. only with your key, addresses only .-> T[Threat databases on the internet]
   classDef plan stroke-dasharray: 5 5
 ```
@@ -193,9 +194,38 @@ agent's `firewall.py` is the only code that changes a computer.
 
 To add a change, extend `ActionKind`, `policy.py`, the `Change` schema and the agent's `apply`.
 
+## The AI analyst
+
+```mermaid
+flowchart LR
+  DB[(Stored records)] --> E[evidence.py: choose, clean, number]
+  E --> O[Ollama on this computer]
+  O -- JSON --> C[analyst.py: check every statement]
+  E --> C
+  C --> S[(Answer with its records)]
+```
+
+`services/evidence.py` picks at most 30 records and 9,000 characters, the most serious first, and counts
+what it left out. `services/analyst.py` asks the model, checks the answer and stores it as text.
+
+| Decision | Reason |
+|---|---|
+| No code acts on an answer | A model can be steered by a file name, so nothing may depend on it |
+| Recommendations are names from a fixed list, with words written here | Advice in the model's own words could be an attacker's |
+| Each statement must point at records, and names, addresses and numbers must be in them | Small models invent details. A blunt check that sometimes drops a true statement is better than a false one. |
+| "It is safe" and "you are hacked" are dropped | Records cannot prove either. Only a database match or Defender may say malicious. |
+| The rule's level is shown, never the model's opinion of it | One place decides how serious something is |
+| Records are cleaned of control characters and of the marks models use themselves | Otherwise a name could end its record and speak as the system |
+| What could not be checked is listed by the backend | The model might forget it |
+| Models on other servers are refused, and only a loopback address is accepted | Security records must not leave the computer |
+| The answer keeps a copy of its records | They can change or expire, and the answer must stay checkable |
+| One answer at a time, without a thinking phase | It takes the whole processor of a laptop |
+
+Cloud models are not built. They would send security records to a company, which needs a decision by the
+owner first.
+
 ## Planned boundaries
 
 - **Other engines** read stored events and write findings. They have no network or shell access.
-- **The AI analyst** receives selected records and returns text. It has no route to any action.
 - **Wearables** implement `connected`, `battery` and `notify`, each with a capability status. Owner
   presence reads that interface, never a brand.

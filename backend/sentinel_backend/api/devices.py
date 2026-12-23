@@ -26,7 +26,7 @@ from ..schemas import (
     InventoryOut,
 )
 from ..security import new_enrollment_code, normalize_code, utcnow
-from ..services import audit
+from ..services import analyst, audit
 from ..services.devices import describe
 from .deps import CurrentUser, Owner, State, confirm_password
 
@@ -180,4 +180,5 @@ def delete_device(device_id: str, data: ConfirmIn, user: Owner, state: State) ->
             detail={"name": device.name, "key_fingerprint": device.key_fingerprint},
         )  # fmt: skip
         db.delete(device)
+        analyst.forget_device(db, device_id)
     state.hub.publish("devices")

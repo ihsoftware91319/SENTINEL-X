@@ -119,6 +119,25 @@ export interface Action {
 export interface Actions { waiting: Action[]; blocks: Action[]; history: Action[] }
 export interface Policy { id: string; name: string; about: string; enabled: boolean }
 
+export type AnalystSubject = { subject: "question"; question: string } | { subject: "event" | "incident"; subject_id: number };
+export interface Analyst {
+  state: "ready" | "no_model" | "not_running"; problem: string | null; models: { name: string; size_bytes: number }[];
+  default_model: string | null; remote_models: number; suggested: string; smaller: string;
+}
+export interface AnalystRecord {
+  id: string; kind: "event" | "intel" | "device" | "change" | "item" | "incident" | "note" | "count" | "history"; text: string;
+  /** Null for the owner's own note. */
+  evidence: Evidence | null;
+  device_id: string | null; at: string | null; level: ThreatLevel | null; odd: boolean;
+}
+interface Statement { text: string; evidence: string[] }
+export interface AnalystAnswer {
+  id: number; asked_at: string; asked_by: string; subject: "question" | "event" | "incident"; subject_id: number | null; title: string; model: string;
+  state: "running" | "done" | "failed" | "stopped"; writing: boolean; problem: string | null; records: AnalystRecord[]; gaps: string[]; left_out: number;
+  result: { summary: Statement | null; statements: Statement[]; unknown: string[]; steps: (Statement & { id: string; href: string | null })[]; dropped: number } | null;
+  finished_at: string | null;
+}
+
 export interface Feature {
   id: string;
   module: string;

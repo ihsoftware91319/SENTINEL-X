@@ -17,6 +17,7 @@ from sentinel_core.rules import public_address
 
 from .models import (
     ActionKind,
+    AnswerState,
     CapabilityStatus,
     EventState,
     EvidenceClass,
@@ -677,6 +678,94 @@ class DeviceOut(Out):
 
 class DeviceRenameIn(In):
     name: Name
+
+
+class AskIn(In):
+    subject: Literal["question", "event", "incident"]
+    subject_id: Annotated[int, Field(ge=1, lt=2**31)] | None = None
+    question: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+        | None
+    ) = None
+    model: Annotated[str, StringConstraints(min_length=1, max_length=200)] | None = None
+
+    @model_validator(mode="after")
+    def _matching(self) -> Self:
+        wants_id = self.subject != "question"
+        if (self.subject_id is not None) != wants_id or (self.question is not None) == wants_id:
+            raise ValueError("send a question, or the id of an event or incident")
+        return self
+
+
+class RecordOut(Out):
+    """One record as the AI got it."""
+
+    id: str
+    kind: Literal["event", "intel", "device", "change", "item", "incident", "note", "count",
+                  "history"]  # fmt: skip
+    text: str
+    # Null for a note, which is the owner's own word.
+    evidence: EvidenceClass | None
+    device_id: str | None
+    at: datetime | None
+    level: ThreatLevel | None
+    # It contains words that look like an order to an AI.
+    odd: bool
+
+
+class StatementOut(Out):
+    text: str
+    evidence: list[str]
+
+
+class StepOut(Out):
+    id: str
+    text: str
+    href: str | None
+    evidence: list[str]
+
+
+class ResultOut(Out):
+    summary: StatementOut | None
+    statements: list[StatementOut]
+    unknown: list[str]
+    steps: list[StepOut]
+    # Statements that were left out because the records did not support them.
+    dropped: int
+
+
+class AnswerOut(Out):
+    id: int
+    asked_at: datetime
+    asked_by: str
+    subject: Literal["question", "event", "incident"]
+    subject_id: int | None
+    title: str
+    model: str
+    state: AnswerState
+    # The model has read the records and writes now.
+    writing: bool
+    problem: str | None
+    records: list[RecordOut]
+    gaps: list[str]
+    left_out: int
+    result: ResultOut | None
+    finished_at: datetime | None
+
+
+class ModelOut(Out):
+    name: str
+    size_bytes: int
+
+
+class AnalystOut(Out):
+    state: Literal["ready", "no_model", "not_running"]
+    problem: str | None
+    models: list[ModelOut]
+    default_model: str | None
+    remote_models: int
+    suggested: str
+    smaller: str
 
 
 class AuditOut(Out):
