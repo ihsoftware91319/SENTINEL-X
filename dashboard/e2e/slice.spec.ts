@@ -324,6 +324,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await map.getByRole("button", { name: "Stand-in PC" }).click();
     await expect(map.getByRole("img", { name: /^Map of Stand-in PC: 6 programs connected to 24 internet addresses/ })).toBeVisible();
     await expect(page.getByRole("list", { name: "Devices" }).getByRole("link")).toHaveCount(3);
+    await expect(page.getByRole("region", { name: "AI recommendations" })).toContainText("Ollama is not running on this computer. Everything else works without it.");
     await shot(page, "27-command-center");
   });
 
@@ -354,6 +355,15 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(2);
     await page.getByRole("button", { name: "Delete the answer: What needs my attention?" }).click();
     await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(1);
+    await page.goto(base);
+    const ai = page.getByRole("region", { name: "AI recommendations" });
+    await expect(ai).toContainText("A program on this computer accepts connections from other devices.");
+    await expect(ai.getByRole("list", { name: "What you can do" }).getByRole("listitem")).not.toHaveCount(0);
+    await ai.getByRole("button", { name: "What needs my attention?" }).click();
+    await expect(ai.getByRole("status")).toContainText(/Reading \d+ records|Writing the answer/);
+    await expect(ai.getByRole("heading", { name: "What needs my attention?" })).toBeVisible();
+    await expect(ai.getByRole("link", { name: "See the records behind it" })).toBeVisible({ timeout: 30_000 });
+    await shot(page, "29-command-center-ai");
   });
 
   await test.step("every navigation entry opens a page", async () => {

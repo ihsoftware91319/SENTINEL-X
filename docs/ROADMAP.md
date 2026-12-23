@@ -112,7 +112,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 13. Fonts | Done | Inter, Space Grotesk and JetBrains Mono |
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
-| 15. Flagship experiences | Partly | Command Center and Network Radar are built. The Command Center has no AI recommendations yet. The device page is basic. Investigation has no workspace. |
+| 15. Flagship experiences | Partly | Command Center and Network Radar are built. The device page is basic. Investigation has no workspace. |
 | 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals and AI answers. Missing: search, notification center |
 | 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
 | 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
@@ -133,7 +133,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 
 | Screen | State | Today |
 |---|---|---|
-| 1. Main Command Center | Partly | Everything the plan lists except AI recommendations |
+| 1. Main Command Center | Done | Everything the plan lists |
 | 2. Security Posture | Partly | "Needs attention" on the overview |
 | 3. Live Activity Feed | Partly | "Recent activity" on the overview |
 | 4. Global Search | Not started | |
