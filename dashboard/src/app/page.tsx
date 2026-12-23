@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleHelp, ClipboardCheck, ShieldAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { AnalystPanel } from "@/components/analyst";
 import { AuditList } from "@/components/audit-list";
 import { DayStrip, LiveMap, NodeCard, Posture, RecentEvents } from "@/components/command";
 import { EnrollDialog } from "@/components/enroll-dialog";
@@ -122,6 +123,7 @@ export default function CommandCenter() {
                   </p>
                 ))}
               </Panel>
+              <AnalystPanel />
               {newest.data ? <RecentEvents events={newest.data.items} devices={active} now={now} /> : newest.error && <ErrorNote error={newest.error} />}
             </div>
           </div>

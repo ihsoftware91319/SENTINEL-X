@@ -14,6 +14,7 @@ The AI analyst, and the design of the master plan. Update the computer with `bas
 - Warns when a name in the records reads like an order to an AI.
 - Models that Ollama would run on its own servers are refused.
 - Threat Center: "Explain with AI" on events and incidents.
+- Command Center: the newest AI answer in short, with what you can do and a link to its records.
 - Without Ollama everything else works as before, and the page says how to set it up.
 - Dashboard: the colours, fonts and spacing of the master plan on every screen.
 - Dashboard: the Overview is now the Command Center. It shows the state in words, the protection of each
