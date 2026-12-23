@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage } from "./facts";
+import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -143,4 +143,19 @@ it("describes changes and policies in the audit log", () => {
   const entry = (action: string, detail: object) => describeAudit({ action, outcome: "success", detail } as unknown as AuditEntry);
   expect(entry("action.approved", { title: "Block 192.0.2.1" })).toBe("Approved a change: Block 192.0.2.1");
   expect(entry("policy.changed", { name: "x", enabled: false })).toBe("Turned off a policy: x");
+});
+
+it("finds the change that is already waiting, being made or in place", () => {
+  const act = (over: object) => ({ id: "a", device_id: "d", kind: "block_address", target: { address: "2606:2800::1" }, state: "done", present: null, ...over }) as unknown as Action;
+  const all = (waiting: Action[], blocks: Action[] = []): Actions => ({ waiting, blocks, history: [] });
+  const change = { kind: "block_address", address: "2606:2800:0:0::1" } as const;
+  expect(ongoing(all([act({ state: "waiting" })]), "d", change)?.state).toBe("waiting");
+  expect(ongoing(all([], [act({ present: true })]), "d", change)?.state).toBe("done");
+  // Someone removed the rules in Windows, it may not have happened, or it is something else.
+  expect(ongoing(all([], [act({ present: false }), act({ state: "unconfirmed" })]), "d", change)).toBeUndefined();
+  expect(ongoing(all([act({ state: "sent" })]), "other", change)).toBeUndefined();
+  expect(ongoing(all([act({ kind: "unblock" })]), "d", change)).toBeUndefined();
+  expect(ongoing(undefined, "d", change)).toBeUndefined();
+  const program = act({ kind: "block_program", target: { path: "C:\\Games\\game.exe" }, state: "approved" });
+  expect(ongoing(all([program]), "d", { kind: "block_program", path: "c:\\games\\GAME.exe" })).toBe(program);
 });

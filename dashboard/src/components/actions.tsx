@@ -2,10 +2,10 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ban, CheckCircle2, CircleDashed, CircleHelp, Clock, TriangleAlert, XCircle } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { api, type Action, type ActionChange, type Device } from "@/lib/api";
-import { ACTION_TEXT, ago, dateTime } from "@/lib/facts";
-import { useNow } from "@/lib/hooks";
+import { ACTION_TEXT, ago, dateTime, ongoing } from "@/lib/facts";
+import { useActions, useNow } from "@/lib/hooks";
 import { Button, Dialog, ErrorNote, Field } from "./ui";
 
 const ICON: Record<Action["state"], [tone: string, icon: typeof Clock]> = {
@@ -48,21 +48,32 @@ function Decide({ action, device, onClose }: { action: Action; device: Device | 
   );
 }
 
-/** Writes down a request and opens it for a decision. Closing the dialog leaves it waiting. */
+/**
+ * Writes down a request and opens it for a decision. Closing the dialog leaves it waiting. A change
+ * that already waits is opened again, and one that is being made or in place says so instead.
+ */
 export function Ask({ device, change, eventId, children }: { device: Device; change: ActionChange; eventId?: number; children: ReactNode }) {
   const client = useQueryClient();
   const [action, setAction] = useState<Action | null>(null);
+  const current = ongoing(useActions().data, device.id, change);
   const ask = useMutation({
     mutationFn: () => api<Action>("/actions", "POST", { device_id: device.id, change, event_id: eventId ?? null }),
     onSuccess: (a) => {
       setAction(a);
       void client.invalidateQueries({ queryKey: ["actions"] });
     },
+    // Refused because of a change this page did not know about yet.
+    onError: () => client.invalidateQueries({ queryKey: ["actions"] }),
   });
+  // A refusal is about the moment of the click. Once the state of the change is known, that counts.
+  const { reset } = ask;
+  const outdated = current !== undefined && ask.isError;
+  useEffect(() => { if (outdated) reset(); }, [outdated, reset]);
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Button busy={ask.isPending} onClick={() => ask.mutate()}>{children}</Button>
-      <ErrorNote error={ask.error} />
+      <Button busy={ask.isPending} disabled={current !== undefined && current.state !== "waiting"} onClick={() => (current ? setAction(current) : ask.mutate())}>{children}</Button>
+      {current && !action && <span role="status" className="text-sm text-soft">{current.state === "done" ? "Already blocked by SENTINEL X" : ACTION_TEXT[current.state]}.</span>}
+      {!current && <ErrorNote error={ask.error} />}
       {action && <Decide action={action} device={device} onClose={() => setAction(null)} />}
     </span>
   );

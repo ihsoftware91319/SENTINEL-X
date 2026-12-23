@@ -1,4 +1,4 @@
-import type { Action, AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
+import type { Action, ActionChange, Actions, AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
 
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   AVAILABLE: "Available",
@@ -232,6 +232,20 @@ export const ACTION_TEXT: Record<Action["state"], string> = {
   undone: "Undone", expired: "Expired, nothing was changed",
   unconfirmed: "The computer did not answer, so this may or may not be in force",
 };
+
+/** The same change on the same computer that already waits, is being made, or is in place. */
+export function ongoing(actions: Actions | undefined, deviceId: string, change: ActionChange): Action | undefined {
+  // As the backend compares them: ignoring case, and with IPv6 addresses in their short spelling.
+  const plain = (key: string, v: string | number) => {
+    const text = String(v).toLowerCase();
+    const url = `http://[${text}]`;
+    return key === "address" && text.includes(":") && URL.canParse(url) ? new URL(url).hostname.slice(1, -1) : text;
+  };
+  const { kind, ...target } = change;
+  const same = (a: Action) => a.device_id === deviceId && a.kind === kind
+    && Object.entries(target).every(([k, v]) => a.target[k] !== undefined && plain(k, a.target[k]) === plain(k, v));
+  return actions?.waiting.find(same) ?? actions?.blocks.find((a) => a.state === "done" && a.present !== false && same(a));
+}
 
 /** Why the firewall of this computer cannot be changed right now, or null when it can. */
 export function cannotManage(device: Device): string | null {

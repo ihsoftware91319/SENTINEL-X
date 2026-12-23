@@ -47,7 +47,7 @@
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
   sign-ins, Defender and the firewall, and no rule gave a false alarm in the first 13 minutes.
 - [ ] Compare what it shows with Windows itself, and correct any check that misreads it
-- [ ] Block and unblock one address on the Windows 10 laptop
+- [x] Block and unblock one address on the Windows 10 laptop
 - [ ] Update the Windows 10 laptop to 0.6.0, see a test notification, turn automatic start on and
   see it survive a restart
 - [ ] Try each threat database once with a real key
