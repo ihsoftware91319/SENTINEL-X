@@ -18,6 +18,13 @@ rules = [
      "enabled": True, "program": r"%SystemRoot%\system32\svchost.exe", "service": "dnscache",
      "protocol": 17, "local_ports": "*", "remote_ports": "53", "remote_addresses": "*",
      "profiles": 7, "group": "Core Networking"},
+    # As long as the ones on a real computer, where names and lists can have no spaces to break at.
+    {"name": "@{Example.LanguageExperiencePack_19041.80.271.0_neutral__8wekyb3d8bbwe"
+     "?ms-resource://Example.LanguageExperiencePack/Resources/AppDisplayNameForThisLanguage}",
+     "description": "", "direction": 1, "action": 1, "enabled": True,
+     "program": r"C:\Program Files\WindowsApps\Example.Pack_19041.80.271.0_x64\ExampleHost.exe",
+     "service": "*", "protocol": 6, "local_ports": "80,443,554,8554-8558,23554,23555,23556",
+     "remote_ports": "*", "remote_addresses": "LocalSubnet", "profiles": 6, "group": "Example"},
 ]  # fmt: skip
 profiles = {"Domain": True, "Private": True, "Public": False}
 
@@ -40,7 +47,8 @@ def powershell(script, argument=None):
             "direction": 1 if r["Direction"] == "Inbound" else 2, "action": 0, "program": "*",
             "service": "*", "protocol": 6 if "Protocol" in r else 256, "remote_ports": "*",
             "local_ports": r.get("LocalPort", "*"),
-            "remote_addresses": r.get("RemoteAddress", "*"), "group": "SENTINEL X",
+            "remote_addresses": f"{r['RemoteAddress']}/255.255.255.255"
+            if "RemoteAddress" in r else "*", "group": "SENTINEL X",
         })  # fmt: skip
     return {"good": len(argument["rules"]), "off": [], "ignored": []}
 

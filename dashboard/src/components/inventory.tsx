@@ -17,6 +17,11 @@ type Column = [title: string, cell: (i: Item, now: number) => ReactNode];
 const text = (v: Item[string] | undefined) => (v === null || v === undefined || v === "" ? <span className="text-faint">Not readable</span> : String(v));
 const path = (v: Item[string] | undefined) => (v ? <span className="font-mono text-xs break-all">{String(v)}</span> : text(v));
 
+/** Shares of the width, for lists whose long values would otherwise squeeze the other columns. */
+const WIDTHS: Partial<Record<InventoryKind, string[]>> = {
+  firewall: ["w-[24%]", "w-[6%]", "w-[11%]", "w-[11%]", "w-[14%]", "w-[15%]", "w-[19%]"],
+};
+
 const LOGGED: Record<string, string> = {
   signin: "Signed in", signin_failed: "Failed sign-in", account_created: "Account created",
   account_locked: "Account locked", admin_added: "Made administrator", log_cleared: "Security log cleared",
@@ -71,7 +76,8 @@ const COLUMNS: Record<InventoryKind, Column[]> = {
     ["Effect", (i) => `${i.action === "block" ? "Blocks" : "Allows"} ${i.direction === "in" ? "incoming" : "outgoing"}`],
     ["Networks", (i) => i.profiles],
     ["Ports", (i) => `${i.protocol ?? "Any"}${i.local_ports ? ` ${i.local_ports}` : ""}${i.remote_ports ? ` to ${i.remote_ports}` : ""}`],
-    ["Other side", (i) => (i.remote_addresses ? <span className="break-all">{String(i.remote_addresses)}</span> : "Any")],
+    // Windows adds this mask to a single address, where it means nothing more.
+    ["Other side", (i) => (i.remote_addresses ? <span className="break-all">{String(i.remote_addresses).replaceAll("/255.255.255.255", "")}</span> : "Any")],
     ["Program", (i) => (i.program ? path(i.program) : i.service ? `Service ${i.service}` : "Any")],
   ],
   software: [
@@ -95,7 +101,8 @@ export function List({ device, kind }: { device: Device; kind: InventoryKind }) 
   if (!inv.collected_at) return <Empty title={CAPABILITY_TEXT[inv.status]}>{inv.detail}</Empty>;
 
   const rows = inv.items.filter((i) => matches(i, search));
-  const columns = COLUMNS[kind];
+  const columns = COLUMNS[kind], widths = WIDTHS[kind];
+  const pad = widths ? "px-3 first:pl-4 sm:first:pl-5" : "px-4 sm:px-5";
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
@@ -108,14 +115,14 @@ export function List({ device, kind }: { device: Device; kind: InventoryKind }) 
       </div>
       {failed && <p role="status" className="border-t border-line px-4 py-3 text-sm text-warn sm:px-5">The latest attempt failed, so this list is out of date. {inv.detail}</p>}
       <div className="overflow-x-auto border-t border-line" tabIndex={0} role="region" aria-label={`${KIND[kind]} table`}>
-        <table className="w-full min-w-[46rem] text-left text-sm">
-          <thead className="text-faint"><tr>{columns.map(([h]) => <th key={h} scope="col" className="px-4 py-2 font-medium sm:px-5">{h}</th>)}</tr></thead>
+        <table className={`w-full text-left text-sm ${widths ? "min-w-[54rem] table-fixed break-words" : "min-w-[46rem]"}`}>
+          <thead className="text-faint"><tr>{columns.map(([h], n) => <th key={h} scope="col" className={`py-2 font-medium ${pad} ${widths?.[n] ?? ""}`}>{h}</th>)}</tr></thead>
           <tbody>
             {rows.slice(0, MAX_ROWS).map((i) => (
               <tr key={String(i.key)} className="border-t border-line align-top">
                 {columns.map(([h, cell], n) => n === 0
-                  ? <th key={h} scope="row" className="px-4 py-2 font-normal break-words sm:px-5">{cell(i, now)}</th>
-                  : <td key={h} className="px-4 py-2 text-soft sm:px-5">{cell(i, now)}</td>)}
+                  ? <th key={h} scope="row" className={`py-2 font-normal break-words ${pad}`}>{cell(i, now)}</th>
+                  : <td key={h} className={`py-2 text-soft ${pad}`}>{cell(i, now)}</td>)}
               </tr>
             ))}
           </tbody>

@@ -14,6 +14,8 @@ Approvals, policies and firewall changes. Update the backend and the agent toget
   firewall is off. None can approve anything.
 - Threat Center: events offer a fitting block.
 - Agent: `sentinel-agent remove-blocks` removes all SENTINEL X rules without the dashboard.
+- Fixed: the form for a new block kept saying "already under way" after the block was in place, and
+  long rules squeezed the last columns of the firewall list.
 
 ## 0.4.0 (unreleased)
 

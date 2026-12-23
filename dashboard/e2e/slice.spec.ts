@@ -244,24 +244,39 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
     await page.goto(`${base}/m/firewall`);
     await page.getByRole("button", { name: "Stand-in PC" }).click();
-    await expect(page.getByText("1 rules, 1 switched on")).toBeVisible();
+    await expect(page.getByText("2 rules, 2 switched on")).toBeVisible();
     await page.getByLabel("Internet address").fill("192.168.1.7");
     await page.getByRole("button", { name: "Review this block" }).click();
     await expect(page.getByText(/Only a single address on the internet can be blocked/)).toBeVisible();
     await page.getByLabel("Internet address").fill("93.184.216.34");
     await page.getByRole("button", { name: "Review this block" }).click();
     await expect(page.getByRole("dialog")).toContainText("What changes on Stand-in PC");
+    // Closing without a decision leaves it waiting, and the same button opens it again.
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Waiting for your decision.", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Review this block" }).click();
     await page.getByLabel("Your password").fill(PASSWORD);
     await shot(page, "20-block");
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByText(/In place, seen in Windows' own list/)).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("3 rules, 3 switched on")).toBeVisible();
+    await expect(page.getByText("4 rules, 4 switched on")).toBeVisible();
+    // The form says what is true now, and every column fits without squeezing another.
+    await expect(page.getByText("Already blocked by SENTINEL X.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Review this block" })).toBeDisabled();
+    await expect(page.getByText(/already under way/)).toHaveCount(0);
+    const table = page.getByRole("region", { name: "Firewall rules table" });
+    expect(await table.evaluate((e) => e.scrollWidth - e.clientWidth), "the rules scroll sideways").toBeLessThanOrEqual(0);
+    const own = table.getByRole("row", { name: /block 93\.184\.216\.34/ });
+    await expect(own).toHaveCount(2);
+    for (const row of await own.all()) expect((await row.boundingBox())!.height).toBeLessThan(80);
+    await table.scrollIntoViewIfNeeded();
     await shot(page, "21-firewall");
     await page.getByRole("button", { name: "Undo: Block 93.184.216.34" }).click();
     await page.getByLabel("Your password").fill(PASSWORD);
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByText("Nothing is blocked")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("1 rules, 1 switched on")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Review this block" })).toBeEnabled();
+    await expect(page.getByText("2 rules, 2 switched on")).toBeVisible();
 
     await page.goto(`${base}/m/automation`);
     await expect(page.getByRole("heading", { name: "Undo: Block 93.184.216.34" })).toBeVisible();

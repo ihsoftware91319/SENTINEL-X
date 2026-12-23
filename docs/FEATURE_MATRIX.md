@@ -111,8 +111,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| View firewall state and rules | Implement now | Partly working | Every rule in Windows Firewall, read every 15 minutes. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
-| Block, undo and turn on | Implement with limitations | Partly working | Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| View firewall state and rules | Implement now | Partly working | Every rule in Windows Firewall, read every 15 minutes. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Block, undo and turn on | Implement with limitations | Partly working | Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on Windows 11. |
 
 ## Digital Forensics
 
