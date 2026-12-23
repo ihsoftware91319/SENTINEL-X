@@ -218,8 +218,8 @@ def _has_public_address(ev: Evidence) -> bool:
 
 STEPS = {
     "stop_ransomware": Step(
-        "If you are not encrypting files yourself, disconnect the internet and unplug backup drives "
-        "now. If more files keep changing, switch the computer off.",
+        "If you are not encrypting files yourself, disconnect the internet and unplug backup "
+        "drives now. If more files keep changing, switch the computer off.",
         "a record says that files are being made unreadable", _files_unreadable, "/m/files",
     ),
     "review_event": Step(
