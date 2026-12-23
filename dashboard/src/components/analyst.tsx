@@ -20,6 +20,11 @@ const subscribe = (f: () => void) => { listeners.add(f); return () => { listener
 
 export const useAnalyst = () => useQuery({ queryKey: ["analyst", "state"], queryFn: () => api<Analyst>("/analyst"), refetchInterval: 15_000 });
 
+export const useAnswers = (limit: number) => useQuery({
+  queryKey: ["analyst", "answers", limit], queryFn: () => api<AnalystAnswer[]>(`/analyst/answers?limit=${limit}`),
+  refetchInterval: (q) => (q.state.data?.some((a) => a.state === "running") ? 5_000 : 60_000),
+});
+
 export function useAsk(onAsked: () => void) {
   const client = useQueryClient();
   return useMutation({
@@ -191,10 +196,7 @@ function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: numb
 export function AnalystModule() {
   const me = useMe();
   const analyst = useAnalyst();
-  const answers = useQuery({
-    queryKey: ["analyst", "answers"], queryFn: () => api<AnalystAnswer[]>("/analyst/answers"),
-    refetchInterval: (q) => (q.state.data?.some((a) => a.state === "running") ? 5_000 : 60_000),
-  });
+  const answers = useAnswers(20);
   const busy = answers.data?.some((a) => a.state === "running") ?? false;
   const now = useNow(busy ? 1_000 : 10_000);
   const owner = me.data?.role === "owner";
@@ -209,5 +211,48 @@ export function AnalystModule() {
           : <ul>{answers.data.map((a) => <Answer key={a.id} a={a} owner={owner} now={now} />)}</ul>}
       </Panel>
     </div>
+  );
+}
+
+/** The newest answer in short, for the Command Center. The records behind it are one click away. */
+export function AnalystPanel() {
+  const me = useMe();
+  const analyst = useAnalyst();
+  const answers = useAnswers(1);
+  const ask = useAsk(() => undefined);
+  const now = useNow();
+  const a = answers.data?.[0];
+  const ready = analyst.data?.state === "ready";
+  const error = analyst.data && answers.data ? null : analyst.error ?? answers.error;
+  return (
+    <Panel title="AI recommendations" action={<Link href="/m/analyst" className="text-sm text-accent hover:underline">AI Analyst</Link>}>
+      {error ? <ErrorNote error={error} /> : !analyst.data || !answers.data ? <Loading /> : (
+        <div className="space-y-3">
+          {a && (
+            <div>
+              <h3 className="flex gap-2 font-medium"><BrainCircuit size={18} className="mt-0.5 shrink-0 text-intel" aria-hidden /><span className="min-w-0 break-words">{a.title}</span></h3>
+              <p className="text-sm text-faint">{a.state === "done" ? "Written by AI" : "Asked"} <time dateTime={a.asked_at} title={dateTime(a.asked_at)}>{ago(a.asked_at, now).toLowerCase()}</time>. {a.state === "done" && "It can be wrong."}</p>
+            </div>
+          )}
+          {a?.state === "running" && <p role="status" className="text-soft">{a.writing ? "Writing the answer" : `Reading ${a.records.length} records`}…</p>}
+          {a?.state === "stopped" && <p className="text-soft">You stopped this answer.</p>}
+          {a?.state === "failed" && <Note>{a.problem}</Note>}
+          {a?.records.some((r) => r.odd) && <Note>A name in these records reads like an order to an AI. Trust the records, not this answer.</Note>}
+          {a?.result?.summary && <p className="break-words">{a.result.summary.text}</p>}
+          {a?.result && a.result.steps.length > 0 && (
+            <ul aria-label="What you can do" className="list-disc space-y-1 pl-5 text-soft">
+              {a.result.steps.map((s) => <li key={s.id}>{s.text}{s.href && <Link href={s.href} aria-label={`Open: ${s.text}`} className="ml-2 text-sm text-accent underline underline-offset-4">Open</Link>}</li>)}
+            </ul>
+          )}
+          {a?.result && <Link href="/m/analyst" className="inline-block text-sm text-accent underline underline-offset-4">See the records behind it</Link>}
+          {!a && ready && <p className="text-soft">Nothing asked yet. The AI runs on this computer, reads your records and cannot change anything.</p>}
+          {!ready && <p className="text-soft">{analyst.data.problem} Everything else works without it. <Link href="/m/analyst" className="text-accent underline underline-offset-4">Set it up</Link></p>}
+          {ready && me.data?.role === "owner" && a?.state !== "running" && (
+            <Button busy={ask.isPending} onClick={() => ask.mutate({ subject: "question", question: EXAMPLES[0]! })}>{EXAMPLES[0]}</Button>
+          )}
+          <ErrorNote error={ask.error} />
+        </div>
+      )}
+    </Panel>
   );
 }

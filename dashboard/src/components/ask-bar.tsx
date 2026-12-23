@@ -1,17 +1,16 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { AppWindow, ArrowRight, BrainCircuit, FileText, Laptop, Search, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { api, type AnalystAnswer, type Device, type SecurityEvent } from "@/lib/api";
+import type { Device, SecurityEvent } from "@/lib/api";
 import { find, reply, type Hit, type Known } from "@/lib/ask";
 import { situation } from "@/lib/facts";
 import { useActions, useDetection, useDevices, useMe, useNow, useOpenEvents } from "@/lib/hooks";
 import { deviceName, isComputer, useLinks, useProcesses, useRecentChanges } from "@/lib/scope";
 import { placeHref } from "@/lib/space";
-import { useAnalyst, useAsk } from "./analyst";
+import { useAnalyst, useAnswers, useAsk } from "./analyst";
 import { Button, cx, ErrorNote } from "./ui";
 
 const ICON: Record<Hit["kind"], typeof Laptop> = { Device: Laptop, Program: AppWindow, "Security event": ShieldAlert, Page: FileText };
@@ -41,10 +40,7 @@ function Analyst({ question, known, close, go }: { question: string; known: Know
   const analyst = useAnalyst(), me = useMe();
   const [asked, setAsked] = useState<number | null>(null);
   const ask = useAsk(() => undefined);
-  const answers = useQuery({
-    queryKey: ["analyst", "answers", "bar"], enabled: asked !== null, queryFn: () => api<AnalystAnswer[]>("/analyst/answers"),
-    refetchInterval: (q) => (q.state.data?.some((a) => a.state === "running") ? 3_000 : 60_000),
-  });
+  const answers = useAnswers(20);
   const a = answers.data?.find((x) => x.id === asked);
   // The first device that a statement really cites, so the button leads to what the answer is about.
   const cited = new Set([...(a?.result?.summary?.evidence ?? []), ...(a?.result?.statements.flatMap((s) => s.evidence) ?? [])]);
