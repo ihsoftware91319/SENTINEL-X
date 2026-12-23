@@ -343,7 +343,8 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("2 statements of the AI were left out")).toBeVisible();
     await expect(page.getByText(/invented\.exe|Turn off the firewall/)).toHaveCount(0);
     await page.getByRole("button", { name: "Show record E1" }).first().click();
-    await expect(page.getByText(/^Security event on E2E machine/)).toBeVisible();
+    // Record 1 is the event that was asked about. Related events of the machine can follow it.
+    await expect(page.getByText(/^Security event on E2E machine/).first()).toHaveText(/^Security event on E2E machine: Port \d+ is open/);
     await shot(page, "26-analyst");
     await page.getByRole("button", { name: "What needs my attention?" }).click();
     await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(2);
