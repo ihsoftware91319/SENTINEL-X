@@ -42,7 +42,7 @@ export default function Overview() {
         {active.length === 0
           ? "No devices are enrolled, so there is nothing to assess yet."
           : `${reporting} of ${active.length} ${active.length === 1 ? "device" : "devices"} reporting. ${
-              attention === 0 ? (pending.size ? "Waiting for the first checks to finish." : !detection.data || skipped.length ? "Protection has not been checked on every device." : "No problems in the checks that run today.") : `${attention} ${attention === 1 ? "thing needs" : "things need"} attention.`}`}
+              attention === 0 ? (pending.size ? "Waiting for the first checks to finish." : !detection.data || skipped.length ? "Protection has not been checked on every device." : "No open problems in the checks that run today.") : `${attention} ${attention === 1 ? "thing needs" : "things need"} attention.`}`}
       </PageHeader>
       {devices.error && <div className="mb-4"><ErrorNote error={devices.error} /></div>}
 

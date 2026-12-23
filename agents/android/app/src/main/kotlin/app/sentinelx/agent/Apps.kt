@@ -51,6 +51,7 @@ data class UserCertificate(val name: String, val fingerprint: String)
 
 /** One look at the phone. A null means that this part could not be read, never that it is fine. */
 data class Snapshot(
+    /** Without this app, which does not judge itself. */
     val apps: List<InstalledApp>?,
     val systemApps: Int,
     val screenLock: Boolean?,
@@ -58,6 +59,7 @@ data class Snapshot(
     val securityPatch: String?,
     val certificates: List<UserCertificate>?,
     val missing: List<String>,
+    val selfFromStore: Boolean = false,
 )
 
 private val SENSITIVE = linkedMapOf(
@@ -115,6 +117,7 @@ class PhoneReader(private val context: Context) {
             Build.VERSION.SECURITY_PATCH.takeIf { it.isNotBlank() },
             part("added certificates") { userCertificates() },
             missing,
+            installerOf(context.packageName)?.let(::isStore) == true,
         )
     }
 
