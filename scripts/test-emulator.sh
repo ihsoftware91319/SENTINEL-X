@@ -8,6 +8,9 @@ sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
 image="system-images;android-$api;default;x86_64"
 adb="$ANDROID_HOME/platform-tools/adb"
 say() { echo "=== $(date -u +%T) $*"; }
+# The two programs that make and start the phone look in different folders on some computers.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 say "Installing Android $api"
 yes 2>/dev/null | "$sdk/sdkmanager" --install platform-tools emulator "$image" >/dev/null || [ -x "$ANDROID_HOME/emulator/emulator" ]
 echo no | "$sdk/avdmanager" --silent create avd --force --name "sentinel$api" --package "$image" >/dev/null
@@ -29,6 +32,8 @@ stop() {
   cleanup
 }
 trap stop EXIT
+sleep 5
+kill -0 "$emulator" || exit 1
 timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done' \
   || { echo "the emulated phone did not start" >&2; exit 1; }
 say "Testing"
