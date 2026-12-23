@@ -172,7 +172,7 @@ export function nodeChecks(device: Device, rows: Coverage[]): Check[] {
     defender?.realtime_enabled === false && /passive/i.test(String(defender.running_mode ?? ""))
       ? { label: "Antivirus", state: "ok", text: "Another one is in charge" }
       : flag("Antivirus", defender?.realtime_enabled, "On", "Off"),
-    flag("Firewall", on.length ? !on.includes(false) : undefined, "On", "Off for some networks"),
+    flag("Firewall", on.length ? !on.includes(false) : undefined, "On", "Partly off"),
     { label: "Threat rules", state: read === 0 ? "unknown" : read < mine.length ? "warn" : "ok",
       text: read === 0 ? "Not run yet" : read < mine.length ? `${read} of ${mine.length} lists read` : "Running" },
   ];

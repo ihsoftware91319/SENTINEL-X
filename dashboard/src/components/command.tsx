@@ -5,7 +5,7 @@ import { CheckCircle2, CircleHelp, Laptop, ShieldAlert, ShieldCheck, ShieldQuest
 import Link from "next/link";
 import { api, type Coverage, type Device, type Reading, type SecurityEvent } from "@/lib/api";
 import { ago, bytes, dateTime, nodeChecks, PLATFORM_TEXT, rates, timeWindow, withGaps, type Check } from "@/lib/facts";
-import { Meter, TimePlot } from "./charts";
+import { MeterRow, TimePlot } from "./charts";
 import { LEVEL } from "./threats";
 import { cx, Empty, ErrorNote, Panel, PresenceLabel } from "./ui";
 
@@ -72,10 +72,10 @@ export function NodeCard({ device: d, rows, now }: { device: Device; rows: Cover
       </dl>
       <div className="mt-4 flex-1">
         {d.latest ? (
-          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-3">
-            <Meter label="CPU" value={d.latest.cpu_percent} />
-            <Meter label="Memory" value={d.latest.memory_percent} />
-            <Meter label="Disk" value={d.latest.disk_percent} />
+          <div className="space-y-1">
+            <MeterRow label="CPU" value={d.latest.cpu_percent} />
+            <MeterRow label="Memory" value={d.latest.memory_percent} />
+            <MeterRow label="Disk" value={d.latest.disk_percent} />
           </div>
         ) : <p className="text-sm text-soft">Enrolled, but no readings yet. {d.platform === "android" ? "Open the app on the phone." : <>Run <code className="font-mono">sentinel-agent run</code> on it.</>}</p>}
       </div>

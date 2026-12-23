@@ -58,7 +58,7 @@ export default function CommandCenter() {
         ]} />
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-5">
           <Panel title="Security nodes" flush action={active.length > 0 && <span className="text-sm text-faint">Each one protects itself, also without this dashboard</span>}>
             {active.length === 0 ? (
@@ -135,7 +135,7 @@ export default function CommandCenter() {
           {features.length > 0 && (
             <Panel title="What works today">
               <p className="text-soft">
-                {count("WORKING")} of {features.length} features work, {count("PARTIAL")} works partly and {count("PLANNED")} are not built yet.
+                {count("WORKING")} of {features.length} features work, {count("PARTIAL")} work partly and {count("PLANNED")} are not built yet.
                 Modules marked Planned in the menu list what they will do and what your devices support.
               </p>
             </Panel>

@@ -23,7 +23,7 @@ export function TimePlot({ title, points, format, max, from, to, small }: Series
             tick={{ fill: "var(--color-faint)", fontSize: 12 }} stroke="var(--color-line)" tickLine={false}
           />
           <YAxis
-            domain={[0, max ?? "auto"]} tickFormatter={format} width={64} tickCount={small ? 2 : max ? 5 : 4}
+            domain={[0, max ?? "auto"]} tickFormatter={(n: number) => format(n).replace(" ", "\u00a0")} width={68} tickCount={small ? 2 : max ? 5 : 4}
             tick={{ fill: "var(--color-faint)", fontSize: 12 }} axisLine={false} tickLine={false}
           />
           <Tooltip
@@ -98,19 +98,15 @@ export function TimeChart({ title, points, format, max, from, to }: Series) {
 }
 
 /** A labelled share of a whole. Unmeasured values say so instead of drawing an empty bar. */
-export function Meter({ label, value }: { label: string; value: number | null | undefined }) {
+export function MeterRow({ label, value }: { label: string; value: number | null | undefined }) {
   const known = value !== null && value !== undefined;
   return (
-    <div className="min-w-0">
-      <div className="flex flex-wrap justify-between gap-x-3 text-sm">
-        <span className="text-faint">{label}</span>
-        <span className="whitespace-nowrap tabular-nums">{known ? `${Math.round(value)}%` : "Not measured"}</span>
-      </div>
-      {known && (
-        <div className="mt-2 h-1 overflow-hidden rounded-sm bg-line" aria-hidden>
-          <div className="h-full rounded-sm bg-accent" style={{ width: `${value}%` }} />
-        </div>
-      )}
+    <div className="flex items-center gap-3 text-sm">
+      <span className="w-16 shrink-0 text-faint">{label}</span>
+      <span className={known ? "h-1 flex-1 overflow-hidden rounded-sm bg-line" : "flex-1"} aria-hidden>
+        {known && <span className="block h-full rounded-sm bg-accent" style={{ width: `${value}%` }} />}
+      </span>
+      <span className="min-w-10 text-right tabular-nums">{known ? `${Math.round(value)}%` : "Not measured"}</span>
     </div>
   );
 }
