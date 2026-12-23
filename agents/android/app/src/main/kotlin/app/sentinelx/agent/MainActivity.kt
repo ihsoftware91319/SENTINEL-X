@@ -1,6 +1,9 @@
 package app.sentinelx.agent
 
 import android.app.Application
+import android.app.KeyguardManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -24,7 +27,27 @@ import kotlinx.coroutines.launch
 /** A server waiting for the owner to compare its fingerprint with the dashboard. */
 data class Candidate(val server: String, val fingerprint: String)
 
+/** The anti-theft watch, as the screen shows it. */
+data class WatchView(
+    val on: Boolean = false,
+    /** Whether this phone has a screen lock, and the sensor that the guard needs. */
+    val lockSet: Boolean = true,
+    val accelerometer: Boolean = true,
+    val carryDetector: Boolean = false,
+    val live: Live = Live(),
+    val estimate: Estimate? = null,
+    val loud: Boolean = true,
+    val trusted: Trusted? = null,
+    val nearby: Boolean? = null,
+    val paired: List<Trusted>? = null,
+    val last: GuardRun? = null,
+    val stopped: Pair<Long, Long>? = null,
+    val tested: Pair<Long, Map<String, Int>>? = null,
+)
+
 data class UiState(
+    val watch: WatchView = WatchView(),
+    val testing: Boolean = false,
     val checked: CheckInfo? = null,
     val events: List<Event> = emptyList(),
     /** Null until this screen's first check, because the list is not kept. */
@@ -57,9 +80,58 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // From the first start on, whether or not a computer is ever connected.
         CheckWorker.schedule(app)
         viewModelScope.launch(Dispatchers.IO) { refresh() }
+        viewModelScope.launch(Dispatchers.IO) { WatchService.now.collect { refresh() } }
     }
 
+    private fun lookAtWatch(): WatchView {
+        val app = getApplication<Application>()
+        val saved = WatchState(app)
+        val sensors = app.getSystemService(SensorManager::class.java)
+        return WatchView(
+            saved.on, app.getSystemService(KeyguardManager::class.java).isDeviceSecure, sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null,
+            sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) != null, WatchService.now.value,
+            if (saved.on) estimate(saved.signals, System.currentTimeMillis()) else null,
+            saved.loud, saved.trusted, saved.signals.nearby, pairedDevices(app), saved.last, saved.stopped, saved.tested,
+        )
+    }
+
+    /** Runs a change of the watch, then shows what came of it. */
+    fun watch(change: (Application) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            change(getApplication())
+            refresh()
+        }
+    }
+
+    fun choose(device: Trusted?) = watch { app ->
+        WatchState(app).run {
+            trusted = device
+            change { it.copy(nearby = null, nearbyLostAt = 0) }
+        }
+    }
+
+    fun testSensors() {
+        if (state.value.testing) return
+        state.update { it.copy(testing = true) }
+        watch { app ->
+            WatchState(app).tested = System.currentTimeMillis() to testSensors(app)
+            state.update { it.copy(testing = false) }
+        }
+    }
+
+    fun tryAlarm() = watch { app ->
+        val siren = Siren(app)
+        try {
+            siren.sound(WatchState(app).loud)
+            Thread.sleep(3_000)
+        } finally {
+            siren.stop()
+        }
+    }
+
+    @Synchronized
     private fun refresh() {
+        val watch = lookAtWatch()
         // Some phones have a broken keystore. The screen must still open and say so.
         val storage = runCatching { KeystoreSigner.load()?.storage }.getOrNull()
         val checked = history.checked()
@@ -70,7 +142,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val allowed = alerts.allowed()
         state.update {
             it.copy(
-                checked = checked, events = events, waiting = waiting, alertsAllowed = allowed, enrollment = local.enrollment,
+                watch = watch, checked = checked, events = events, waiting = waiting, alertsAllowed = allowed, enrollment = local.enrollment,
                 lastReport = local.lastReport, revoked = local.revoked, capabilities = found,
             )
         }
@@ -81,6 +153,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (state.value.checking) return
         state.update { it.copy(checking = true, checkError = null) }
         viewModelScope.launch(Dispatchers.IO) {
+            WatchService.ensure(getApplication())
             val error = try {
                 val phone = guard.check()
                 state.update { it.copy(apps = phone.apps, systemApps = phone.systemApps, fromStore = phone.selfFromStore) }

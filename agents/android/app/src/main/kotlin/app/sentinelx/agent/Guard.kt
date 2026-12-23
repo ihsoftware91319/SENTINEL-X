@@ -56,8 +56,13 @@ class Guard(
     private val read: () -> Snapshot,
     private val alert: (List<Event>) -> Boolean,
     private val now: () -> Long = System::currentTimeMillis,
+    /** What the anti-theft watch noticed, if it is on. */
+    private val watch: (Long) -> Finding? = { null },
 ) {
-    constructor(context: Context) : this(History.of(context), PhoneReader(context)::read, Alerts(context)::show)
+    constructor(context: Context) : this(
+        History.of(context), PhoneReader(context)::read, Alerts(context)::show,
+        watch = { at -> readSim(context)?.let { WatchState(context).lookAtSim(it, at) } },
+    )
 
     /** Blocking: call it from a background thread. */
     fun check(): Snapshot = synchronized(LOCK) {
@@ -65,14 +70,19 @@ class Guard(
         val phone = read()
         val today: LocalDate = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
         history.record(phone, at) { known -> Rules.judge(phone, known, today) }
-        val news = history.toAlert()
-        // An alert that could not be shown is tried again at the next check.
-        if (news.isNotEmpty() && alert(news)) history.alerted(news, at)
+        watch(at)?.let { history.found(it, at) }
+        announce(history, alert, at)
         phone
     }
 
-    private companion object {
+    companion object {
         /** The screen and the background work must not check at the same time. */
-        val LOCK = Any()
+        private val LOCK = Any()
+
+        /** An alert that could not be shown is tried again at the next check. */
+        fun announce(history: History, alert: (List<Event>) -> Boolean, at: Long = System.currentTimeMillis()) = synchronized(LOCK) {
+            val news = history.toAlert()
+            if (news.isNotEmpty() && alert(news)) history.alerted(news, at)
+        }
     }
 }

@@ -53,7 +53,7 @@
   {
    "id": "antitheft",
    "name": "Anti-Theft",
-   "summary": "Theft risk, protective locking and recovery."
+   "summary": "An alarm when your guarded phone is moved, and SIM changes."
   },
   {
    "id": "apps",
@@ -544,43 +544,43 @@
     "windows": null,
     "android": "sensors.registry"
    },
-   "note": "Vendor, type, rate and power for each sensor the phone lists. Not yet run on a real phone."
+   "note": "Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone."
   },
   {
    "id": "fusion",
    "module": "sensors",
    "name": "Motion fusion",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": "sensors.motion"
    },
-   "note": "Android 9 and later stop sensor events in the background without a foreground service."
+   "note": "While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone."
   },
   {
    "id": "presence-score",
    "module": "presence",
    "name": "Owner confidence",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
-    "android": "sensors.motion"
+    "android": "presence.estimate"
    },
-   "note": "An inference with its reasons shown. Never treated as identity."
+   "note": "An inference with every sign and its points shown. The points are a judgement, not measured. Never treated as identity. Off until you turn it on. Run on emulated Android 9 and 10, not yet on a real phone."
   },
   {
    "id": "qube-link",
    "module": "wearable",
    "name": "Qube connection monitoring",
    "classification": "ADAPTER",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": "bluetooth.companion"
    },
-   "note": "Possible only if the watch keeps a standard Bluetooth bond. Needs a test with the watch."
+   "note": "The app can follow whether one paired Bluetooth device that you choose is connected. That works for the Qube only if it keeps a standard Bluetooth bond. Not tried with the watch or any other device yet."
   },
   {
    "id": "qube-notify",
@@ -633,26 +633,26 @@
   {
    "id": "theft-score",
    "module": "antitheft",
-   "name": "Theft risk assessment",
+   "name": "Guard with an alarm",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
-    "android": "sensors.motion"
+    "android": "theft.guard"
    },
-   "note": ""
+   "note": "You start it when you put the phone down. If it is moved, uncovered or unplugged and not unlocked within 10 seconds, an alarm sounds. It never locks or erases the phone. Run on emulated Android 9 and 10, not yet on a real phone."
   },
   {
    "id": "sim",
    "module": "antitheft",
    "name": "SIM change notice",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
     "android": "telephony.sim"
    },
-   "note": "SIM state is visible. SIM serial numbers are not available to normal apps since Android 10."
+   "note": "Notices a card taken out, put in, or from another operator. Android hides which card it is, so another card of the same operator is not noticed. Tested with made-up cards only."
   },
   {
    "id": "locate",
@@ -664,7 +664,7 @@
     "windows": null,
     "android": "location.gps"
    },
-   "note": "Needs location permission, power and a connection."
+   "note": "Needs location permission, power and a connection. Left out until you decide on it."
   },
   {
    "id": "app-inventory",

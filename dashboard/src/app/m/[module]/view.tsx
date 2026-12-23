@@ -8,6 +8,7 @@ import { AutomationCenter } from "@/components/automation";
 import { FirewallModule } from "@/components/firewall";
 import { InventoryModule } from "@/components/inventory";
 import { ThreatCenter } from "@/components/threats";
+import { PhoneGuard } from "@/components/phone-guard";
 import { SensorTable } from "@/components/sensor-table";
 import { sensors } from "@/lib/facts";
 import { useCatalog, useDevices } from "@/lib/hooks";
@@ -52,6 +53,7 @@ export function ModuleView({ id }: { id: string }) {
       {id === "threats" && devices.data && <div className="mb-5"><ThreatCenter devices={active} /></div>}
       {id === "firewall" && devices.data && <div className="mb-5"><FirewallModule devices={active} /></div>}
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
+      {(id === "presence" || id === "antitheft") && devices.data && <div className="mb-5"><PhoneGuard devices={active} view={id} /></div>}
       {id === "analyst" && <div className="mb-5"><AnalystModule /></div>}
       {listed.map((d) => (
         <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>

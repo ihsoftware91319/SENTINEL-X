@@ -316,6 +316,15 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("Not checked, added certificates: Android denied access")).toBeVisible();
     await expect(page.getByText("An app without an icon has sensitive permissions")).toBeVisible();
     await shot(page, "24-phone");
+    await page.goto(`${base}/m/presence`);
+    await expect(page.getByText("Moved in an unusual way")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Signs" }).getByRole("listitem")).toHaveCount(4);
+    await shot(page, "29-presence");
+    await page.goto(`${base}/m/antitheft`);
+    await expect(page.getByText("Ready, not guarding")).toBeVisible();
+    await expect(page.getByText("4% in 2 h 30 min")).toBeVisible();
+    await expect(page.getByText("The guarded phone was moved")).toBeVisible();
+    await shot(page, "30-antitheft");
     await page.goto(`${base}/map`);
     await expect(page.getByText("Needs action")).toBeVisible();
     await expect(page.getByText("Screen lock", { exact: true })).toBeVisible();

@@ -73,6 +73,8 @@
 - **Apps in a work profile or second space are not seen.**
 - **The phone's history is in the app's private storage** and not encrypted by the app itself. Backups
   leave it out.
+- **Anti-theft is an alarm, not a lock.** Whoever switches the phone off or knows the PIN gets past it. The
+  estimate of who has the phone is a sum of signs with points chosen by us, not measured.
 - **Rate limits reset** when the backend restarts.
 - **No second factor** for the dashboard yet.
 - **No signed updates** yet. Install only from a source you trust.
@@ -104,6 +106,10 @@
 ## Never collected
 
 The list of apps on a phone stays there. Only an app that a rule points out is sent, by name.
+
+With anti-theft on, the phone keeps only the latest time of each sign, such as the last unlock, and no history
+of them. The estimate goes to your computer with each report, which keeps the newest one. The phone's
+location is never read, nothing is scanned over Bluetooth, and the SIM's number is not read.
 
 Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
 traffic is not decrypted.

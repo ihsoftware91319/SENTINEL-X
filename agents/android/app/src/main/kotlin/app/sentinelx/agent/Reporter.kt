@@ -59,6 +59,7 @@ class Reporter(private val context: Context) {
             client.send("POST", "heartbeat", probes.reading())
             catchUp(client, history, enrollment.deviceId)
             state.lastReport = LastReport(System.currentTimeMillis(), null)
+            WatchState(context).run { if (on) change { it.copy(laptopAt = System.currentTimeMillis()) } }
         } catch (e: IOException) {
             // The phone keeps checking itself. Only reporting ends.
             if ((e as? ServerException)?.code == "device_revoked") state.revoked = true
@@ -125,6 +126,7 @@ private fun deliver(client: SentinelClient, history: History, events: List<Event
  */
 class CheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
+        WatchService.ensure(applicationContext)
         Guard(applicationContext).check()
         val reporter = Reporter(applicationContext)
         if (reporter.state.enrollment != null && !reporter.state.revoked) {

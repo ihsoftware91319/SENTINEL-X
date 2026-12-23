@@ -56,6 +56,13 @@
 - [x] Every statement is checked against the records it points at, and shown next to them
 - [x] Fixed list of recommendations. No tools, no commands, no route to any action.
 
+## Done in 0.9.0
+
+- [x] Guard on the phone: an alarm when it is moved, uncovered or unplugged and nobody unlocks it
+- [x] Owner presence as a confidence with every sign shown, never as an identity
+- [x] SIM changes, a test of the motion sensors, and a chosen Bluetooth device as a sign
+- [x] Owner Presence and Anti-Theft in the dashboard
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -68,6 +75,9 @@
 - [ ] Run the agent as administrator for a day and correct any rule that is too noisy
 - [ ] Run the app on your Infinix using the list in [ANDROID_SETUP.md](ANDROID_SETUP.md)
 - [ ] Ask the AI analyst on the Windows 10 laptop, and note how long an answer takes
+- [ ] On the Infinix: run the sensor test, guard the phone for a night, and note the battery used
+- [ ] On the Infinix: move the guarded phone with the screen off, and hear the alarm
+- [ ] See whether the Qube appears among the paired devices and whether connecting is noticed
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -80,8 +90,9 @@ phase 7), so the order is:
    battery saving are still to be tried.
 3. **AI analyst.** Built in 0.8.0, read-only. On Ollama it answered on the Windows 10 laptop. The online
    AI is still to be tried there.
-4. **Sensors, owner presence, anti-theft and the Qube adapter,** after the watch test in
-   [COMPATIBILITY.md](COMPATIBILITY.md)
+4. **Sensors, owner presence and anti-theft.** Built in 0.9.0, still to be tried on the Infinix. The Qube
+   needs the watch test in [COMPATIBILITY.md](COMPATIBILITY.md) first. Until then any paired Bluetooth
+   device can be chosen as a sign. Locking, location and remote actions are left out on purpose.
 5. **File integrity, ransomware warning, privacy guard, forensics timeline, reports, vault**
 6. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
@@ -95,18 +106,18 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 |---|---|---|
 | 1. Core vision | Partly | The twelve goals are covered by the sections below |
 | 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start. Missing: file integrity, and checks before you sign in |
-| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Missing: network, sensors, anti-theft, biometric lock |
+| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm and owner presence. Missing: network, biometric lock |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
 | 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: synchronization health on a screen, and change history from while the backend was off |
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
-| 5. Android application | Partly | Modules A and B, with Room and WorkManager. Missing: modules C to F |
+| 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Missing: network (C), biometric workflows (D), and the gyroscope, light and compass in E |
 | 6. Windows application | Partly | 8 of 12 modules, and the AI analyst in the dashboard. Missing: file integrity, local reports. Incident response is limited to firewall changes. |
 | 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: reports, comparison over longer times |
-| 9. Smartwatch | Not started | Researched. No public interface was found. Needs a test with the watch. |
-| 10. Owner presence and anti-theft | Not started | Step 4 above |
+| 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
+| 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
 | 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics. Missing: the other ten. |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
@@ -154,9 +165,9 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 17. Privacy Guard | Not started | |
 | 18. Ransomware and File Integrity | Not started | |
 | 19. Biometric Security Center | Not started | |
-| 20. Sensor Fusion Studio | Partly | Sensor list only |
-| 21. Owner Presence Intelligence | Not started | |
-| 22. Anti-Theft Command | Not started | |
+| 20. Sensor Fusion Studio | Partly | Sensor list, and which sensors answered on the phone |
+| 21. Owner Presence Intelligence | Partly | The state, its confidence and every sign, as last reported. No history |
+| 22. Anti-Theft Command | Partly | State of the guard, the last run and what to review. It is controlled on the phone only |
 | 23. Security Policy Editor | Partly | Two policies to switch on or off |
 | 24. AI Security Analyst | Partly | Questions, events and incidents. Missing: reports |
 | 25. AI Investigation Workspace | Not started | |

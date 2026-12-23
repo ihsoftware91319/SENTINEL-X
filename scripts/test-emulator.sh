@@ -46,8 +46,12 @@ timeout 120 "$adb" install -r "$out/debug/app-debug.apk"
 timeout 120 "$adb" install -r -g "$out/androidTest/debug/app-debug-androidTest.apk"
 # 10.0.2.2 is this computer, seen from the emulated phone.
 timeout 300 "$adb" shell am instrument -w -e server "https://10.0.2.2:$SENTINEL_PHONE_PORT" -e pin "$(as_owner pin)" -e code "$(as_owner code)" \
-  "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/result.txt"
+  -e class "$app.OnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/result.txt"
 grep -q "^OK (1 test)" "$work/result.txt"
+say "The guard, with a locked and dark phone that is then moved"
+timeout 400 "$adb" shell am instrument -w -e console "$(cat "$HOME/.emulator_console_auth_token")" \
+  -e class "$app.GuardOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/guard.txt"
+grep -q "^OK (1 test)" "$work/guard.txt"
 say "What the dashboard received"
 as_owner report
 

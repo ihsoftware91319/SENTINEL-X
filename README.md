@@ -13,7 +13,7 @@ history and shows Windows notifications while the backend is off. A language mod
 and answer questions, with the records behind each statement. It runs on your own computer with Ollama,
 or online with your own key, after showing you what would be sent. It cannot change anything. Everything you do is kept in a
 tamper-evident audit log. The Android app
-checks installed apps, their permissions and the phone's settings by itself, with or without a
+checks installed apps, their permissions and the phone's settings by itself, and can sound an alarm when it is moved, with or without a
 computer. It has run on emulated phones only. Most other modules are **not built yet**. The dashboard marks them "Planned". See the
 [feature matrix](docs/FEATURE_MATRIX.md).
 

@@ -130,6 +130,12 @@ class History(private val store: Store) {
         rows.purge(now - RETENTION)
     }
 
+    /** Something that was noticed between two checks. With [quiet] its owner heard of it already. */
+    fun found(finding: Finding, now: Long, quiet: Boolean = false) = store.runInTransaction {
+        add(finding, now)
+        if (quiet) rows.event(finding.fingerprint)?.let { rows.alerted(listOf(it.id), now) }
+    }
+
     private fun add(f: Finding, now: Long) {
         val facts = JSONArray(f.facts.map { JSONArray(listOf(it.first, it.second)) }).toString()
         val old = rows.event(f.fingerprint)
