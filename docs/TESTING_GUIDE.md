@@ -48,7 +48,7 @@ disguised program that ran only while the backend was off was found and recorded
 arrived as one event after the backend returned.
 
 Not tested: signing out and in again, sleep, a restart of the computer, taking over from the
-background on Windows, and anything of this on Windows 10 or 11.
+background on Windows, and Windows 11. On Windows 10 only the test notification is confirmed.
 
 ## Report for 0.5.0
 
