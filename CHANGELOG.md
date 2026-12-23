@@ -31,6 +31,11 @@ The AI analyst, and the design of the master plan. Update the computer with `bas
 - Connection history: new data behind the slider. For each computer it holds a program's name, the
   address and the time, and nothing else. It stays on this computer, is deleted after 3 days, and can be
   turned off or deleted in Settings.
+- Threat replay: "Replay it step by step" on an event walks through its recorded moments: connections,
+  changes shortly before, related events and your decisions. The picture shows each moment.
+- Calm mode: a quiet full screen with the time. It wakes and flies there when something new needs you,
+  and also ends when SENTINEL X stops answering.
+- Sounds: two soft notes when something new needs you. Off until you turn them on.
 - Live Map: the state in words, the protection of each device, pending approvals, recent activity, and
   the traffic and open events of the last 24 hours. It gives no score.
 - Navigation: a slim rail of icons that opens when you point at it or reach it with the keyboard.

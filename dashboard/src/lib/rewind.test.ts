@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ConnectionHistory, SecurityEvent } from "./api";
-import { density, nextMoment, programsAt } from "./rewind";
+import { density, nextMoment, programsAt, settle } from "./rewind";
 
 const start = Date.parse("2026-12-23T10:00:00Z"), at = (min: number) => start + min * 60_000, iso = (min: number) => new Date(at(min)).toISOString();
 const h: ConnectionHistory = {
@@ -25,8 +25,14 @@ it("shows who was connected at a moment, and nothing for a time without reports"
 });
 
 it("marks an address that an event names", () => {
-  const event = { id: 1, title: "x", facts: [], seen: ["Connected to 8.8.8.8"], level: "suspicious" } as unknown as SecurityEvent;
+  const event = { id: 1, title: "x", facts: [], seen: ["Connected to 8.8.8.8:443"], level: "suspicious" } as unknown as SecurityEvent;
   expect(programsAt(h, at(4), [event])![0]!.peers[0]!.event).toMatchObject({ id: 1 });
+});
+
+it("settles on a list that arrived just after a moment, but not on a late one", () => {
+  expect(settle(h, at(59))).toBe(at(60));
+  expect(settle(h, at(40))).toBe(at(40));
+  expect(settle(h, at(3))).toBe(at(3));
 });
 
 it("counts addresses per part, and leaves a gap where nothing is known", () => {

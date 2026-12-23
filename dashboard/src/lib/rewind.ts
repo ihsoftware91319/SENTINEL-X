@@ -9,6 +9,10 @@ const time = (iso: string) => Date.parse(iso);
 /** Whether a list had arrived shortly before this moment. If not, nothing is known about it. */
 export const known = (h: ConnectionHistory, t: number) => h.read.some(([from, to]) => time(from) <= t && t <= time(to) + HOLDS);
 
+/** The moment itself, or the first list that arrived shortly after it. */
+export const settle = (h: ConnectionHistory | undefined, t: number) =>
+  !h || known(h, t) ? t : (h.read.map(([from]) => time(from)).find((from) => from > t && from <= t + HOLDS) ?? t);
+
 /** Who was connected to whom at one moment. Null when no list tells. */
 export function programsAt(h: ConnectionHistory, t: number, events: SecurityEvent[]): Program[] | null {
   const run = h.read.findLast(([from, to]) => time(from) <= t && t <= time(to) + HOLDS);

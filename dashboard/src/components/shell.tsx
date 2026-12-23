@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useCatalog, useLive, useMe } from "@/lib/hooks";
 import { AskBar } from "./ask-bar";
+import { Chime } from "./sound";
 import { Button, cx, ErrorNote } from "./ui";
 
 const HREF: Record<string, string> = {
@@ -127,6 +128,7 @@ function SignedIn({ children }: { children: ReactNode }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2">
         Skip to content
       </a>
+      <Chime />
       {/* A slim rail of icons. It opens over the page while the pointer or the keyboard is in it. */}
       <aside className="hidden lg:block">
         <div className="group fixed inset-y-0 left-0 z-20 w-17 overflow-x-hidden overflow-y-auto border-r border-line bg-panel transition-[width] duration-200 [scrollbar-width:none] focus-within:w-68 hover:w-68">
