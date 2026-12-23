@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.10.0 (unreleased)
+
+Ransomware early warning and file integrity for the computer. Update with `bash scripts/setup.sh`. The app stays as it is.
+
+- Agent: watches folders you choose, and warns when about ten files in them were made unreadable within an
+  hour. Off until you run `sentinel-agent watch on`, which takes Desktop, Documents and Pictures.
+- It works without the dashboard, and does not wait for the other checks. The notification says what to do.
+- It only warns. It never changes, moves, deletes or restores a file, and never stops a program.
+- `watch add PATH --unchanging` reports every change to a file or folder. The Windows hosts file and
+  PowerShell's start script are always checked that way.
+- File and folder names stay on the computer. The dashboard and the AI analyst get "Documents" or
+  "Folder 4" and counts. `watch report` shows the names on the computer.
+- `watch test` makes and scrambles its own files in a temporary folder, to show that the warning works.
+- Dashboard: a new page, Ransomware and Files.
+- Commands no longer stop at a letter that Git Bash cannot show.
+
 ## 0.9.0 (unreleased)
 
 Anti-theft for the phone. Install the new app over the old one, and update the computer with `bash scripts/setup.sh`.

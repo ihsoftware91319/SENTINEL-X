@@ -15,6 +15,7 @@ from . import alerts
 from .capabilities import PROBES, WINDOWS, ProbeError
 from .history import Event, History
 from .inventory import COLLECTORS, report
+from .watch import Watch
 
 log = logging.getLogger("sentinel.guard")
 
@@ -27,6 +28,10 @@ JUDGED = {kind for r in RULES for kind in r.kinds}
 def words(events: list[Event]) -> tuple[str, str]:
     """One notification for everything new, however much it is."""
     more = "Open the dashboard, or run: sentinel-agent events"
+    # The one finding where minutes count, so the notification itself says what to do.
+    if urgent := next((e for e in events if e.rule == "files.scrambled"), None):
+        now = "If you are not encrypting files yourself, turn Wi-Fi off and unplug backup drives."
+        return "SENTINEL X: act now", f"{urgent.title}\n{now}"
     if len(events) == 1:
         kind = "known malicious" if events[0].level == "malicious" else "suspicious"
         return f"SENTINEL X found something {kind}", f"{events[0].title}\n{more}"
@@ -43,6 +48,9 @@ class Guard:
         self._due: dict[str, float] = {}
         self._processes: list[dict[str, Any]] = []
         self._alert_again = 0.0
+        # The files are watched by a thread of their own, which raises alerts too.
+        self._alerting = threading.Lock()
+        self.files: Watch | None = None
 
     def soon(self, kind: str) -> None:
         self._due[kind] = 0.0
@@ -76,7 +84,7 @@ class Guard:
             self._due[kind] = time.monotonic() + every
             after_each()
         try:
-            self._raise_alerts()
+            self.raise_alerts(self.history)
         except sqlite3.Error:
             log.exception("the local history could not be read")
 
@@ -107,16 +115,18 @@ class Guard:
         if found := gather(kind, Lists(list(items), processes)):
             self.history.record(found, now)
 
-    def _raise_alerts(self) -> None:
-        events = self.history.to_alert()
-        if not events or time.monotonic() < self._alert_again:
-            return
-        for e in events:
-            log.warning("%s: %s", e.level, e.title)
-        try:
-            self._alert(*words(events))
-        except ProbeError as exc:
-            log.warning("Windows did not show the alert: %s", exc)
-            self._alert_again = time.monotonic() + ALERT_RETRY_SECONDS
-            return
-        self.history.alerted(events, datetime.now(UTC))
+    def raise_alerts(self, history: History) -> None:
+        with self._alerting:
+            events = history.to_alert()
+            urgent = any(e.rule == "files.scrambled" for e in events)
+            if not events or (time.monotonic() < self._alert_again and not urgent):
+                return
+            for e in events:
+                log.warning("%s: %s", e.level, e.title)
+            try:
+                self._alert(*words(events))
+            except ProbeError as exc:
+                log.warning("Windows did not show the alert: %s", exc)
+                self._alert_again = time.monotonic() + ALERT_RETRY_SECONDS
+                return
+            history.alerted(events, datetime.now(UTC))

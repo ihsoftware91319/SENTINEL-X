@@ -110,7 +110,7 @@ def test_rate_limiter_window():
 def test_catalog_is_consistent(owner):
     c = owner.get(f"{API}/catalog").json()
     modules = {m["id"] for m in c["modules"]}
-    assert len(modules) == 20
+    assert len(modules) == 21
     assert {f["module"] for f in c["features"]} == modules
     assert {f["state"] for f in c["features"]} <= {"WORKING", "PARTIAL", "PLANNED"}
     assert len(CapabilityStatus) == 8

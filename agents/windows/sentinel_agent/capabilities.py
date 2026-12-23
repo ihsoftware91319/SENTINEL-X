@@ -157,12 +157,9 @@ def _battery() -> Result:
 
 @probe("files.watch")
 def _files() -> Result:
-    home = Path.home()
-    ok = os.access(home, os.R_OK)
-    return Result(
-        "AVAILABLE" if ok else "PERMISSION_REQUIRED",
-        "Your own folders are readable." if ok else "The home folder is not readable.",
-    )
+    from . import watch  # Not at the top: it needs Result from here.
+
+    return watch.report()
 
 
 @probe("identity.key")

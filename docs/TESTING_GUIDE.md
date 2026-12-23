@@ -15,7 +15,7 @@ cd dashboard && npx playwright install chromium
 | `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq |
 | `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
-| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
 
@@ -29,6 +29,29 @@ run on an emulated phone, here Android 9:
 ```bash
 bash scripts/test-emulator.sh 28
 ```
+
+## Report for 0.10.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 401 passed, 1 skipped (Windows only) | runs in CI |
+| Agent | 145 passed, 27 skipped (Windows only) | runs in CI |
+| Dashboard unit | 49 passed | runs in CI |
+| End to end | 1 scenario passed | runs in CI |
+
+Ransomware was imitated with made-up files in a temporary folder: overwritten in place, renamed afterwards,
+copied and deleted, only the first 4 KB overwritten, and with the old time put back. All were noticed. No malware was
+used, so how real ransomware behaves is not proven.
+
+Unzipping, packing and deleting the originals, switching git branches, installing packages, copying,
+renaming and editing photos, saving the way Office does and deleting everything set nothing off. Neither did real
+`npm ci`, `git checkout`, `git gc` and `tar` on a copy of this project with 25,000 files, looked at up to five times
+a second and with no folder skipped. Encrypting a folder of 12 documents with `openssl` was noticed completely.
+
+A look at 90,000 files took 0.2 seconds on Linux and about 40 MB of memory.
+
+Not tested: Windows 10 or 11, a real OneDrive folder, a hard disk, days of ordinary use, Photoshop, Lightroom and
+similar programs, and real ransomware.
 
 ## Report for 0.9.0
 

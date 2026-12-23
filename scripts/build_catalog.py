@@ -47,7 +47,12 @@ MODULES = [
     ),
     ("apps", "Application Security", "Installed apps, permissions and changes."),
     ("firewall", "Firewall", "Windows Defender Firewall rules with approval."),
-    ("forensics", "Digital Forensics", "Timelines, evidence and integrity."),
+    (
+        "files",
+        "Ransomware and Files",
+        "Warns when files in folders you choose are made unreadable, or change when they should not.",
+    ),
+    ("forensics", "Digital Forensics", "Timelines and evidence."),
     ("vault", "Secure Vault", "Encrypted file storage."),
     ("analyst", "AI Analyst", "Local-first explanation of recorded evidence."),
     ("automation", "Automation Center", "Policies, approvals and actions."),
@@ -111,8 +116,6 @@ F = [
     ("autostart", "windows", "Automatic start", "LIMITED", "PARTIAL", "agent.autostart", None,
      "Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal "
      "rights, so sign-ins and firewall changes still need the agent in an administrator window. " + SERVER_ONLY),
-    ("ransomware", "windows", "Ransomware early warning", "LIMITED", "PLANNED", "files.watch", None,
-     "Detects mass changes in watched folders after they begin. Cannot guarantee prevention."),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
      "A map and a table. Computers only, one snapshot a minute. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",
@@ -188,8 +191,14 @@ F = [
      "Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing "
      "that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on "
      "Windows 11.")),
+    ("ransomware", "files", "Ransomware early warning", "LIMITED", "PARTIAL", "files.watch", None,
+     ("Off until you choose folders on the computer. Warns within seconds to a few minutes, after about ten files became "
+     "unreadable. It cannot stop the program or restore files, and does not see which program did it. Tested with "
+     "made-up files on Linux and Windows Server, never with real ransomware and not yet on the laptop.")),
+    ("fim", "files", "File integrity monitoring", "NOW", "PARTIAL", "files.watch", None,
+     ("Reports any change to files or folders you name, and to the Windows hosts file and PowerShell's start script. "
+     "Tested on Linux and Windows Server, not yet on the laptop.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PLANNED", None, None, ""),
-    ("fim", "forensics", "File integrity monitoring", "NOW", "PLANNED", "files.watch", None, ""),
     ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,
      ("Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. "

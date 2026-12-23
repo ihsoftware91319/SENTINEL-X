@@ -5,6 +5,7 @@ import { CapabilityLabel, ErrorNote, Loading, PageHeader, Panel } from "@/compon
 import type { Device, Feature } from "@/lib/api";
 import { AnalystModule } from "@/components/analyst";
 import { AutomationCenter } from "@/components/automation";
+import { FileWatch } from "@/components/file-watch";
 import { FirewallModule } from "@/components/firewall";
 import { InventoryModule } from "@/components/inventory";
 import { ThreatCenter } from "@/components/threats";
@@ -52,6 +53,7 @@ export function ModuleView({ id }: { id: string }) {
       {(id === "windows" || id === "network") && devices.data && <div className="mb-5"><Suspense fallback={<Loading />}><InventoryModule key={id} devices={active} module={id} /></Suspense></div>}
       {id === "threats" && devices.data && <div className="mb-5"><ThreatCenter devices={active} /></div>}
       {id === "firewall" && devices.data && <div className="mb-5"><FirewallModule devices={active} /></div>}
+      {id === "files" && devices.data && <div className="mb-5"><FileWatch devices={active} /></div>}
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
       {(id === "presence" || id === "antitheft") && devices.data && <div className="mb-5"><PhoneGuard devices={active} view={id} /></div>}
       {id === "analyst" && <div className="mb-5"><AnalystModule /></div>}

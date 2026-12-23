@@ -230,4 +230,4 @@ def test_the_audit_log_is_not_flooded(device, state):
 
 def test_agent_report_still_runs_for_real(owner, agent):  # noqa: F811
     report(agent)
-    assert owner.get(f"{API}/devices/{agent.device_id}").json()["agent_version"] == "0.7.1"
+    assert owner.get(f"{API}/devices/{agent.device_id}").json()["agent_version"] == "0.10.0"

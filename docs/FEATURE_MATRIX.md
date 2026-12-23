@@ -46,7 +46,6 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Protection without the dashboard | Implement now | Partly working | The agent runs the detection rules itself, keeps events and incidents for 90 days, and sends what is new when the dashboard is back. Threat database matches still need the dashboard. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 | Alerts on the computer | Implement now | Partly working | A Windows notification for anything suspicious or worse. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 | Automatic start | Implement with limitations | Partly working | Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal rights, so sign-ins and firewall changes still need the agent in an administrator window. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
-| Ransomware early warning | Implement with limitations | Not built yet | Detects mass changes in watched folders after they begin. Cannot guarantee prevention. |
 
 ## Network Radar
 
@@ -122,12 +121,18 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | View firewall state and rules | Implement now | Partly working | Every rule in Windows Firewall, read every 15 minutes. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Block, undo and turn on | Implement with limitations | Partly working | Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on Windows 11. |
 
+## Ransomware and Files
+
+| Feature | Plan | Build state | Notes |
+|---|---|---|---|
+| Ransomware early warning | Implement with limitations | Partly working | Off until you choose folders on the computer. Warns within seconds to a few minutes, after about ten files became unreadable. It cannot stop the program or restore files, and does not see which program did it. Tested with made-up files on Linux and Windows Server, never with real ransomware and not yet on the laptop. |
+| File integrity monitoring | Implement now | Partly working | Reports any change to files or folders you name, and to the Windows hosts file and PowerShell's start script. Tested on Linux and Windows Server, not yet on the laptop. |
+
 ## Digital Forensics
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Event timeline | Implement now | Not built yet |  |
-| File integrity monitoring | Implement now | Not built yet |  |
 
 ## Secure Vault
 

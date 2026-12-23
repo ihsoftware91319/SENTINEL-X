@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from . import __version__, alerts, autostart
+from . import __version__, alerts, autostart, watch
 from .capabilities import ProbeError, detect
 from .client import Client, ServerError, check_server_url
 from .firewall import Refused, remove_all
@@ -99,6 +99,9 @@ def protect(store: Store, once: bool, background: bool) -> int:
             return 0  # The window that runs already does the work.
         return fail("The agent is already running in another window.")
     history = History(store.dir / HISTORY)
+    guard = Guard(history)
+    guard.files = watch.current = watch.Watch(store.dir)
+    watcher = watch.Watcher(guard.files, guard, lambda: History(store.dir / HISTORY))
 
     def connect(revoked: str | None) -> Client | None:
         """Read again each time, so enrolling later needs no restart."""
@@ -129,13 +132,16 @@ def protect(store: Store, once: bool, background: bool) -> int:
         except ProbeError as exc:
             log.warning("no notification at the start: %s", exc)
     try:
-        run(
-            None, 30, stop, once, store.remember_server_key,
-            Guard(history), connect, leave,
-        )  # fmt: skip
+        if once:
+            watcher.once(history)
+        else:
+            watcher.start()
+        run(None, 30, stop, once, store.remember_server_key, guard, connect, leave)
     except Revoked:
         return fail("The owner revoked this device. Reporting has stopped.")
     finally:
+        if watcher.is_alive():
+            watcher.finish()
         history.close()
         instance.release()
     return 0
@@ -234,6 +240,68 @@ def change_autostart(store: Store, choice: str) -> int:
     return 0
 
 
+def printable(text: str) -> str:
+    """A file name can hold characters that would give orders to the terminal."""
+    return "".join(c if c.isprintable() else "?" for c in text)
+
+
+def show_watched(store: Store) -> int:
+    chosen = watch.Choice(store.dir).all()
+    if not any(not c.unchanging for c in chosen):
+        print("Off. No folder is watched. Turn it on with: sentinel-agent watch on")
+    for c in chosen:
+        how = "every change is reported" if c.unchanging else "watched for ransomware"
+        print(f"{c.id}. {c.label}: {printable(c.path)} ({how})")
+    if chosen and not Instance(store.dir).holder():
+        print("ATTENTION: the agent is not running, so nothing is watched right now.")
+    return 0
+
+
+def show_names(store: Store, limit: int = 100) -> int:
+    rows = watch.Watch(store.dir).names()
+    for at, what, label, path in rows[-limit:]:
+        print(f"{local(at)}  {what}, {label}: {printable(path)}")
+    if len(rows) > limit:
+        print(f"These are the last {limit} of {len(rows)}. All: {store.dir / watch.NAMES}")
+    if not rows:
+        print("No watched file was made unreadable or changed. That covers only what is watched.")
+    return 0
+
+
+def run_drill() -> int:
+    print("Making files in a new temporary folder and scrambling them. Yours are not touched.")
+    noticed, seconds = watch.drill()
+    if noticed < watch.SCRAMBLED_FILES:
+        return fail(f"Only {noticed} of 20 were noticed, so the warning does not work here.")
+    print(f"Noticed {noticed} of 20 in {seconds:.1f} seconds. The files are deleted again.")
+    if sys.platform == "win32":
+        alerts.show("SENTINEL X test", "A ransomware warning would arrive like this. All is well.")
+        print("A test notification should appear at the bottom right of your screen.")
+    return 0
+
+
+def change_watched(store: Store, args: argparse.Namespace) -> int:
+    choice = watch.Choice(store.dir)
+    if args.choice in ("add", "remove") and not args.path:
+        return fail(f"Say which one: sentinel-agent watch {args.choice} PATH")
+    if args.choice == "on":
+        have = {c.path for c in choice.all()}
+        for path in watch.usual_folders().values():
+            if str(path.resolve()) not in have:
+                choice.add(path)
+    elif args.choice == "off":
+        choice.clear()
+    elif args.choice == "add":
+        choice.add(Path(args.path), args.unchanging)
+    elif args.choice == "remove":
+        choice.remove(args.path)
+    elif args.choice == "report":
+        return show_names(store)
+    elif args.choice == "test":
+        return run_drill()
+    return show_watched(store)
+
+
 def log_to_file(folder: Path) -> None:
     """In the background there is no window to write to."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -261,6 +329,16 @@ def main() -> int:
     p.add_argument("--all", action="store_true", help="include what you already reviewed")
     p = sub.add_parser("autostart", help="start by itself when you sign in to Windows")
     p.add_argument("choice", choices=["on", "off", "status", "resume"], nargs="?", default="status")
+    p = sub.add_parser("watch", help="warn when files in your folders are made unreadable")
+    p.add_argument(
+        "choice", nargs="?", default="status",
+        choices=["status", "on", "off", "add", "remove", "report", "test"],
+        help="on: Desktop, Documents and Pictures. report: names of affected files. test: a drill",
+    )  # fmt: skip
+    p.add_argument("path", nargs="?", help="for add and remove")
+    p.add_argument(
+        "--unchanging", action="store_true", help="with add: report every change to this path"
+    )
     sub.add_parser("test-alert", help="show a test notification")
     sub.add_parser("probe", help="print what this computer supports, without contacting a server")
     sub.add_parser("status", help="show whether the agent runs, and what it is linked to")
@@ -269,6 +347,10 @@ def main() -> int:
         "remove-blocks", help="remove every firewall rule SENTINEL X made on this computer"
     )
     args = parser.parse_args()
+    # Git Bash cannot show every letter that a file name may hold. That must not end a command.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None:  # There is none in the background.
+            stream.reconfigure(errors="replace")
 
     store = Store(getattr(args, "dir", None))
     if getattr(args, "background", False):
@@ -290,6 +372,8 @@ def main() -> int:
                 return show_events(store, args.all)
             case "autostart":
                 return change_autostart(store, args.choice)
+            case "watch":
+                return change_watched(store, args)
             case "test-alert":
                 if sys.platform != "win32":
                     return fail("Notifications are shown only on Windows.")
