@@ -94,8 +94,8 @@ function Bar({ pages, close, go }: { pages: Known["pages"]; close: () => void; g
     <div ref={box} onKeyDown={keys}>
       <form onSubmit={(e) => { e.preventDefault(); if (first) go(first); }} className="flex items-center gap-3 border-b border-line px-4">
         <Search size={18} className="shrink-0 text-accent" aria-hidden />
-        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Ask or find" placeholder="Ask a question, or type a name" autoComplete="off" maxLength={500}
-          className="min-h-14 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-faint" />
+        <input autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Your question" placeholder="Ask a question, or type a name" autoComplete="off" maxLength={500}
+          className="min-h-14 min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-faint" />
         <Button kind="quiet" className="-mr-3 px-3" onClick={close}>Close</Button>
       </form>
       <div className="max-h-[min(32rem,70dvh)] overflow-y-auto">
@@ -107,7 +107,7 @@ function Bar({ pages, close, go }: { pages: Known["pages"]; close: () => void; g
         )}
         {answer && (
           <section aria-label="Answer" className="px-4 py-4">
-            <p aria-live="polite" className="text-base">{answer.text}</p>
+            <p aria-live="polite" className="text-lg leading-snug">{answer.text}</p>
             {answer.lines.length > 0 && <ul className="mt-2 space-y-1 text-sm text-soft">{answer.lines.map((l) => <li key={l} className="break-words">{l}</li>)}</ul>}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               {answer.href && <Button kind="primary" data-row onClick={() => go(answer.href!)}>{answer.go} <ArrowRight size={16} aria-hidden /></Button>}

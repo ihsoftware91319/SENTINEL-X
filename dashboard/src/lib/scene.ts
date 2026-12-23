@@ -32,8 +32,8 @@ export class Scene {
   private cam: Camera = { x: 0, y: 0, z: 0, rot: 0 };
   private w = 0;
   private h = 0;
-  /** Room on the right that the panel covers. */
-  private inset = 0;
+  /** Room that the panel and the labels of the page cover. */
+  private inset = { right: 0, top: 0, bottom: 0 };
   private free = false;
   private dirty = true;
   private frame = 0;
@@ -75,7 +75,7 @@ export class Scene {
     this.frame = -1;
   }
 
-  resize(width: number, height: number, inset: number) {
+  resize(width: number, height: number, inset: { right: number; top: number; bottom: number }) {
     const ratio = Math.min(2, window.devicePixelRatio || 1), first = this.w === 0;
     [this.w, this.h, this.inset] = [width, height, inset];
     this.canvas.width = Math.round(width * ratio);
@@ -104,11 +104,11 @@ export class Scene {
     return this.place.event !== undefined ? shipOf(b, this.place.event) : b.ships.find((s) => s.id === this.place.program);
   }
 
-  private get cx() { return (this.w - this.inset) / 2; }
-  private get cy() { return this.h / 2 + 12; }
+  private get cx() { return (this.w - this.inset.right) / 2; }
+  private get cy() { return (this.h + this.inset.top - this.inset.bottom) / 2; }
 
   private target(): Camera {
-    const wide = this.w - this.inset, high = this.h - 24, b = this.body();
+    const wide = this.w - this.inset.right, high = this.h - this.inset.top - this.inset.bottom, b = this.body();
     if (!b) {
       const { bodies } = this.space, room = 150;
       const x = Math.max(...bodies.map((d) => Math.abs(d.x)), 0) + room, y = Math.max(...bodies.map((d) => Math.abs(d.y)), 0) + room;
@@ -117,8 +117,8 @@ export class Scene {
     const ship = this.focus(b);
     if (ship) {
       // The program at the left, its connections running to the right through the walls.
-      const text = Math.min(170, wide * 0.32), z = Math.min((wide * 0.94 - text) / (1.02 * b.r), high / (0.95 * b.r));
-      const along = 0.27 * b.r + (wide * 0.47) / z;
+      const text = Math.min(170, wide * 0.32), z = Math.min((wide * 0.94 - text) / (0.95 * b.r), high / (0.95 * b.r));
+      const along = 0.34 * b.r + (wide * 0.47) / z;
       return { x: b.x + Math.cos(ship.angle) * along, y: b.y + Math.sin(ship.angle) * along, z, rot: -ship.angle };
     }
     const mark = b.signals.find((s) => s.id === this.place.event);
@@ -191,7 +191,7 @@ export class Scene {
   private focusId() { const b = this.body(); return b && this.focus(b)?.id; }
 
   private nearest(): Place {
-    const { cam } = this, view = Math.min(this.w - this.inset, this.h);
+    const { cam } = this, view = Math.min(this.w - this.inset.right, this.h);
     let best: Place = {};
     for (const b of this.space.bodies) {
       if (Math.hypot(cam.x - b.x, cam.y - b.y) > b.r * 1.2 || b.r * cam.z < view * 0.27) continue;
@@ -376,8 +376,13 @@ export class Scene {
         g.strokeStyle = s.tone === "plain" ? (s === focus ? INK.accent : INK.edge) : TONE[s.tone];
         g.lineWidth = s.tone === "plain" ? 1.5 : 2.5;
         g.stroke();
-        if (R > 190 && (!focus || s === focus)) this.text(shorten(s.name, 22), px, py + r + 12, { size: s === focus ? 16 : 13, weight: 600 });
       });
+    }
+    // After all hexagons, so that none of them covers a name.
+    for (const s of focus ? [focus] : R > 170 ? b.ships : []) {
+      const [px, py] = this.on(b, s.angle, SHIP_R), size = focus ? 16 : 13, name = shorten(s.name.replace(/\.exe$/i, ""), 20);
+      g.font = `600 ${size}px "Inter", sans-serif`;
+      this.text(name, focus ? Math.max(px, g.measureText(name).width / 2 + 10) : px, py + s.size * R + size * 0.85, { size, weight: 600 });
     }
     for (const s of b.signals) {
       const [px, py] = this.on(b, s.angle, SIGNAL_R), own = chosen && this.place.event === s.id;
@@ -391,7 +396,7 @@ export class Scene {
       });
     }
     if (!chosen && R > 24 && !this.place.program && this.place.event === undefined) {
-      this.text(b.name, x, y + R * (b.ships.length ? 1.36 : 1.08) + 16, { size: 16, weight: 600, font: "Space Grotesk" });
+      this.text(b.name, x, y + R * 1.08 + 16, { size: 16, weight: 600, font: "Space Grotesk" });
     }
   }
 

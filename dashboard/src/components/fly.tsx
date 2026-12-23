@@ -23,15 +23,16 @@ export function FlyCanvas({ space, place, go }: { space: Space; place: Place; go
   const latest = useRef(go);
   useEffect(() => { latest.current = go; }, [go]);
   useEffect(() => {
+    const around = box.current!;
     const s = new Scene(canvas.current!, (p) => latest.current(p));
     scene.current = s;
     const fit = () => {
-      const { width, height } = box.current!.getBoundingClientRect();
+      const { width, height } = around.getBoundingClientRect();
       // From this width on, the panel lies over the right side of the picture.
-      if (width && height) s.resize(width, height, window.innerWidth >= 1024 ? 400 : 0);
+      if (width && height) s.resize(width, height, window.innerWidth >= 1024 ? { right: 400, top: 40, bottom: 20 } : { right: 0, top: 72, bottom: 44 });
     };
     const watch = new ResizeObserver(fit);
-    watch.observe(box.current!);
+    watch.observe(around);
     return () => { watch.disconnect(); s.destroy(); };
   }, []);
   useEffect(() => { scene.current?.set(space, place); }, [space, place]);
@@ -170,7 +171,7 @@ function ProgramView({ device: d, program: p, events, processes, links, now, go 
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm text-faint">Snapshot from {ago(at, now).toLowerCase()}. {!tied.size && "No rule found anything about these addresses."}</p>
+      <p className="mt-2 text-sm text-faint">Snapshot from {ago(at, now).toLowerCase()}. {p.peers.length > 12 && "The picture shows 12 of the addresses. "}{!tied.size && "No rule found anything about them."}</p>
       <p className="mt-3 text-sm"><Link href="/m/network" className={LINK}>Open Network Radar</Link></p>
     </>
   );
@@ -198,8 +199,8 @@ export function FlyPanel(props: PanelProps) {
       <div ref={box} className="p-4 sm:p-5 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
         {!device ? <Home {...props} /> : event ? (
           <>
-            <Heading>{event.title}</Heading>
-            <ul className="-mx-4 sm:-mx-5"><EventRow e={event} device={device} owner={user?.role === "owner"} now={now} /></ul>
+            <h2 tabIndex={-1} className="sr-only">Security event</h2>
+            <ul className="-mx-4 -my-4 sm:-mx-5"><EventRow e={event} device={device} owner={user?.role === "owner"} now={now} /></ul>
           </>
         ) : program ? <ProgramView {...props} device={device} program={program} /> : (
           <>
@@ -218,7 +219,7 @@ export function Trail({ place, devices, events, go }: { place: Place; devices: D
   const deep = !device ? null : place.event !== undefined ? (events.find((e) => e.id === place.event) ? "Event" : null) : place.program !== undefined ? (place.program === UNKNOWN_PROGRAM ? "Program not known" : place.program) : place.wall !== undefined ? "Wall" : null;
   const step = "min-h-9 rounded-md px-2 text-soft transition-colors hover:text-ink";
   return (
-    <nav aria-label="Where you are" className="flex flex-wrap items-center text-sm">
+    <nav aria-label="Where you are" className="flex w-fit flex-wrap items-center rounded-md bg-base/80 text-sm">
       {device ? <button type="button" className={step} onClick={() => go({})}>All devices</button> : <span className="px-2 leading-9">All devices</span>}
       {device && <><ChevronRight size={14} className="text-faint" aria-hidden />{deep ? <button type="button" className={step} onClick={() => go({ device: device.id })}>{deviceName(device)}</button> : <span aria-current="location" className="px-2 leading-9">{deviceName(device)}</span>}</>}
       {deep && <><ChevronRight size={14} className="text-faint" aria-hidden /><span aria-current="location" className="max-w-60 truncate px-2 leading-9">{deep}</span></>}

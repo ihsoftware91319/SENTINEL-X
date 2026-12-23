@@ -18,8 +18,8 @@ export interface Space { bodies: Body[]; hub: boolean; edge: number }
 export interface Place { device?: string; program?: string; event?: number; wall?: number }
 
 export const WALL_R = [1, 0.86, 0.72] as const;
-export const SHIP_R = 0.4;
-export const SIGNAL_R = 0.6;
+export const SHIP_R = 0.47;
+export const SIGNAL_R = 0.64;
 export const REACH_R = { local: 1.13, internet: 1.28 } as const;
 export const MAX_SHIPS = 12;
 const MAX_ENDS = 12;
@@ -59,7 +59,7 @@ function ships(programs: Program[]): Ship[] {
     const step = Math.min(0.07, (slot * 0.86) / peers.length);
     const levels = program.peers.flatMap((p) => (p.event ? [toneOf(p.event.level)] : []));
     return {
-      id: programId(program), name: program.name ?? "Program not known", program, angle, size: Math.min(0.105, slot * SHIP_R * 0.42),
+      id: programId(program), name: program.name ?? "Program not known", program, angle, size: Math.min(0.105, slot * SHIP_R * 0.4),
       tone: levels.includes("bad") ? "bad" : levels.length ? "warn" : "plain",
       ends: peers.map((p, i) => ({
         address: p.address, active: p.active, r: REACH_R[p.reach], tone: p.event ? toneOf(p.event.level) : "plain",

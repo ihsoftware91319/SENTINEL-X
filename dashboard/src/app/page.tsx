@@ -71,10 +71,11 @@ function CommandCenter() {
   ), [links, events, rows, now, tall]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]") && place.device) go(outside(place)); };
+    // From the address, because a second press can come before the page has drawn the first step.
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) go(outside(parsePlace(new URLSearchParams(location.search)))); };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [place]);
+  }, []);
 
   if (devices.isPending) return <Loading />;
   if (!devices.data) return <div className="p-4 sm:p-6"><ErrorNote error={devices.error} /></div>;
@@ -96,12 +97,12 @@ function CommandCenter() {
     );
   }
   return (
-    <div className="relative lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+    <div className="relative overflow-x-clip lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
       <div className="relative h-[56dvh] min-h-80 overflow-hidden lg:absolute lg:inset-0 lg:h-auto">
         <FlyCanvas space={picture} place={place} go={go} />
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 *:pointer-events-auto sm:px-5 lg:right-96">
           <div>
-            <h1 className="px-2 text-base font-medium text-soft">Command Center</h1>
+            <h1 className="w-fit rounded-md bg-base/80 px-2 text-base font-medium text-soft">Command Center</h1>
             <Trail place={place} devices={active} events={events} go={go} />
           </div>
           <Button className="bg-base/80 max-sm:hidden" onClick={() => setEnrolling(true)}>Enroll a device</Button>
@@ -116,7 +117,7 @@ function CommandCenter() {
               </div>
             )}
           </div>
-          <p className="px-2 text-sm text-faint">
+          <p className="rounded-md bg-base/80 px-2 text-sm text-faint">
             <span className="max-lg:hidden">Click to fly in, scroll to zoom, Esc to fly out.</span><span className="lg:hidden">Tap to fly in, pinch to zoom.</span>{" "}
             <Link href="/map" className="text-accent underline underline-offset-4">Live Map</Link>
           </p>
