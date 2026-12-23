@@ -59,7 +59,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cx(
-                      "flex min-h-9 items-center gap-2.5 rounded-md px-2 text-sm transition-colors",
+                      "flex min-h-9 items-center gap-3 rounded-md px-2 text-sm transition-colors",
                       active ? "bg-raised font-medium text-ink" : "text-soft hover:bg-raised hover:text-ink",
                     )}
                   >
@@ -79,7 +79,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 
 function Brand() {
   return (
-    <span className="flex items-center gap-2 font-semibold tracking-tight">
+    <span className="flex items-center gap-2 font-display font-semibold tracking-tight">
       <Shield size={18} className="text-accent" aria-hidden /> SENTINEL X
     </span>
   );
@@ -129,15 +129,15 @@ function SignedIn({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-line bg-base px-4 sm:px-6">
-          <Button kind="quiet" className="-ml-2 px-2.5 lg:hidden" aria-expanded={menu} aria-controls="mobile-nav" aria-label="Menu" onClick={() => setMenu(!menu)}>
+          <Button kind="quiet" className="-ml-2 px-3 lg:hidden" aria-expanded={menu} aria-controls="mobile-nav" aria-label="Menu" onClick={() => setMenu(!menu)}>
             {menu ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
           </Button>
           <span className="lg:hidden"><Brand /></span>
-          <span role="status" className="ml-auto flex items-center gap-1.5 text-sm text-soft">
+          <span role="status" className="ml-auto flex items-center gap-2 text-sm text-soft">
             <Radio size={15} className={live ? "text-ok" : "text-warn"} aria-hidden /> {live ? "Live" : "Reconnecting"}
           </span>
           <span className="hidden max-w-40 truncate border-l border-line pl-3 text-sm sm:block">{me.data.username}</span>
-          <Button kind="quiet" className="px-2.5" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
+          <Button kind="quiet" className="px-3" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
             <LogOut size={17} aria-hidden />
           </Button>
         </header>

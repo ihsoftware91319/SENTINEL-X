@@ -1,5 +1,11 @@
 # Changelog
 
+## Next (unreleased)
+
+Update the computer with `bash scripts/setup.sh`. Enrolled devices stay enrolled.
+
+- Dashboard: the colours, fonts and spacing of the master plan on every screen.
+
 ## 0.7.0 (unreleased)
 
 The Android app protects the phone by itself. Update the computer with `bash scripts/setup.sh`.

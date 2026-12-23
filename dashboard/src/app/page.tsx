@@ -59,7 +59,7 @@ export default function Overview() {
                   <li key={d.id} className="grid gap-x-8 gap-y-3 border-t border-line px-4 py-4 first:border-t-0 sm:px-5 lg:grid-cols-[minmax(11rem,1fr)_minmax(0,1.6fr)]">
                     <div className="min-w-0">
                       <Link href={`/devices/view?id=${d.id}`} className="font-medium break-words underline decoration-edge underline-offset-4 hover:decoration-accent">{d.name}</Link>
-                      <p className="mt-0.5 truncate text-sm text-soft">{d.os_version ?? PLATFORM_TEXT[d.platform]}</p>
+                      <p className="mt-1 truncate text-sm text-soft">{d.os_version ?? PLATFORM_TEXT[d.platform]}</p>
                       <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-faint"><PresenceLabel value={d.presence} /> {ago(d.last_seen_at, now)}</p>
                     </div>
                     {d.latest ? (

@@ -75,11 +75,11 @@ function Service({ s, owner, now }: { s: IntelService; owner: boolean; now: numb
           <p className="text-sm text-soft">Create a free account and key at <a href={s.key_url} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-4">{new URL(s.key_url).host}</a>, then paste the key here. Keep it private.</p>
           <Field label={`${s.name} key`} name="key" type="password" autoComplete="off" required={!s.enabled} hint={s.enabled ? "Leave empty to keep the saved key." : "It is tried once, then stored encrypted on this computer."} />
           <fieldset>
-            <legend className="mb-1.5 text-sm font-medium">Which addresses to send</legend>
+            <legend className="mb-2 text-sm font-medium">Which addresses to send</legend>
             {([[false, "Only addresses in security events", "Sends little, so it can miss a bad address no rule noticed."],
               [true, "Every internet address my computers connect to", `Finds more, but ${s.name} can see much of where you go online.`]] as const).map(([value, label, hint]) => (
-              <label key={label} className="flex min-h-10 cursor-pointer gap-3 py-1.5">
-                <input type="radio" name="scope" checked={every === value} onChange={() => setEvery(value)} className="mt-1.5 size-4 shrink-0 accent-accent" />
+              <label key={label} className="flex min-h-10 cursor-pointer gap-3 py-2">
+                <input type="radio" name="scope" checked={every === value} onChange={() => setEvery(value)} className="mt-2 size-4 shrink-0 accent-accent" />
                 <span>{label}<span className="block text-sm text-faint">{hint}</span></span>
               </label>
             ))}

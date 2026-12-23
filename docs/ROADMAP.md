@@ -100,8 +100,8 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics. Missing: the other ten. |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
-| 13. Colours | Not started | The plan's ten colours are listed below. The Android app uses them. The dashboard has another dark palette. |
-| 13. Fonts | Not started | The plan asks for Inter, Space Grotesk and JetBrains Mono. The dashboard uses IBM Plex. |
+| 13. Colours | Done | The ten colours below, in the dashboard and the Android app |
+| 13. Fonts | Done | Inter, Space Grotesk and JetBrains Mono |
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
 | 15. Flagship experiences | Partly | Command center and device page are basic. Network Radar has no map. Investigation has no workspace. |

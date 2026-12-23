@@ -100,7 +100,7 @@ export function Meter({ label, value }: { label: string; value: number | null | 
         <span className="tabular-nums">{known ? `${Math.round(value)}%` : "Not measured"}</span>
       </div>
       {known && (
-        <div className="mt-1.5 h-1 overflow-hidden rounded-sm bg-line" aria-hidden>
+        <div className="mt-2 h-1 overflow-hidden rounded-sm bg-line" aria-hidden>
           <div className="h-full rounded-sm bg-accent" style={{ width: `${value}%` }} />
         </div>
       )}
