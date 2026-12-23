@@ -20,7 +20,7 @@ export function reach(address: string): Reach {
 export interface Peer {
   address: string; reach: "local" | "internet"; ports: number[]; connections: number; active: boolean;
   /** The most serious open security event that names this address. */
-  event: { title: string; level: ThreatLevel } | null;
+  event: { id: number; title: string; level: ThreatLevel } | null;
 }
 /** Null is the group of connections that the system does not link to a program. */
 export interface Program { name: string | null; peers: Peer[]; connections: number }
@@ -59,7 +59,7 @@ export function radar(items: Item[], events: SecurityEvent[]): Radar {
     peer.active ||= i.state === "established" || i.protocol === "udp";
     if (typeof i.remote_port === "number" && !peer.ports.includes(i.remote_port)) peer.ports.push(i.remote_port);
     for (const e of events) {
-      if (names(e, i) && (!peer.event || SERIOUS.indexOf(e.level) > SERIOUS.indexOf(peer.event.level))) peer.event = { title: e.title, level: e.level };
+      if (names(e, i) && (!peer.event || SERIOUS.indexOf(e.level) > SERIOUS.indexOf(peer.event.level))) peer.event = { id: e.id, title: e.title, level: e.level };
     }
   }
   return {

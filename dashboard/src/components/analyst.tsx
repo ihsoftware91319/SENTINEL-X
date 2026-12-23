@@ -18,9 +18,9 @@ const saved = () => { try { return localStorage.getItem(MODEL); } catch { return
 const save = (name: string) => { try { localStorage.setItem(MODEL, name); } catch { /* Then the suggested model is used. */ } listeners.forEach((f) => f()); };
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 
-const useAnalyst = () => useQuery({ queryKey: ["analyst", "state"], queryFn: () => api<Analyst>("/analyst"), refetchInterval: 15_000 });
+export const useAnalyst = () => useQuery({ queryKey: ["analyst", "state"], queryFn: () => api<Analyst>("/analyst"), refetchInterval: 15_000 });
 
-function useAsk(onAsked: () => void) {
+export function useAsk(onAsked: () => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (subject: AnalystSubject) => {
