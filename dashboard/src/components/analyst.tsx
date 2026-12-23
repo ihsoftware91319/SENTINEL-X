@@ -71,6 +71,18 @@ const Remote = ({ n }: { n: number }) => (
   <p className="mt-3 max-w-[70ch] text-sm text-soft">{n === 1 ? "One model in Ollama is" : `${n} models in Ollama are`} not used, because {n === 1 ? "it runs" : "they run"} on Ollama&apos;s servers and your records would leave this computer.</p>
 );
 
+/** Only two models were tried with these records and questions. Any other may be slow or wrong. */
+function Untested({ analyst, model }: { analyst: Analyst; model: string }) {
+  if ([analyst.suggested, analyst.smaller].includes(model)) return null;
+  const there = analyst.models.some((m) => m.name === analyst.suggested);
+  return (
+    <div className="mt-3">
+      <Note><span className="break-all font-mono">{model}</span> was not tested with SENTINEL X. It may be slow, or explain things wrongly. {there ? <>Choose <span className="font-mono">{analyst.suggested}</span> under Model instead.</> : "The tested model is a download of about 3.5 GB:"}</Note>
+      {!there && <div className="mt-2"><Command text={`ollama pull ${analyst.suggested}`} /></div>}
+    </div>
+  );
+}
+
 const EXAMPLES = ["What needs my attention?", "What changed on my devices recently?", "What could not be checked?"];
 
 function Ask({ analyst, busy }: { analyst: Analyst; busy: boolean }) {
@@ -103,10 +115,14 @@ function Ask({ analyst, busy }: { analyst: Analyst; busy: boolean }) {
           </select>
         </label>
       )}
+      {model && <Untested analyst={analyst} model={model} />}
       {analyst.remote_models > 0 && <Remote n={analyst.remote_models} />}
     </Panel>
   );
 }
+
+// Five minutes, in seconds.
+const SLOW = 300;
 
 const Note = ({ children }: { children: ReactNode }) => (
   <p className="flex max-w-[70ch] gap-2 text-sm text-warn"><TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden /><span>{children}</span></p>
@@ -128,7 +144,7 @@ function Records({ records, prefix }: { records: AnalystRecord[]; prefix: string
   );
 }
 
-function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: number }) {
+function Answer({ a, owner, now, analyst }: { a: AnalystAnswer; owner: boolean; now: number; analyst: Analyst | undefined }) {
   const client = useQueryClient();
   const details = useRef<HTMLDetailsElement>(null);
   const act = useMutation({
@@ -155,6 +171,13 @@ function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: numb
         {a.state === "done" ? "Written by AI" : "Asked"} <time dateTime={a.asked_at} title={dateTime(a.asked_at)}>{ago(a.asked_at, now).toLowerCase()}</time>, {a.model} on this computer{a.state === "done" && a.finished_at && `, took ${seconds(Date.parse(a.finished_at))} s`}.
       </p>
       {a.state === "running" && <p role="status" className="mt-3 text-soft">{a.writing ? "Writing the answer" : `Reading ${a.records.length} records`}… {duration(seconds(now)) === "0 min" ? `${seconds(now)} s` : duration(seconds(now))}</p>}
+      {a.state === "running" && analyst && (
+        <p className="mt-1 max-w-[70ch] text-sm text-soft">
+          {seconds(now) >= SLOW && `${a.model} is slow on this computer. You can stop it and choose ${a.model === analyst.suggested ? `${analyst.smaller}, which is faster but makes more mistakes` : analyst.suggested}. `}
+          It stops by itself after {analyst.minutes} minutes.
+        </p>
+      )}
+      {a.state === "running" && owner && <div className="mt-3"><Button busy={act.isPending} onClick={() => act.mutate("stop")}>Stop</Button></div>}
       {a.state === "stopped" && <p className="mt-3 text-soft">You stopped this answer.</p>}
       {a.state === "failed" && <div className="mt-3"><Note>{a.problem}</Note></div>}
       {a.records.some((x) => x.odd) && <div className="mt-3"><Note>A name in these records reads like an order to an AI. Someone may have chosen it to mislead. Trust the records below, not this answer.</Note></div>}
@@ -184,8 +207,7 @@ function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: numb
       </details>
       {owner && (
         <div className="mt-2">
-          {a.state === "running" ? <Button busy={act.isPending} onClick={() => act.mutate("stop")}>Stop</Button>
-            : <Button kind="quiet" className="-ml-3.5" busy={act.isPending} aria-label={`Delete the answer: ${a.title}`} onClick={() => act.mutate("delete")}>Delete</Button>}
+          {a.state !== "running" && <Button kind="quiet" className="-ml-3.5" busy={act.isPending} aria-label={`Delete the answer: ${a.title}`} onClick={() => act.mutate("delete")}>Delete</Button>}
           <ErrorNote error={act.error} />
         </div>
       )}
@@ -208,7 +230,7 @@ export function AnalystModule() {
         <p className="border-b border-line px-4 py-3 text-sm text-soft sm:px-5"><span className="block max-w-[75ch]">These are an AI&apos;s conclusions, not facts, and they can be wrong. Statements that name something the records do not contain are left out. The AI cannot change anything, and does not decide how serious an event is.</span></p>
         {answers.isPending ? <Loading /> : !answers.data ? <div className="p-5"><ErrorNote error={answers.error} /></div>
           : answers.data.length === 0 ? <Empty title="No answers yet">Answers appear here with the records they are based on. They are kept for 30 days on this computer.</Empty>
-          : <ul>{answers.data.map((a) => <Answer key={a.id} a={a} owner={owner} now={now} />)}</ul>}
+          : <ul>{answers.data.map((a) => <Answer key={a.id} a={a} owner={owner} now={now} analyst={analyst.data} />)}</ul>}
       </Panel>
     </div>
   );

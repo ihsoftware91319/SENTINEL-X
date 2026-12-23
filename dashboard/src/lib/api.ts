@@ -131,6 +131,8 @@ export type AnalystSubject = { subject: "question"; question: string } | { subje
 export interface Analyst {
   state: "ready" | "no_model" | "not_running"; problem: string | null; models: { name: string; size_bytes: number }[];
   default_model: string | null; remote_models: number; suggested: string; smaller: string;
+  /** After this an answer is given up. */
+  minutes: number;
 }
 export interface AnalystRecord {
   id: string; kind: "event" | "intel" | "device" | "change" | "item" | "incident" | "note" | "count" | "history"; text: string;

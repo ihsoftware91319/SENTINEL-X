@@ -55,7 +55,10 @@ graphics card, on made-up events of a Windows computer:
 
 That is a handful of answers, not a measurement of how often the models are wrong.
 
-Not tested: Ollama on Windows, the speed and memory use on a laptop with 16 GB, a real event of a real
+On the Windows 10 laptop the page found Ollama and gave the records of both devices to `llama3`, a model
+that was not tested before. It was still writing after five minutes.
+
+Not tested: a finished answer on Windows, the speed and memory use on a laptop with 16 GB, a real event of a real
 device, and questions in other languages than English.
 
 ## Report for 0.7.1

@@ -792,6 +792,7 @@ class AnalystOut(Out):
     remote_models: int
     suggested: str
     smaller: str
+    minutes: int
 
 
 class AuditOut(Out):
