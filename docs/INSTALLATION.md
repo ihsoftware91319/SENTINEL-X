@@ -24,6 +24,22 @@ bash scripts/start.sh
 The first start prints a setup token. Open <http://127.0.0.1:8765>, enter it, and create the owner
 account. The token changes at each start until an owner exists.
 
+## Update
+
+Press `Ctrl+C` in every window where SENTINEL X runs, then:
+
+```bash
+git pull
+```
+
+```bash
+bash scripts/setup.sh
+```
+
+Wait for **Ready** before you start anything, also in another window. `git pull` alone changes the
+code but does not install its new parts. If setup prints **STOPPED**, SENTINEL X still runs: close what
+it names. Automatic start may stay on. If it prints **NOT FINISHED**, the reason is above it.
+
 ## Agent commands
 
 On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/sentinel-agent`.

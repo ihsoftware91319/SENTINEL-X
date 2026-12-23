@@ -20,6 +20,9 @@ local.properties
 *.db-*
 *.key
 *.pem
+*.p12
+*.jks
+*.keystore
 .env
 .env.*
 !.env.example
