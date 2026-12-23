@@ -150,32 +150,53 @@ export function unchecked(devices: Device[]): { device: Device; missing: string 
 
 export interface Check { label: string; state: "ok" | "warn" | "bad" | "unknown"; text: string }
 
-/** The state of each protection on one device, as the device itself reported it. */
-export function nodeChecks(device: Device, rows: Coverage[]): Check[] {
+/** Six checks per device, as the device itself reported them. The map draws them as the sides of a hexagon. */
+export function nodeChecks(device: Device, rows: Coverage[], now = Date.now()): Check[] {
   const data = (key: string) => device.capabilities.find((c) => c.key === key)?.data;
-  const flag = (label: string, v: unknown, yes: string, no: string): Check =>
-    v === true ? { label, state: "ok", text: yes } : v === false ? { label, state: "bad", text: no } : { label, state: "unknown", text: "Not checked" };
+  const flag = (label: string, v: unknown, yes: string, no: string, wrong: Check["state"] = "bad"): Check =>
+    v === true ? { label, state: "ok", text: yes } : v === false ? { label, state: wrong, text: no } : { label, state: "unknown", text: "Not checked" };
+  const reports: Check = { label: "Reporting", text: { online: "Yes", delayed: "Late" }[device.presence as string] ?? "No",
+    state: device.presence === "online" ? "ok" : device.presence === "delayed" ? "warn" : "unknown" };
   if (device.platform === "android") {
     const own = phoneChecks(device), settings = data("security.config");
+    const patched = typeof settings?.security_patch === "string" ? settings.security_patch : null;
     return [
+      reports,
       own ? { label: "Own checks", state: own.missing.length ? "warn" : "ok", text: own.missing.length ? "Partly done" : "Done" }
         : { label: "Own checks", state: "unknown", text: "Not done yet" },
       flag("Screen lock", settings?.screen_lock, "Set", "Not set"),
       flag("Storage", settings?.storage_encrypted, "Encrypted", "Not encrypted"),
+      flag("USB debugging", typeof settings?.usb_debugging === "boolean" ? !settings.usb_debugging : undefined, "Off", "On", "warn"),
+      patched ? { label: "Security patch", state: now - Date.parse(patched) < 6 * 30.44 * 86_400_000 ? "ok" : "warn", text: patched.slice(0, 7) }
+        : { label: "Security patch", state: "unknown", text: "Not checked" },
     ];
   }
   const defender = data("defender.status"), profiles = data("firewall.read")?.profiles;
   const on = profiles && typeof profiles === "object" ? Object.values(profiles) : [];
   const mine = rows.filter((r) => r.device_id === device.id);
   const read = mine.filter((r) => r.status === "AVAILABLE" || r.status === "LIMITED").length;
+  const age = defender?.signature_age_days;
+  const other = defender?.realtime_enabled === false && /passive/i.test(String(defender.running_mode ?? ""));
   return [
-    defender?.realtime_enabled === false && /passive/i.test(String(defender.running_mode ?? ""))
-      ? { label: "Antivirus", state: "ok", text: "Another one is in charge" }
-      : flag("Antivirus", defender?.realtime_enabled, "On", "Off"),
+    reports,
+    other ? { label: "Antivirus", state: "ok", text: "Another one" } : flag("Antivirus", defender?.realtime_enabled, "On", "Off"),
     flag("Firewall", on.length ? !on.includes(false) : undefined, "On", "Partly off"),
     { label: "Threat rules", state: read === 0 ? "unknown" : read < mine.length ? "warn" : "ok",
-      text: read === 0 ? "Not run yet" : read < mine.length ? `${read} of ${mine.length} lists read` : "Running" },
+      text: read === 0 ? "Not run yet" : read < mine.length ? `${read} of ${mine.length} lists` : "Running" },
+    flag("Tamper lock", defender?.tamper_protected, "On", "Off", "warn"),
+    typeof age === "number" ? { label: "Virus list", state: age > 7 ? "warn" : "ok", text: age === 0 ? "Today" : `${age} ${age === 1 ? "day" : "days"} old` }
+      : { label: "Virus list", state: "unknown", text: "Not checked" },
   ];
+}
+
+/** Average rate per slot over a period. Null where the device sent nothing. */
+export function slots(points: Point[], from: number, to: number, count: number): (number | null)[] {
+  const sums = Array.from({ length: count }, () => [0, 0]);
+  for (const p of points) {
+    const slot = sums[Math.floor(((p.t - from) / (to - from)) * count)];
+    if (slot && p.value !== null) { slot[0]! += p.value; slot[1]!++; }
+  }
+  return sums.map(([sum, n]) => (n ? sum! / n : null));
 }
 
 export interface PhoneChecks { at: string; read: string[]; missing: string[]; rules: string[] }

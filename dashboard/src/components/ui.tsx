@@ -62,7 +62,7 @@ export function ErrorNote({ error }: { error: unknown }) {
 export function Panel({ title, action, children, flush }: { title: string; action?: ReactNode; children: ReactNode; flush?: boolean }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-lg border border-line bg-panel">
+    <section aria-labelledby={id} className="frame min-w-0 rounded-lg border border-line bg-panel">
       <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2 sm:px-5">
         <h2 id={id} className="font-medium">{title}</h2>
         {action}

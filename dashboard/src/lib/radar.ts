@@ -75,21 +75,29 @@ export function radar(items: Item[], events: SecurityEvent[]): Radar {
 export interface Dot { peer: Peer; x: number; y: number }
 export interface Sector { program: Program; hub: { x: number; y: number }; label: { x: number; y: number; right: boolean }; dots: Dot[]; hidden: number }
 
-export const RING = { hub: 72, local: 132, internet: 226, label: 260 };
+export const RING = { hub: 86, local: 146, internet: 236, label: 268 };
 export const MAX_SECTORS = 12;
-const GAP = 0.6; // Kept free at the bottom for the names of the rings.
+const NAMES = 0.7; // Kept free at the bottom for the names of the rings.
+const OTHER = 0.5; // And this much for each other device.
 const LEAST = 0.28;
+export const MAX_OTHERS = 4;
 const ROWS = [0, 14, -14];
 
-const at = (angle: number, r: number) => ({ x: r * Math.sin(angle), y: -r * Math.cos(angle) });
+export const at = (angle: number, r: number) => ({ x: r * Math.sin(angle), y: -r * Math.cos(angle) });
+
+const gap = (others: number) => NAMES + OTHER * Math.min(others, MAX_OTHERS);
+/** Where the names of the rings stand, and the other devices. */
+export const namesAngle = (others: number) => Math.PI + gap(others) / 2 - NAMES / 2;
+export const otherAngle = (n: number, others: number) => Math.PI - gap(others) / 2 + OTHER * (n + 0.5);
 
 /** Gives each program a slice of the circle. The distance from the centre is how far a connection goes. */
-export function layout(programs: Program[]): Sector[] {
+export function layout(programs: Program[], others = 0): Sector[] {
+  const free = gap(others);
   // In order of name, so a program keeps its place while its connections come and go.
   const shown = programs.slice(0, MAX_SECTORS).sort((a, b) => Number(a.name === null) - Number(b.name === null) || String(a.name).localeCompare(String(b.name)));
   const total = shown.reduce((n, p) => n + p.peers.length, 0);
-  const spare = 2 * Math.PI - GAP - LEAST * shown.length;
-  let start = Math.PI + GAP / 2;
+  const spare = 2 * Math.PI - free - LEAST * shown.length;
+  let start = Math.PI + free / 2;
   const sectors = shown.map((program): Sector => {
     const width = LEAST + (spare * program.peers.length) / total;
     const middle = start + width / 2;

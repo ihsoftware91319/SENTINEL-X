@@ -42,9 +42,11 @@ it("places every address or counts it as left out, without overlaps", () => {
   const items = Array.from({ length: 20 }, (_, p) => Array.from({ length: p * 6 + 1 }, (_, n) =>
     connection({ process: `p${p}`, remote_address: `${n % 9 ? "8.8" : "10.0"}.${p}.${n}` }))).flat();
   const { programs } = radar(items, []);
-  const sectors = layout(programs);
-  expect(sectors).toHaveLength(MAX_SECTORS);
-  for (const s of sectors) expect(s.dots.length + s.hidden).toBe(s.program.peers.length);
-  const dots = sectors.flatMap((s) => s.dots);
-  for (const [n, a] of dots.entries()) for (const b of dots.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(11);
+  for (const others of [0, 1, 4]) {
+    const sectors = layout(programs, others);
+    expect(sectors).toHaveLength(MAX_SECTORS);
+    for (const s of sectors) expect(s.dots.length + s.hidden).toBe(s.program.peers.length);
+    const dots = sectors.flatMap((s) => s.dots);
+    for (const [n, a] of dots.entries()) for (const b of dots.slice(n + 1)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(11);
+  }
 });

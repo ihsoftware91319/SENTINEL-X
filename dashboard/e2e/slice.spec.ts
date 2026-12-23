@@ -320,6 +320,10 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("Screen lock", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Latest security events" })).toBeVisible();
     await expect(page.getByRole("img", { name: /^Traffic on E2E machine, latest reading/ })).toBeVisible();
+    const map = page.getByRole("region", { name: "Live map" });
+    await map.getByRole("button", { name: "Stand-in PC" }).click();
+    await expect(map.getByRole("img", { name: /^Map of Stand-in PC: 6 programs connected to 24 internet addresses/ })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Devices" }).getByRole("link")).toHaveCount(3);
     await shot(page, "27-command-center");
   });
 

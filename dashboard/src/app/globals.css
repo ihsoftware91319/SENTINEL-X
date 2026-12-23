@@ -27,9 +27,9 @@
   --color-warn: #e7ad52;
   --color-bad: #f06470;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
 
   --default-transition-duration: 160ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
@@ -46,10 +46,31 @@
   dialog[open] { animation: enter 200ms cubic-bezier(0.2, 0, 0, 1); }
 }
 
+@layer components {
+  /* Corner marks of an instrument frame. They sit on the border and take no space. */
+  .frame { position: relative; }
+  .frame::before, .frame::after {
+    content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; border: 0 solid var(--color-accent);
+  }
+  .frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+  .frame::after { right: -1px; bottom: -1px; border-width: 0 2px 2px 0; }
+
+  /* Runs along a connection that is open right now. In steps, so it costs little to draw. */
+  .flow { stroke-dasharray: 3 45; animation: flow 3.2s steps(40) infinite; }
+  /* Turns once when a new snapshot has arrived. */
+  .sweep {
+    background: conic-gradient(from 0deg, transparent 290deg, rgb(24 184 213 / 0.28) 360deg);
+    border-radius: 50%; opacity: 0; animation: sweep 1.6s linear 1;
+  }
+}
+
+@keyframes flow { to { stroke-dashoffset: -192; } }
+@keyframes sweep { 0% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
 @keyframes enter {
   from { opacity: 0; transform: translateY(8px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .flow, .sweep { display: none; }
 }

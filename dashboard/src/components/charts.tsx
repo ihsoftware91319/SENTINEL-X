@@ -9,21 +9,21 @@ const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: "
 
 interface Series { title: string; points: Point[]; format: (n: number) => string; max?: number; from: number; to: number }
 
-/** The bare line. `small` is for a row that shows the latest reading itself. */
-export function TimePlot({ title, points, format, max, from, to, small }: Series & { small?: boolean }) {
+/** The bare line. */
+function TimePlot({ title, points, format, max, from, to }: Series) {
   const measured = points.filter((p): p is { t: number; value: number } => p.value !== null);
   const latest = measured.at(-1);
   return (
-    <div className={small ? "h-20" : "h-44"} role="img" aria-label={`${title}, ${latest ? `latest reading ${format(latest.value)}` : "no readings"}.${small ? "" : " Use Show table for all readings."}`}>
+    <div className="h-44" role="img" aria-label={`${title}, ${latest ? `latest reading ${format(latest.value)}` : "no readings"}. Use Show table for all readings.`}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="var(--color-line)" />
           <XAxis
-            dataKey="t" hide={small} type="number" domain={[from, to]} tickFormatter={clock} minTickGap={48}
+            dataKey="t" type="number" domain={[from, to]} tickFormatter={clock} minTickGap={48}
             tick={{ fill: "var(--color-faint)", fontSize: 12 }} stroke="var(--color-line)" tickLine={false}
           />
           <YAxis
-            domain={[0, max ?? "auto"]} tickFormatter={(n: number) => format(n).replace(" ", "\u00a0")} width={68} tickCount={small ? 2 : max ? 5 : 4}
+            domain={[0, max ?? "auto"]} tickFormatter={(n: number) => format(n).replace(" ", "\u00a0")} width={68} tickCount={max ? 5 : 4}
             tick={{ fill: "var(--color-faint)", fontSize: 12 }} axisLine={false} tickLine={false}
           />
           <Tooltip
