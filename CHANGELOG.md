@@ -16,7 +16,8 @@ The computer agent protects by itself. Update the backend and the agent together
   administrator rights. It is off by default, visible in Task Scheduler, and says so when it starts.
 - Agent: a revoked computer stops reporting but keeps checking itself.
 - Agent: reaches a returning backend within a minute instead of five.
-- Setup: says when it is not finished and why. If the code was updated without it, the agent and the
+- Setup: refuses to start while SENTINEL X still runs, because Windows then leaves the update half
+  done, and says what to close. It also says when it is not finished and why. If the code was updated without it, the agent and the
   backend now say to run it, instead of stopping with "No module named 'sentinel_core'".
 - Code: the rules are in `packages/security-core`, shared by the backend and the agent.
 - Docs: the roadmap lists every section of the master plan.

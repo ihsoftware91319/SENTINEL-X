@@ -36,6 +36,12 @@ On Windows Server the agent was started for real by Task Scheduler, without a wi
 rights, and turning automatic start off removed the entry and stopped it. Windows accepted a
 notification. Nobody was there to see it on the screen.
 
+The first real update of a Windows 10 laptop from 0.5.0 to 0.6.0 failed, because the old server was
+still running and Windows kept its file locked. After a restart it worked, and a test notification
+appeared. `scripts/test-upgrade.sh` now repeats that update on Linux and Windows with the old programs
+running. On Windows Server, Ctrl+C in a Git Bash window and closing the window both stopped the
+server, so why it was still running on the laptop is not known.
+
 Upgrades were run on Linux with the released 0.4.0 and 0.5.0. In both cases the computer stayed
 enrolled, the old agent worked with the new backend and the new agent with the old backend. A
 disguised program that ran only while the backend was off was found and recorded on the computer, and

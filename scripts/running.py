@@ -19,7 +19,9 @@ BUILD = "Another setup or dashboard build (the window where you ran it)"
 
 
 def inside(path: str, folder: Path) -> bool:
-    return Path(os.path.normcase(path)).is_relative_to(os.path.normcase(folder))
+    # Windows can name the same folder in a short form such as C:\Users\RUNNER~1.
+    real, base = (os.path.normcase(os.path.realpath(p)) for p in (path, folder))
+    return Path(real).is_relative_to(base)
 
 
 def program(process: psutil.Process) -> str | None:
@@ -41,7 +43,7 @@ def program(process: psutil.Process) -> str | None:
                 )
             except psutil.Error:
                 continue
-            if inside(os.path.normpath(full), ROOT / ".venv"):
+            if inside(full, ROOT / ".venv"):
                 return name
     if paths and Path(paths[0]).name.lower().removesuffix(".exe") == "node":
         try:

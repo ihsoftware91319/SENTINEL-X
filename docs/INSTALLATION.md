@@ -37,7 +37,8 @@ bash scripts/setup.sh
 ```
 
 Wait for **Ready** before you start anything, also in another window. `git pull` alone changes the
-code but does not install its new parts. If setup prints **NOT FINISHED**, the reason is above it.
+code but does not install its new parts. If setup prints **STOPPED**, SENTINEL X still runs: close what
+it names. Automatic start may stay on. If it prints **NOT FINISHED**, the reason is above it.
 
 ## Agent commands
 
