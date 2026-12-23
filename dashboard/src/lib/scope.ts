@@ -2,7 +2,7 @@
 
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { api, type ChangePage, type Device, type Inventory, type SecurityEvent } from "./api";
+import { api, type ChangePage, type ConnectionHistory, type Device, type Inventory, type SecurityEvent } from "./api";
 import { CHANGES } from "./ask";
 import { radar, type Program } from "./radar";
 
@@ -37,6 +37,13 @@ export const useProcesses = (devices: Device[], enabled = true) => useQueries({
   queries: devices.map((d) => ({
     queryKey: ["inventory", d.id, "processes"], enabled: enabled && isComputer(d),
     queryFn: () => api<Inventory | null>(`/devices/${d.id}/inventory/processes`),
+  })),
+});
+
+export const useHistories = (devices: Device[], minutes: number) => useQueries({
+  queries: devices.map((d) => ({
+    queryKey: ["connection-history", d.id, minutes], enabled: isComputer(d), refetchInterval: 60_000,
+    queryFn: () => api<ConnectionHistory>(`/devices/${d.id}/connection-history?minutes=${minutes}`),
   })),
 });
 

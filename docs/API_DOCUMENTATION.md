@@ -21,6 +21,8 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `GET /devices/{id}/heartbeats?minutes=60` | Raw readings, 5 to 1440 minutes |
 | `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`, `defender`, `firewall`. |
 | `GET /devices/{id}/changes?limit=50&before=` | Changes to services, startup items and software, newest first |
+| `GET /devices/{id}/connection-history?minutes=1440` | Program, address, first and last time, and the times in which lists arrived |
+| `GET`, `PUT`, `DELETE /connection-history` | State of that history, switch it on or off, delete it |
 | `GET /events?reviewed=false&level=&limit=50&before=` | Security events, newest first |
 | `POST /events/{id}/review` | Set `state` to `open`, `expected` or `resolved`. Owner. Audited. |
 | `GET /detection` | Open events per level, the rules, and what each computer let them read |

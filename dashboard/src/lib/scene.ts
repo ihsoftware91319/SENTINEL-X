@@ -27,7 +27,7 @@ const shorten = (text: string, max: number) => (text.length > max ? `${text.slic
 
 export class Scene {
   private g: CanvasRenderingContext2D;
-  private space: Space = { bodies: [], hub: false, edge: 160 };
+  private space: Space = { bodies: [], hub: false, edge: 160, past: false };
   private place: Place = {};
   private cam: Camera = { x: 0, y: 0, z: 0, rot: 0 };
   private w = 0;
@@ -239,8 +239,9 @@ export class Scene {
         if (Math.abs(Math.log(cam.z / to.z)) > 0.002 || Math.hypot(cam.x - to.x, cam.y - to.y) * cam.z > 0.4 || Math.abs(turn(cam.rot, to.rot)) > 0.001) this.dirty = true;
       }
     }
-    this.draw(still ? 0 : time / 1000);
-    const pulses = !still && this.space.bodies.some((b) => b.live && (this.space.hub || b.ships.some((s) => s.ends.some((e) => e.active))));
+    const quiet = still || this.space.past;
+    this.draw(quiet ? 0 : time / 1000);
+    const pulses = !quiet && this.space.bodies.some((b) => b.live && (this.space.hub || b.ships.some((s) => s.ends.some((e) => e.active))));
     this.frame = this.dirty || pulses ? requestAnimationFrame(this.tick) : 0;
   };
 
@@ -379,7 +380,7 @@ export class Scene {
       });
     }
     // After all hexagons, so that none of them covers a name.
-    for (const s of focus ? [focus] : R > 170 ? b.ships : []) {
+    for (const s of focus ? [focus] : R > 150 ? b.ships : []) {
       const [px, py] = this.on(b, s.angle, SHIP_R), size = focus ? 16 : 13, name = shorten(s.name.replace(/\.exe$/i, ""), 20);
       g.font = `600 ${size}px "Inter", sans-serif`;
       this.text(name, focus ? Math.max(px, g.measureText(name).width / 2 + 10) : px, py + s.size * R + size * 0.85, { size, weight: 600 });

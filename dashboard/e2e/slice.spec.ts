@@ -74,7 +74,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 };
 
-test.setTimeout(270_000);
+test.setTimeout(360_000);
 
 test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
   const problems: string[] = [];
@@ -338,9 +338,9 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(panel.getByRole("list", { name: "Connected programs" }).getByRole("button")).toHaveCount(7);
     await page.waitForTimeout(1500);
     await shot(page, "30-fly-device");
-    // The camera has settled, and the outermost wall stands above the middle of the picture.
-    const box = (await page.locator("canvas").boundingBox())!, middle = { x: box.x + (box.width - 400) / 2, y: box.y + (box.height + 20) / 2 };
-    const radius = Math.min(box.width - 400, box.height - 60) / 2.72;
+    // The camera has settled in the room that the panel and the slider leave, and the outermost wall stands above the middle of the picture.
+    const box = (await page.locator("canvas").boundingBox())!, middle = { x: box.x + (box.width - 400) / 2, y: box.y + (box.height + 40 - 160) / 2 };
+    const radius = Math.min(box.width - 400, box.height - 200) / 2.72;
     await page.mouse.click(middle.x + radius * Math.SQRT1_2, middle.y - radius * Math.SQRT1_2);
     await expect(panel.getByRole("heading", { name: "Firewall" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -353,11 +353,31 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.keyboard.press("Escape");
     await expect(panel).toContainText("3 of 3 devices reporting");
 
+    // The first full minute after the stand-in sent its connections: the same picture, from the stored history.
+    const history = await page.evaluate(async () => {
+      const get = async (path: string) => (await fetch(`/api/v1${path}`, { headers: { "X-Sentinel-Request": "1" } })).json();
+      const devices = (await get("/devices")) as { id: string; name: string }[];
+      return get(`/devices/${devices.find((d) => d.name === "Stand-in PC")!.id}/connection-history`);
+    }) as { read: [string, string][] };
+    const minute = String(Math.ceil(Date.parse(history.read[0]![0]) / 60_000) * 60_000);
+    await expect(async () => {
+      await page.getByRole("slider", { name: "Moment" }).fill(minute);
+      await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 90_000 });
+    await expect(panel.getByRole("heading", { name: "Your devices back then" })).toBeVisible();
+    await panel.getByRole("button", { name: /^Stand-in PC/ }).click();
+    await expect(panel).toContainText("The state of the walls is not");
+    await expect(panel.getByRole("list", { name: "Connected programs" }).getByRole("button")).not.toHaveCount(0);
+    await shot(page, "35-rewind");
+    await page.getByRole("button", { name: "Back to now" }).click();
+    await expect(panel.getByRole("list", { name: "Walls" })).toBeVisible();
+
     // From another page the bar leads back to the picture, at the right place.
     await page.goto(`${base}/settings`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.keyboard.press("Control+k");
     const bar = page.getByRole("dialog", { name: "Ask or find anything" });
+    await expect(page.getByText(/^On\. \d+ connections? stored/)).toBeVisible();
     await bar.getByLabel("Your question").fill("What is browser doing?");
     await expect(bar.getByRole("region", { name: "Answer" })).toContainText("browser.exe on Stand-in PC is connected to 16 internet addresses.");
     await expect(bar).toContainText("Open questions need the AI analyst, which is not set up.");
@@ -431,6 +451,18 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       if (["Smartwatch Integration", "Device Intelligence", "Settings"].includes(name)) await shot(page, `06-${name}`);
     }
+  });
+
+  await test.step("the connection history can be stopped and deleted", async () => {
+    await page.goto(`${base}/settings`);
+    await page.getByRole("button", { name: "Stop keeping it" }).click();
+    await expect(page.getByText(/^Off\. \d+ connections? stored/)).toBeVisible();
+    await shot(page, "36-history");
+    await page.getByRole("button", { name: "Delete the history" }).click();
+    await page.getByRole("button", { name: "Delete it" }).click();
+    await expect(page.getByText("Off. Nothing is stored.")).toBeVisible();
+    await page.goto(base);
+    await expect(page.getByText("The history is off. You can turn it on in Settings.")).toBeVisible();
   });
 
   await test.step("deep link and mobile layout", async () => {

@@ -3,10 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { Button, ErrorNote, Field, Loading, PageHeader, Panel } from "@/components/ui";
-import { api, type Session, type SystemInfo } from "@/lib/api";
+import { Button, Dialog, ErrorNote, Field, Loading, PageHeader, Panel } from "@/components/ui";
+import { api, type HistoryState, type Session, type SystemInfo } from "@/lib/api";
 import { ago, bytes } from "@/lib/facts";
-import { useNow } from "@/lib/hooks";
+import { useMe, useNow } from "@/lib/hooks";
 
 function Password() {
   const client = useQueryClient();
@@ -66,6 +66,40 @@ function Sessions() {
   );
 }
 
+function History() {
+  const now = useNow(), client = useQueryClient(), me = useMe();
+  const [asking, setAsking] = useState(false);
+  const history = useQuery({ queryKey: ["connection-history", "state"], queryFn: () => api<HistoryState>("/connection-history") });
+  const done = () => { setAsking(false); void client.invalidateQueries({ queryKey: ["connection-history"] }); };
+  const turn = useMutation({ mutationFn: (enabled: boolean) => api("/connection-history", "PUT", { enabled }), onSuccess: done });
+  const remove = useMutation({ mutationFn: () => api("/connection-history", "DELETE"), onSuccess: done });
+  const h = history.data;
+  return (
+    <Panel title="Connection history">
+      {!h ? (history.error ? <ErrorNote error={history.error} /> : <Loading />) : (
+        <>
+          <p>{h.enabled ? "On" : "Off"}. {h.entries === 0 ? "Nothing is stored." : `${h.entries} ${h.entries === 1 ? "connection" : "connections"} stored, the oldest from ${ago(h.oldest_at, now).toLowerCase()}.`}</p>
+          <p className="mt-2 max-w-[70ch] text-soft">This is what the slider in the Command Center shows. For each computer it holds a program&apos;s name, the address it was connected to, and from when to when. It stays on this computer and is deleted after {h.kept_days} {h.kept_days === 1 ? "day" : "days"}.</p>
+          {me.data?.role === "owner" && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button busy={turn.isPending} onClick={() => turn.mutate(!h.enabled)}>{h.enabled ? "Stop keeping it" : "Keep it"}</Button>
+              {h.entries > 0 && <Button kind="danger" onClick={() => setAsking(true)}>Delete the history</Button>}
+            </div>
+          )}
+          <div className="mt-2"><ErrorNote error={turn.error} /></div>
+        </>
+      )}
+      {asking && (
+        <Dialog title="Delete the connection history?" onClose={() => setAsking(false)}>
+          <p className="text-soft">The slider then starts again from now. This cannot be undone. Security events stay.</p>
+          <div className="mt-3"><ErrorNote error={remove.error} /></div>
+          <div className="mt-4 flex flex-wrap gap-2"><Button kind="danger" busy={remove.isPending} onClick={() => remove.mutate()}>Delete it</Button><Button kind="quiet" onClick={() => setAsking(false)}>Cancel</Button></div>
+        </Dialog>
+      )}
+    </Panel>
+  );
+}
+
 export default function SettingsPage() {
   const system = useQuery({ queryKey: ["system"], queryFn: () => api<SystemInfo>("/system") });
   const s = system.data;
@@ -82,6 +116,7 @@ export default function SettingsPage() {
         <Password />
         <div className="min-w-0 space-y-5">
           <Sessions />
+          <History />
           <Panel title="System">
             {system.isPending && <Loading />}
             <ErrorNote error={system.error} />

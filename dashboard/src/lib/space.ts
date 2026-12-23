@@ -12,7 +12,8 @@ export interface Body {
   id: string; name: string; phone: boolean; live: boolean; state: Check["state"]; x: number; y: number; r: number;
   walls: Wall[]; ships: Ship[]; hidden: number; signals: Signal[];
 }
-export interface Space { bodies: Body[]; hub: boolean; edge: number }
+/** Past is set while the picture shows an earlier moment. Then nothing moves along the lines. */
+export interface Space { bodies: Body[]; hub: boolean; edge: number; past: boolean }
 
 /** Where the camera is. Kept in the address of the page, so Back flies out again. */
 export interface Place { device?: string; program?: string; event?: number; wall?: number }
@@ -83,19 +84,22 @@ function signals(events: SecurityEvent[], drawn: Ship[]): Signal[] {
 
 export interface Input { device: Device; name: string; programs: Program[]; events: SecurityEvent[] }
 
-/** Tall is for a narrow screen, where two devices stand above each other. */
-export function space(inputs: Input[], rows: Coverage[], now: number, tall = false): Space {
+/** The state of the walls is not kept, so for an earlier moment they are drawn as unknown. */
+const forgotten = (own: Wall[]): Wall[] => own.map((w) => ({ ...w, state: "unknown", checks: [] }));
+
+/** Tall is for a narrow screen, where two devices stand above each other. Told names the devices of which an earlier moment is known. */
+export function space(inputs: Input[], rows: Coverage[], now: number, tall = false, told: Set<string> | null = null): Space {
   const n = inputs.length;
   const far = n < 2 ? 0 : Math.max(200, 165 / Math.sin(Math.PI / n));
   const start = tall || n > 2 ? -Math.PI / 2 : Math.PI;
   return {
-    hub: n > 1, edge: far + 160,
+    past: told !== null, hub: n > 1, edge: far + 160,
     bodies: inputs.map(({ device, name, programs, events }, i): Body => {
-      const own = walls(device, rows, now), phone = device.platform === "android", drawn = ships(programs);
+      const own = told ? forgotten(walls(device, rows, now)) : walls(device, rows, now), phone = device.platform === "android", drawn = ships(programs);
       const marks = signals(events, drawn);
       const alarm = events.some((e) => toneOf(e.level) === "bad") ? "bad" : events.length ? "warn" : "ok";
       return {
-        id: device.id, name, phone, live: device.presence === "online", state: worst([alarm, ...own.map((w) => w.state)]),
+        id: device.id, name, phone, live: told ? told.has(device.id) : device.presence === "online", state: worst([alarm, ...own.map((w) => w.state)]),
         x: far * Math.cos(start + (i * TAU) / n), y: far * Math.sin(start + (i * TAU) / n), r: phone ? 74 : 100,
         walls: own, ships: drawn, hidden: programs.length - drawn.length, signals: marks,
       };
