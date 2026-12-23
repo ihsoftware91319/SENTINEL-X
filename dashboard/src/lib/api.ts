@@ -133,6 +133,15 @@ export interface Analyst {
   default_model: string | null; remote_models: number; suggested: string; smaller: string;
   /** After this an answer is given up. */
   minutes: number;
+  online: OnlineAI;
+}
+/** The AI on the internet. Its key never comes back. */
+export interface OnlineAI { name: string; model: string; key_url: string; enabled: boolean; last_ok_at: string | null; problem: string | null }
+/** What one question would send, with private names already replaced. */
+export interface AnalystPreview {
+  token: string; sent_to: string; model: string; title: string; records: AnalystRecord[]; question: string | null; replaced: number; left_out: number;
+  /** The whole request, as it would be sent. */
+  body: string;
 }
 export interface AnalystRecord {
   id: string; kind: "event" | "intel" | "device" | "change" | "item" | "incident" | "note" | "count" | "history"; text: string;
@@ -143,6 +152,8 @@ export interface AnalystRecord {
 interface Statement { text: string; evidence: string[] }
 export interface AnalystAnswer {
   id: number; asked_at: string; asked_by: string; subject: "question" | "event" | "incident"; subject_id: number | null; title: string; model: string;
+  /** The company the records were sent to. Null when the model ran on this computer. */
+  sent_to: string | null;
   state: "running" | "done" | "failed" | "stopped"; writing: boolean; problem: string | null; records: AnalystRecord[]; gaps: string[]; left_out: number;
   result: { summary: Statement | null; statements: Statement[]; unknown: string[]; steps: (Statement & { id: string; href: string | null })[]; dropped: number } | null;
   finished_at: string | null;

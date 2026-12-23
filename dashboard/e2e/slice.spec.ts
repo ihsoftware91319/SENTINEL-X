@@ -1,6 +1,6 @@
 /**
  * The first vertical slice: real backend process, real database, real agent process on this
- * machine, real browser. Only the threat databases on the internet and Ollama (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
+ * machine, real browser. Only the threat databases and the AI on the internet, Ollama (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -369,10 +369,11 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       return get(`/devices/${devices.find((d) => d.name === "Stand-in PC")!.id}/connection-history`);
     }) as { read: [string, string][] };
     const minute = String(Math.ceil(Date.parse(history.read[0]![0]) / 60_000) * 60_000);
+    // That minute can be chosen once the next one has begun, which is up to two minutes after the first report.
     await expect(async () => {
       await page.getByRole("slider", { name: "Moment" }).fill(minute);
       await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 90_000 });
+    }).toPass({ timeout: 125_000 });
     await expect(panel.getByRole("heading", { name: "Your devices back then" })).toBeVisible();
     await panel.getByRole("button", { name: /^Stand-in PC/ }).click();
     await expect(panel).toContainText("The state of the walls is not");
@@ -453,9 +454,49 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await explain.click();
     await expect(page.getByText("Ollama is not running on this computer.")).toBeVisible();
     await page.getByRole("link", { name: "Open the AI Analyst" }).click();
-    await expect(page.getByRole("heading", { name: "Set up the AI analyst" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Set up the private AI on this computer" })).toBeVisible();
     await expect(page.getByText("ollama pull qwen3.5:4b")).toBeVisible();
     await shot(page, "25-analyst-setup");
+
+    // Online: off, refuses a wrong key, and sends only what was shown and agreed to.
+    await expect(page.getByText("Off. Nothing is sent.")).toBeVisible();
+    await page.getByRole("button", { name: "Turn on online AI" }).click();
+    await page.getByLabel("Groq key").fill("wrong-key-0123456789");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Groq did not accept the key. The key was not saved.")).toBeVisible();
+    await page.getByLabel("Groq key").fill("right-key-0123456789");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(/^On\. You see what will be sent/)).toBeVisible();
+    await shot(page, "39-online-on");
+    await page.getByRole("button", { name: "What needs my attention?" }).click();
+    const preview = page.getByRole("dialog", { name: "Send this to Groq?" });
+    await expect(preview.getByRole("region", { name: "Records to send" })).toContainText("Device computer-A");
+    await expect(preview).not.toContainText("E2E machine");
+    await shot(page, "40-online-preview");
+    await preview.getByRole("button", { name: "Cancel" }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByText("No answers yet")).toBeVisible();
+    await page.goto(`${base}/m/threats`);
+    await explain.click();
+    await preview.getByRole("button", { name: "Send to Groq" }).click();
+    await expect(page.getByText(/^On E2E machine a program accepts connections\./)).toBeVisible();
+    await expect(page.getByText(/openai\/gpt-oss-120b at Groq, took \d+ s/)).toBeVisible();
+    await shot(page, "41-online-answer");
+    await page.keyboard.press("Control+k");
+    const ask = page.getByRole("dialog", { name: "Ask or find anything" });
+    await ask.getByLabel("Your question").fill("Why would a port be open?");
+    await ask.getByRole("button", { name: /^Ask the AI/ }).click();
+    await preview.getByText("The complete text that is sent").click();
+    await expect(preview).toContainText("max_completion_tokens");
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+    await expect(ask).toBeVisible();
+    await ask.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("button", { name: "Turn off and delete the key" }).click();
+    await expect(page.getByText("Off. Nothing is sent.")).toBeVisible();
+    await page.getByRole("button", { name: /^Delete the answer/ }).click();
+    await expect(page.getByText("No answers yet")).toBeVisible();
+
     writeFileSync(join(dir, "data", "ollama"), "");
     await expect(page.getByLabel("Your question")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/One model in Ollama is not used/)).toBeVisible();
@@ -581,7 +622,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   });
 
-  // Wrong passwords, a wrong key, private addresses and asking an AI that is not there are refused on purpose.
-  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && p.includes("/api/v1/intel/"));
+  // Wrong passwords, wrong keys, private addresses and asking an AI that is not there are refused on purpose.
+  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && (p.includes("/api/v1/intel/") || p.endsWith("/api/v1/analyst/online")));
   expect(problems.filter((p) => !provoked(p))).toEqual([]);
 });

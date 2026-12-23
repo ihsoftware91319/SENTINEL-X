@@ -139,8 +139,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Explain recorded evidence | Implement with limitations | Partly working | Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. Read-only: it can never run commands. Tried with real small models on Linux, not yet on a Windows 10 laptop. |
-| Cloud AI models | Implement with limitations | Not built yet | Would send security records off your computer, so it needs your decision first. |
+| Explain recorded evidence | Implement with limitations | Partly working | Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop. |
+| Online AI | Implement with limitations | Partly working | Optional and off until you add your own key for Groq. Shows what will be sent before each question, with private names replaced. Tested against a stand-in, not yet with the real service. |
 
 ## Automation Center
 

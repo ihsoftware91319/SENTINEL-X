@@ -177,8 +177,8 @@ it("says where a record of the AI analyst comes from", () => {
 });
 
 it("names the subject of a question to the AI, never the question", () => {
-  const asked = (about: string) => describeAudit({ action: "analyst.asked", outcome: "success", detail: { about } } as unknown as AuditEntry);
-  expect([asked("question"), asked("event")]).toEqual(["Asked the AI analyst", "Asked the AI analyst about an event"]);
+  const asked = (about: string, sent_to?: string) => describeAudit({ action: "analyst.asked", outcome: "success", detail: { about, sent_to } } as unknown as AuditEntry);
+  expect([asked("question"), asked("event"), asked("question", "Groq")]).toEqual(["Asked the AI analyst", "Asked the AI analyst about an event", "Asked the AI analyst, sent to Groq"]);
 });
 
 it("shows six checks per device as reported, and unknown when they were not", () => {

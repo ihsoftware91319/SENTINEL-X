@@ -84,6 +84,12 @@
   reassurance and dangerous advice. They do not understand meaning, so a wrong conclusion made of right
   words can pass. Read the records next to it.
 - **The checks know English only.** The model is told to answer in English.
+- **The online AI, if you turn it on, gets the records of each question you send.** Groq then knows
+  program names, file names, public addresses, versions and what is weak on your devices, and your home's
+  internet address. Private names are replaced by patterns and by the names SENTINEL X knows, which cannot
+  find everything: a surname in a file name stays, for example. Read the preview before you send.
+- **Groq's promises are its own.** That it does not train on requests, and how long it keeps them, cannot
+  be checked from here.
 - **Any program on this computer could pose as Ollama** by taking its port. It would then see the records
   that you ask about, as any program running as you can already read the database.
 - **Answers quote records** and are kept for 30 days, the last 50 at most. Deleting a device deletes the

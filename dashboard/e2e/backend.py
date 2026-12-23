@@ -1,4 +1,4 @@
-"""The real backend, except that the three threat databases and Ollama are stand-ins.
+"""The real backend, except that the three threat databases, Groq and Ollama are stand-ins.
 
 The browser test must not contact the real services: that would need keys, and send them traffic on
 every run. 93.184.216.34 is "listed" here only so that the screen can be tested.
@@ -30,6 +30,26 @@ def answer(request: httpx.Request) -> httpx.Response:
         "isWhitelisted": False,
     }
     return httpx.Response(200, json={"data": data})
+
+
+async def groq_answer(request: httpx.Request) -> httpx.Response:
+    if "machine" in request.content.decode().lower().split("steps you may")[0]:
+        raise AssertionError("the name of the device was sent")
+    await asyncio.sleep(1)
+    said = {
+        "summary": {"text": "On computer-A a program accepts connections.", "evidence": ["E1"]},
+        "statements": [], "unknown": [], "steps": [{"step": "review_event", "evidence": ["E1"]}],
+    }  # fmt: skip
+    choice = {"message": {"content": json.dumps(said)}, "finish_reason": "stop"}
+    return httpx.Response(200, json={"choices": [choice]})
+
+
+def groq(request: httpx.Request):
+    if "wrong" in request.headers["Authorization"]:
+        return httpx.Response(401, json={"error": {"code": "invalid_api_key"}})
+    if request.url.path.endswith("/models"):
+        return httpx.Response(200, json={"data": [{"id": "openai/gpt-oss-120b"}]})
+    return groq_answer(request)
 
 
 def ollama(installed):
@@ -75,6 +95,7 @@ def create_app(settings):
     app = real_create_app(settings)
     stand_in = httpx.MockTransport(ollama(settings.data_dir / "ollama"))
     app.state.sentinel.analyst_transport = stand_in
+    app.state.sentinel.online_transport = httpx.MockTransport(groq)
     app.state.sentinel.intel_transport = httpx.MockTransport(answer)
     return app
 

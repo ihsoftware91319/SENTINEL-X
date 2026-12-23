@@ -21,7 +21,11 @@ Anti-theft for the phone. Install the new app over the old one, and update the c
 The AI analyst, and the design of the master plan. Update the computer with `bash scripts/setup.sh`. The agent and the app stay as they are.
 
 - AI Analyst: explains one event or incident, and answers questions about your devices, in plain words.
-  It uses a language model that runs on your own computer through Ollama. Nothing goes to the internet.
+  It uses a language model that runs on your own computer through Ollama, and then nothing goes to the
+  internet.
+- Online AI, off until you add your own free key: Groq answers in seconds instead of minutes. Before each
+  question you see exactly what will be sent, and nothing goes before you agree. Account names, device
+  names, home network addresses, e-mail addresses and passwords in commands are replaced first.
 - Every statement points at the records it is based on. Statements that name a file, address or number
   the records do not contain are left out and counted, and so are "it is safe", commands, and advice to
   turn protection off.

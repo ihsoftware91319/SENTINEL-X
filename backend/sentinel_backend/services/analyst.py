@@ -7,8 +7,9 @@ words are written here, so a hostile file name cannot turn into advice.
 Nothing the model writes is trusted. `check` keeps a statement only if it points at records and if
 every name, address and number in it is found there. The rest is dropped and counted.
 
-It only ever talks to Ollama on this computer. Models that Ollama would run on its own servers are
-refused, because the records would leave the computer.
+This module only ever talks to Ollama on this computer. Models that Ollama would run on its own
+servers are refused, because the records would leave the computer. The online AI is in `online`, and
+its answers go through the same `check`.
 """
 
 import asyncio
@@ -16,7 +17,7 @@ import contextlib
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -528,6 +529,19 @@ class Job:
     task: "asyncio.Task[None] | None" = None
 
 
+# Gets an answer that is already checked, or raises Refused.
+Produce = Callable[[Job], Awaitable[ResultOut]]
+
+
+def local(
+    state: "AppState", request: dict[str, Any], ev: Evidence, question: str | None
+) -> Produce:
+    async def produce(job: Job) -> ResultOut:
+        return check(await _generate(state, request, job), ev, question)
+
+    return produce
+
+
 class Analyst:
     """At most one answer is written at a time, because it takes all of a laptop's processor."""
 
@@ -547,15 +561,12 @@ class Analyst:
                 )
             )  # fmt: skip
 
-    def run(
-        self, state: "AppState", answer_id: int, request: dict[str, Any], ev: Evidence,
-        question: str | None,
-    ) -> None:  # fmt: skip
+    def run(self, state: "AppState", answer_id: int, produce: Produce) -> None:
         """Safe to call from the worker threads that run request handlers."""
         job = self.job = Job(answer_id)
 
         def begin() -> None:
-            job.task = asyncio.create_task(_work(state, job, request, ev, question))
+            job.task = asyncio.create_task(_work(state, job, produce))
 
         if self._loop is None:
             raise RuntimeError("the analyst has not been started")
@@ -574,12 +585,10 @@ class Analyst:
                 await self.job.task
 
 
-async def _work(
-    state: "AppState", job: Job, request: dict[str, Any], ev: Evidence, question: str | None
-) -> None:
+async def _work(state: "AppState", job: Job, produce: Produce) -> None:
     values: dict[str, Any]
     try:
-        result = check(await _generate(state, request, job), ev, question)
+        result = await produce(job)
         values = {"state": AnswerState.DONE, "result": result.model_dump(mode="json")}
     except Refused as exc:
         values = {"state": AnswerState.FAILED, "problem": str(exc)}

@@ -10,7 +10,7 @@ import { situation } from "@/lib/facts";
 import { useActions, useDetection, useDevices, useMe, useNow, useOpenEvents } from "@/lib/hooks";
 import { deviceName, isComputer, useLinks, useProcesses, useRecentChanges } from "@/lib/scope";
 import { placeHref } from "@/lib/space";
-import { useAnalyst, useAnswers, useAsk } from "./analyst";
+import { canAsk, useAnalyst, useAnswers, useAsk } from "./analyst";
 import { Button, cx, ErrorNote } from "./ui";
 
 const ICON: Record<Hit["kind"], typeof Laptop> = { Device: Laptop, Program: AppWindow, "Security event": ShieldAlert, Page: FileText };
@@ -35,28 +35,29 @@ function useKnown(pages: Known["pages"]): Known | null {
   };
 }
 
-/** A question that needs the language model. It runs on this computer and only reads. */
+/** A question that needs a language model. It only reads, and an online one gets nothing before the owner agrees. */
 function Analyst({ question, known, close, go }: { question: string; known: Known; close: () => void; go: (href: string) => void }) {
   const analyst = useAnalyst(), me = useMe();
   const [asked, setAsked] = useState<number | null>(null);
-  const ask = useAsk(() => undefined);
+  const ask = useAsk((x) => setAsked(x.id));
   const answers = useAnswers(20);
   const a = answers.data?.find((x) => x.id === asked);
   // The first device that a statement really cites, so the button leads to what the answer is about.
   const cited = new Set([...(a?.result?.summary?.evidence ?? []), ...(a?.result?.statements.flatMap((s) => s.evidence) ?? [])]);
   const device = known.devices.find((d) => d.id === a?.records.find((r) => cited.has(r.id) && r.device_id)?.device_id);
   if (me.data?.role !== "owner" || !analyst.data) return null;
-  const ready = analyst.data.state === "ready";
+  const ready = canAsk(analyst.data);
   return (
     <div className="border-t border-line px-4 py-3">
       {asked === null ? (
         <>
           <p className="flex gap-2 text-sm text-soft"><BrainCircuit size={16} className="mt-0.5 shrink-0 text-intel" aria-hidden />
-            {ready ? "The AI on this computer can read your records and answer in its own words. It can take a few minutes, and it can be wrong."
+            {ready ? "The AI can read your records and answer in its own words. It can take a while, and it can be wrong."
               : <span>Open questions need the AI analyst, which is not set up. <Link href="/m/analyst" onClick={close} className="text-accent underline underline-offset-4">Set it up</Link></span>}
           </p>
-          {ready && <Button className="mt-3" busy={ask.isPending} onClick={() => ask.mutate({ subject: "question", question }, { onSuccess: (x) => setAsked(x.id) })}>Ask the AI: “{question.length > 40 ? `${question.slice(0, 39)}…` : question}”</Button>}
+          {ready && <Button className="mt-3" busy={ask.isPending} onClick={() => ask.mutate({ subject: "question", question })}>Ask the AI: “{question.length > 40 ? `${question.slice(0, 39)}…` : question}”</Button>}
           <div className="mt-2"><ErrorNote error={ask.error} /></div>
+          {ask.dialog}
         </>
       ) : (
         <div className="space-y-2">
@@ -83,7 +84,7 @@ function Bar({ pages, close, go }: { pages: Known["pages"]; close: () => void; g
   const answer = known && reply(text, known), hits = known ? find(text, known) : [];
   // Up and down move through the results, Enter in the field takes the first one.
   const keys = (e: KeyboardEvent) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || (e.target as Element).closest("dialog dialog")) return;
     const all = [...(box.current?.querySelectorAll<HTMLElement>("input, [data-row]") ?? [])];
     const next = all[(all.indexOf(document.activeElement as HTMLElement) + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length];
     e.preventDefault();
@@ -173,7 +174,7 @@ export function AskBar({ pages }: { pages: Known["pages"] }) {
         <kbd className="ml-auto hidden font-mono text-xs text-faint lg:block">Ctrl K</kbd>
       </button>
       {open && (
-        <dialog ref={dialog} aria-label="Ask or find anything" onClose={() => setOpen(false)} onClick={(e) => { if (e.target === dialog.current) close(); }}
+        <dialog ref={dialog} aria-label="Ask or find anything" onClose={(e) => { if (e.target === e.currentTarget) setOpen(false); }} onClick={(e) => { if (e.target === dialog.current) close(); }}
           className="mx-auto mt-[10dvh] w-[min(42rem,calc(100vw-2rem))] border border-line bg-panel p-0 text-ink shadow-[0_16px_48px_rgb(0_0_0/0.5)]">
           <Bar pages={pages} close={close} go={go} />
         </dialog>

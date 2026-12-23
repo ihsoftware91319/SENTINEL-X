@@ -24,6 +24,7 @@ flowchart LR
   B -- chosen records --> O
   O -- text, checked before it is shown --> B
   B -. only with your key, addresses only .-> T[Threat databases on the internet]
+  B -. only with your key, after you saw and sent it .-> N[Online AI, Groq]
   classDef plan stroke-dasharray: 5 5
 ```
 
@@ -154,7 +155,8 @@ exposed the dashboard's sign-in to every device at home.
 
 ## Threat databases and incidents
 
-`services/intel.py` is the only code that connects to the internet. It looks addresses up in the
+`services/intel.py` and the optional online AI in `services/online.py` are the only code that connects to
+the internet. `intel.py` looks addresses up in the
 background and stores the answers. The rule `intel.listed` then reads those answers like any other
 input, so rules still have no network access.
 
@@ -207,6 +209,10 @@ To add a change, extend `ActionKind`, `policy.py`, the `Change` schema and the a
 flowchart LR
   DB[(Stored records)] --> E[evidence.py: choose, clean, number]
   E --> O[Ollama on this computer]
+  E --> X[redact.py: replace private names]
+  X --> V{You read it and send it}
+  V --> N[Groq, online.py]
+  N -- JSON --> C
   O -- JSON --> C[analyst.py: check every statement]
   E --> C
   C --> S[(Answer with its records)]
@@ -224,12 +230,21 @@ what it left out. `services/analyst.py` asks the model, checks the answer and st
 | The rule's level is shown, never the model's opinion of it | One place decides how serious something is |
 | Records are cleaned of control characters and of the marks models use themselves | Otherwise a name could end its record and speak as the system |
 | What could not be checked is listed by the backend | The model might forget it |
-| Models on other servers are refused, and only a loopback address is accepted | Security records must not leave the computer |
+| Ollama models on other servers are refused, and only a loopback address is accepted | What is called private must stay on the computer |
 | The answer keeps a copy of its records | They can change or expire, and the answer must stay checkable |
 | One answer at a time, without a thinking phase | It takes the whole processor of a laptop |
 
-Cloud models are not built. They would send security records to a company, which needs a decision by the
-owner first.
+The online AI, added because a laptop needs minutes for an answer:
+
+| Decision | Reason |
+|---|---|
+| Two requests: a preview, then sending that preview by its token | The server cannot send what the owner has not been shown. The stored bytes are sent, not built again. |
+| A preview works once and for 10 minutes, and is held in memory | No old question can go out later |
+| Nothing switches to it by itself, for example after a failure of Ollama, without that preview | Sending is the owner's choice each time |
+| Names become placeholders such as `user-A`, and the answer gets them back here | The AI needs to know that it is the same account, not whose |
+| The answer is checked against the records as sent | The same rules as for a local model |
+| Groq | It has a free plan and its terms forbid training on what is sent. Google's free plan uses what is sent to improve its products and lets people read it. |
+| Plain HTTP requests without the company's library | One dependency less, and exactly what is sent can be shown |
 
 ## Planned boundaries
 

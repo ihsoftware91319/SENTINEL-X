@@ -52,6 +52,7 @@
 ## Done in 0.8.0
 
 - [x] AI analyst on Ollama: explains events and incidents and answers questions, on this computer only
+- [x] Optional online AI (Groq) for the analyst: off by default, with a preview before each question
 - [x] Every statement is checked against the records it points at, and shown next to them
 - [x] Fixed list of recommendations. No tools, no commands, no route to any action.
 
@@ -87,7 +88,8 @@ phase 7), so the order is:
 1. **Laptop independence.** Built in 0.6.0. Still to be tried on the Windows 10 laptop.
 2. **Phone independence.** Built in 0.7.0. The first check worked on an Infinix. Connecting it and its
    battery saving are still to be tried.
-3. **AI analyst.** Built in 0.8.0 on Ollama, read-only. Still to be tried on the Windows 10 laptop.
+3. **AI analyst.** Built in 0.8.0, read-only. On Ollama it answered on the Windows 10 laptop. The online
+   AI is still to be tried there.
 4. **Sensors, owner presence and anti-theft.** Built in 0.9.0, still to be tried on the Infinix. The Qube
    needs the watch test in [COMPATIBILITY.md](COMPATIBILITY.md) first. Until then any paired Bluetooth
    device can be chosen as a sign. Locking, location and remote actions are left out on purpose.
@@ -113,7 +115,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Missing: network (C), biometric workflows (D), and the gyroscope, light and compass in E |
 | 6. Windows application | Partly | 8 of 12 modules, and the AI analyst in the dashboard. Missing: file integrity, local reports. Incident response is limited to firewall changes. |
 | 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
-| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama. Missing: reports, comparison over longer times, optional cloud models |
+| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: reports, comparison over longer times |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
 | 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics. Missing: the other ten. |
@@ -167,7 +169,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 21. Owner Presence Intelligence | Partly | The state, its confidence and every sign, as last reported. No history |
 | 22. Anti-Theft Command | Partly | State of the guard, the last run and what to review. It is controlled on the phone only |
 | 23. Security Policy Editor | Partly | Two policies to switch on or off |
-| 24. AI Security Analyst | Partly | Questions, events and incidents. Missing: reports and cloud models |
+| 24. AI Security Analyst | Partly | Questions, events and incidents. Missing: reports |
 | 25. AI Investigation Workspace | Not started | |
 | 26. Automation Center | Partly | Policies and approvals |
 | 27. Approval Center | Done | Part of the Automation Center |

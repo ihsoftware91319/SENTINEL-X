@@ -1,8 +1,8 @@
 """Asks threat databases about internet addresses, for the services the owner turned on.
 
-This is the only code in the backend that connects to the internet. Without a saved key nothing is
-sent. With one, only the address itself is sent: never which computer, program or account it is
-about. Private addresses are never sent.
+Apart from the online AI (`online`), this is the only code in the backend that connects to the
+internet. Without a saved key nothing is sent. With one, only the address itself is sent: never
+which computer, program or account it is about. Private addresses are never sent.
 """
 
 import ipaddress

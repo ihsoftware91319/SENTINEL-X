@@ -9,9 +9,9 @@ suspicious and unusual activity, with the reason, the evidence and what to do. R
 joined into incidents. If you add your own keys, threat databases on the internet can say what they
 know about an address. With your approval for each change, it can block an address, a port or a
 program in Windows Firewall, and undo that. Each computer also checks itself: it keeps its own
-history and shows Windows notifications while the backend is off. If you install Ollama, a language model on your own
-computer explains events and answers questions, with the records behind each statement. It cannot change
-anything. Everything you do is kept in a
+history and shows Windows notifications while the backend is off. A language model can explain events
+and answer questions, with the records behind each statement. It runs on your own computer with Ollama,
+or online with your own key, after showing you what would be sent. It cannot change anything. Everything you do is kept in a
 tamper-evident audit log. The Android app
 checks installed apps, their permissions and the phone's settings by itself, and can sound an alarm when it is moved, with or without a
 computer. It has run on emulated phones only. Most other modules are **not built yet**. The dashboard marks them "Planned". See the
