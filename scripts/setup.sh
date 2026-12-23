@@ -21,4 +21,5 @@ echo "Step 2 of 2: building the dashboard. This can take a few minutes."
 (cd dashboard && npm ci --no-audit --no-fund && npm run build) \
   || { echo "NOT FINISHED: the dashboard could not be built. The reason is above. Run this again." >&2; exit 1; }
 echo
+if [[ "$BIN" == */Scripts ]]; then "$BIN/sentinel-agent" autostart resume || echo; fi
 echo "Ready. Start SENTINEL X with: bash scripts/start.sh"
