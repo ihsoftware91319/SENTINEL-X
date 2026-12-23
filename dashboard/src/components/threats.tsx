@@ -19,7 +19,7 @@ export const LEVEL: Record<ThreatLevel, [name: string, tone: string, icon: typeo
 };
 export const STATE: Record<EventState, string> = { open: "To review", expected: "Expected", resolved: "Dealt with" };
 
-function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; device: Device | undefined; owner: boolean; now: number }) {
+export function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; device: Device | undefined; owner: boolean; now: number }) {
   const device = found?.name ?? "a removed device";
   const client = useQueryClient();
   const review = useMutation({
@@ -72,7 +72,7 @@ function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; device: 
               <Explain subject={{ subject: "event", subject_id: e.id }} title={e.title} />
             </div>
           )}
-          {e.incident_id !== null && <p className="mt-2 text-sm text-faint">Part of an incident. See Incidents above.</p>}
+          {e.incident_id !== null && <p className="mt-2 text-sm text-faint">Part of an incident, listed under Incidents in the Threat Center.</p>}
           <ErrorNote error={review.error ?? follow.error} />
         </div>
       </div>

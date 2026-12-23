@@ -17,14 +17,20 @@ The AI analyst, and the design of the master plan. Update the computer with `bas
 - A record of a change names what changed, such as how a service starts. Before, it could show the same
   command twice.
 - Threat Center: "Explain with AI" on events and incidents.
-- Command Center: the newest AI answer in short, with what you can do and a link to its records.
+- Live Map: the newest AI answer in short, with what you can do and a link to its records.
 - Without Ollama everything else works as before, and the page says how to set it up.
 - Dashboard: the colours, fonts and spacing of the master plan on every screen.
-- Dashboard: the Overview is now the Command Center. It shows the state in words, the protection of each
-  device, pending approvals and the latest events. It gives no score.
-- Command Center: a live map fills the screen. Your devices stand in the middle, each with one side per
-  check, and lines run to every address a program is connected to. Below it are the traffic and open
-  events of the last 24 hours.
+- Command Center: replaces the Overview with a space you fly through. Your devices stand around
+  SENTINEL X, each behind three walls made of its own checks. A protection that is off leaves holes in
+  its wall. Fly into a device to see its programs, and into a program to see each address it is
+  connected to. A panel says the same in words, with the buttons to review or block.
+- Command Center: when a suspicious event arrives and nobody has touched the page for 20 seconds, the
+  view flies to it. Otherwise it offers to.
+- Ask bar on every page (Ctrl and K, or a slash): find a device, program, event or page by name, or ask
+  "Is everything okay?", "What changed today?" or "What is talking to the internet?". Fixed rules answer
+  from what your devices reported and lead to the place. Other questions can go to the AI analyst.
+- Live Map: the state in words, the protection of each device, pending approvals, recent activity, and
+  the traffic and open events of the last 24 hours. It gives no score.
 - Navigation: a slim rail of icons that opens when you point at it or reach it with the keyboard.
 - Network Radar: a map of which program talks to which address, on the local network or the internet.
   It marks addresses that an open security event names. The table stays below it.

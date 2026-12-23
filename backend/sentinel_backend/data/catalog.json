@@ -3,7 +3,7 @@
   {
    "id": "overview",
    "name": "Command Center",
-   "summary": "The state of every device, what needs you, and recent activity."
+   "summary": "Fly through your devices, their protection and their connections, or ask."
   },
   {
    "id": "devices",
@@ -125,6 +125,30 @@
     "android": null
    },
    "note": "Read from the tamper-evident audit log."
+  },
+  {
+   "id": "fly",
+   "module": "overview",
+   "name": "Fly-through view",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "net.connections",
+    "android": "system.info"
+   },
+   "note": "Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop."
+  },
+  {
+   "id": "ask",
+   "module": "overview",
+   "name": "Ask bar",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop."
   },
   {
    "id": "capabilities",

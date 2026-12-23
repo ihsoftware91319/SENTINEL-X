@@ -12,6 +12,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 |---|---|---|---|
 | Live device status | Implement now | Partly working | From signed heartbeats. Run on Linux, Windows Server and Windows 10, not yet on a real phone. Android hides total CPU use from apps. |
 | Recent activity | Implement now | Working | Read from the tamper-evident audit log. |
+| Fly-through view | Implement now | Partly working | Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop. |
+| Ask bar | Implement now | Partly working | Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop. |
 
 ## Device Intelligence
 

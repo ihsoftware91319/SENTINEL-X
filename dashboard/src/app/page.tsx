@@ -1,152 +1,135 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { CircleHelp, ClipboardCheck, ShieldAlert, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { AnalystPanel } from "@/components/analyst";
-import { AuditList } from "@/components/audit-list";
-import { DayStrip, LiveMap, NodeCard, Posture, RecentEvents } from "@/components/command";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EnrollDialog } from "@/components/enroll-dialog";
-import { Button, Empty, ErrorNote, Loading, Panel } from "@/components/ui";
-import { api, type AuditPage, type SecurityEvent } from "@/lib/api";
-import { findings, unchecked, waiting } from "@/lib/facts";
-import { useActions, useCatalog, useDetection, useDevices, useNow, useOpenEvents } from "@/lib/hooks";
+import { eventIcon, FlyCanvas, FlyPanel, Trail } from "@/components/fly";
+import { Button, Empty, ErrorNote, Loading } from "@/components/ui";
+import type { Coverage, Device, SecurityEvent } from "@/lib/api";
+import { situation } from "@/lib/facts";
+import { useActions, useDetection, useDevices, useMe, useNow, useOpenEvents } from "@/lib/hooks";
+import { deviceName, useLinks, useProcesses } from "@/lib/scope";
+import { outside, parsePlace, placeHref, space, type Place } from "@/lib/space";
 
-const NONE: SecurityEvent[] = [];
+const NO_DEVICES: Device[] = [], NO_EVENTS: SecurityEvent[] = [], NO_ROWS: Coverage[] = [];
+/** The camera flies to a serious event by itself only when nobody has touched the page for this long. */
+const IDLE = 20_000;
 
-export default function CommandCenter() {
-  const devices = useDevices();
-  const catalog = useCatalog();
-  const detection = useDetection();
-  const actions = useActions();
-  const newest = useOpenEvents();
-  const activity = useQuery({ queryKey: ["audit", "recent"], queryFn: () => api<AuditPage>("/audit?limit=8") });
-  const now = useNow();
+const go = (place: Place) => {
+  const href = placeHref(place);
+  // Next.js follows the browser's own history, and nothing has to be loaded for another place.
+  if (href !== `${location.pathname}${location.search}`) window.history.pushState(null, "", href);
+};
+
+/** Serious events that arrive while the page is open. Older ones wait in the list. */
+function useAlarm(events: SecurityEvent[] | undefined) {
+  const seen = useRef<Set<number> | null>(null), touched = useRef(0);
+  const [alarm, setAlarm] = useState<SecurityEvent | null>(null);
+  useEffect(() => {
+    const touch = () => { touched.current = Date.now(); };
+    touch();
+    const names = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+    names.forEach((n) => window.addEventListener(n, touch, { passive: true }));
+    return () => names.forEach((n) => window.removeEventListener(n, touch));
+  }, []);
+  useEffect(() => {
+    if (!events) return;
+    const fresh = seen.current && events.find((e) => !seen.current!.has(e.id) && e.level !== "unusual");
+    seen.current = new Set([...(seen.current ?? []), ...events.map((e) => e.id)]);
+    if (!fresh) return;
+    if (Date.now() - touched.current > IDLE && !document.querySelector("dialog[open]")) go({ device: fresh.device_id, event: fresh.id });
+    else setAlarm(fresh);
+  }, [events]);
+  return [alarm && events?.some((e) => e.id === alarm.id) ? alarm : null, () => setAlarm(null)] as const;
+}
+
+function useTall() {
+  const [tall, setTall] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 700px)"), read = () => setTall(query.matches);
+    read();
+    query.addEventListener("change", read);
+    return () => query.removeEventListener("change", read);
+  }, []);
+  return tall;
+}
+
+function CommandCenter() {
+  const devices = useDevices(), detection = useDetection(), actions = useActions(), newest = useOpenEvents(), me = useMe();
+  const now = useNow(), tall = useTall(), query = useSearchParams();
   const [enrolling, setEnrolling] = useState(false);
+  const place = useMemo(() => parsePlace(new URLSearchParams(query)), [query]);
+  const active = useMemo(() => devices.data?.filter((d) => d.status === "active") ?? NO_DEVICES, [devices.data]);
+  const events = newest.data?.items ?? NO_EVENTS, rows = detection.data?.coverage ?? NO_ROWS;
+  const links = useLinks(active, events);
+  const chosen = active.find((d) => d.id === place.device);
+  const [processes] = useProcesses(chosen ? [chosen] : NO_DEVICES);
+  const [alarm, dismiss] = useAlarm(newest.data?.items);
+  const picture = useMemo(() => space(
+    links.map((l) => ({ device: l.device, name: deviceName(l.device), programs: l.programs ?? [], events: events.filter((e) => e.device_id === l.device.id) })), rows, now, tall,
+  ), [links, events, rows, now, tall]);
+
+  useEffect(() => {
+    // From the address, because a second press can come before the page has drawn the first step.
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) go(outside(parsePlace(new URLSearchParams(location.search)))); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   if (devices.isPending) return <Loading />;
-  if (!devices.data) return <ErrorNote error={devices.error} />;
-  const active = devices.data.filter((d) => d.status === "active");
-  const reporting = active.filter((d) => d.presence === "online").length;
-  const issues = findings(active);
-  const skipped = unchecked(active);
-  const open = detection.data?.open;
-  const events = open ? open.malicious + open.suspicious + open.unusual : 0;
-  const pending = waiting(detection.data?.coverage ?? []);
-  const incidents = detection.data?.open_incidents ?? 0;
-  const decisions = actions.data?.waiting.filter((a) => a.state === "waiting").length ?? 0;
-  const attention = issues.length + events + decisions;
-  const features = catalog.data?.features ?? [];
-  const serious = issues.some((f) => f.level === "bad") || (open?.malicious ?? 0) + (open?.suspicious ?? 0) > 0;
-  const posture = serious ? "bad" : attention > 0 ? "warn" : !detection.data || pending.size || skipped.length ? "unknown" : "ok";
-  const headline = attention > 0 ? `${attention} ${attention === 1 ? "thing needs" : "things need"} you`
-    : pending.size ? "First checks are running" : posture === "unknown" ? "Not every check has run" : "Nothing needs you";
-  const count = (s: string) => features.filter((f) => f.state === s).length;
-
-  return (
-    <>
-      <div className="mb-4 flex min-h-9 items-center justify-between gap-4">
-        <h1 className="text-base font-medium text-soft">Command Center</h1>
-        <Button onClick={() => setEnrolling(true)}>Enroll a device</Button>
-      </div>
-      {devices.error && <div className="mb-4"><ErrorNote error={devices.error} /></div>}
-
-      {active.length === 0 ? (
-        <section className="frame mb-5 border border-line bg-panel">
+  if (!devices.data) return <div className="p-4 sm:p-6"><ErrorNote error={devices.error} /></div>;
+  const enroll = enrolling && <EnrollDialog onClose={() => setEnrolling(false)} />;
+  if (active.length === 0) {
+    return (
+      <div className="mx-auto max-w-3xl p-4 sm:p-6">
+        <div className="mb-4 flex min-h-9 items-center justify-between gap-4">
+          <h1 className="text-base font-medium text-soft">Command Center</h1>
+          <Button onClick={() => setEnrolling(true)}>Enroll a device</Button>
+        </div>
+        <section className="frame border border-line bg-panel">
           <Empty title="No devices are enrolled, so there is nothing to assess yet" action={<Button kind="primary" onClick={() => setEnrolling(true)}>Add your first device</Button>}>
             Install the agent on a computer you own and enroll it with a one-time code.
           </Empty>
         </section>
-      ) : (
-        <>
-          <Posture state={posture} headline={headline}
-            detail={`${reporting} of ${active.length} ${active.length === 1 ? "device" : "devices"} reporting. Each one also runs its checks without this dashboard.`}
-            counts={[
-              { label: "Reporting", value: reporting, of: active.length, href: "/devices" },
-              { label: "To review", value: open && events, href: "/m/threats", tone: serious ? "bad" : "warn" },
-              { label: "Incidents", value: detection.data?.open_incidents, href: "/m/threats", tone: "warn" },
-              { label: "Approvals", value: actions.data && decisions, href: "/m/automation", tone: "warn" },
-            ]} />
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-            <div className="flex min-w-0 flex-col gap-5">
-              <LiveMap devices={active} rows={detection.data?.coverage ?? []} events={newest.data?.items ?? NONE} now={now} />
-              <DayStrip devices={active} events={newest.data?.items ?? NONE} now={now} />
-            </div>
-            <div className="min-w-0 space-y-5">
-              <Panel title="Needs attention" flush>
-                {detection.error && !detection.data && <div className="px-4 py-3 sm:px-5"><ErrorNote error={detection.error} /></div>}
-                {detection.data && attention === 0 ? (
-                  <div className="px-4 py-4 sm:px-5">
-                    <p>{pending.size ? "Nothing found so far. Some checks have not reported yet." : "Nothing found by the checks that ran."}</p>
-                    <p className="mt-1 max-w-[65ch] text-soft">SENTINEL X checks reporting state, Defender, Windows Firewall and a fixed set of <Link href="/m/threats" className="text-accent underline underline-offset-4">detection rules</Link>. It is not an antivirus, so this does not mean a device is clean.</p>
-                  </div>
-                ) : (
-                  <ul>
-                    {open && events > 0 && (
-                      <li className="flex gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-                        <ShieldAlert size={18} className={`mt-1 shrink-0 ${open.malicious + open.suspicious ? "text-bad" : "text-warn"}`} aria-hidden />
-                        <div>
-                          <Link href="/m/threats" className="underline decoration-edge underline-offset-4 hover:decoration-accent">{events} security {events === 1 ? "event" : "events"} to review</Link>
-                          <p className="text-sm text-soft">{[["malicious", open.malicious], ["suspicious", open.suspicious], ["unusual", open.unusual]].filter(([, n]) => n).map(([l, n]) => `${n} ${l}`).join(", ")}{incidents > 0 && `. ${incidents} open ${incidents === 1 ? "incident" : "incidents"}.`}</p>
-                        </div>
-                      </li>
-                    )}
-                    {decisions > 0 && (
-                      <li className="flex gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-                        <ClipboardCheck size={18} className="mt-1 shrink-0 text-accent" aria-hidden />
-                        <div>
-                          <Link href="/m/automation" className="underline decoration-edge underline-offset-4 hover:decoration-accent">{decisions} {decisions === 1 ? "change waits" : "changes wait"} for your decision</Link>
-                          <p className="text-sm text-soft">Nothing happens until you approve.</p>
-                        </div>
-                      </li>
-                    )}
-                    {issues.map((f) => {
-                      const Icon = f.level === "bad" ? ShieldAlert : TriangleAlert;
-                      return (
-                        <li key={f.id} className="flex gap-3 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
-                          <Icon size={18} className={`mt-1 shrink-0 ${f.level === "bad" ? "text-bad" : "text-warn"}`} aria-label={f.level === "bad" ? "Problem" : "Warning"} />
-                          <div><p>{f.device.name}: {f.title}</p><p className="text-sm text-soft">{f.action}</p></div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {active.filter((d) => pending.has(d.id)).map((d) => (
-                  <p key={d.id} className="flex gap-3 border-t border-line px-4 py-3 text-soft sm:px-5">
-                    <CircleHelp size={18} className="mt-1 shrink-0 text-faint" aria-hidden /> {d.name}: some checks have not reported yet. The first ones take a few minutes while the agent runs.
-                  </p>
-                ))}
-                {skipped.map(({ device, missing }) => (
-                  <p key={device.id} className="flex gap-3 border-t border-line px-4 py-3 text-soft sm:px-5">
-                    <CircleHelp size={18} className="mt-1 shrink-0 text-faint" aria-hidden /> {device.name}: {missing} not checked
-                  </p>
-                ))}
-              </Panel>
-              <AnalystPanel />
-              {newest.data ? <RecentEvents events={newest.data.items} devices={active} now={now} /> : newest.error && <ErrorNote error={newest.error} />}
-            </div>
-          </div>
-          <ul aria-label="Devices" className="mt-5 grid gap-5 lg:grid-cols-2">
-            {active.map((d) => <NodeCard key={d.id} device={d} rows={detection.data?.coverage ?? []} now={now} />)}
-          </ul>
-        </>
-      )}
-
-      <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <Panel title="Recent activity" flush action={<Link href="/audit" className="text-sm text-accent hover:underline">Audit log</Link>}>
-          {activity.data ? <AuditList items={activity.data.items} /> : activity.error ? <div className="p-5"><ErrorNote error={activity.error} /></div> : <Loading />}
-        </Panel>
-        {features.length > 0 && (
-          <Panel title="What works today">
-            <p className="text-soft">
-              {count("WORKING")} of {features.length} features work, {count("PARTIAL")} work partly and {count("PLANNED")} are not built yet.
-              Modules marked Planned in the menu list what they will do and what your devices support.
-            </p>
-          </Panel>
-        )}
+        {enroll}
       </div>
-      {enrolling && <EnrollDialog onClose={() => setEnrolling(false)} />}
-    </>
+    );
+  }
+  return (
+    <div className="relative overflow-x-clip lg:h-[calc(100dvh-3.5rem)] lg:overflow-hidden">
+      <div className="relative h-[56dvh] min-h-80 overflow-hidden lg:absolute lg:inset-0 lg:h-auto">
+        <FlyCanvas space={picture} place={place} go={go} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-3 *:pointer-events-auto sm:px-5 lg:right-96">
+          <div>
+            <h1 className="w-fit rounded-md bg-base/80 px-2 text-base font-medium text-soft">Command Center</h1>
+            <Trail place={place} devices={active} events={events} go={go} />
+          </div>
+          <Button className="bg-base/80 max-sm:hidden" onClick={() => setEnrolling(true)}>Enroll a device</Button>
+        </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 p-3 *:pointer-events-auto sm:px-5 sm:pb-4 lg:right-96">
+          <div role="status">
+            {alarm && (
+              <div className="flex flex-wrap items-center gap-3 border border-bad bg-panel px-4 py-3">
+                {eventIcon(alarm)}<span className="min-w-0 break-words">{alarm.title}</span>
+                <Button kind="primary" onClick={() => { dismiss(); go({ device: alarm.device_id, event: alarm.id }); }}>Fly there</Button>
+                <Button kind="quiet" onClick={dismiss}>Not now</Button>
+              </div>
+            )}
+          </div>
+          <p className="rounded-md bg-base/80 px-2 text-sm text-faint">
+            <span className="max-lg:hidden">Click to fly in, scroll to zoom, Esc to fly out.</span><span className="lg:hidden">Tap to fly in, pinch to zoom.</span>{" "}
+            <Link href="/map" className="text-accent underline underline-offset-4">Live Map</Link>
+          </p>
+        </div>
+      </div>
+      <FlyPanel place={place} go={go} devices={active} rows={rows} events={events} links={links} processes={processes?.data?.items ?? null}
+        situation={situation(active, detection.data, actions.data)} user={me.data} now={now} problem={devices.error ?? newest.error ?? detection.error ?? actions.error} />
+      {enroll}
+    </div>
   );
+}
+
+export default function Page() {
+  return <Suspense fallback={<Loading />}><CommandCenter /></Suspense>;
 }

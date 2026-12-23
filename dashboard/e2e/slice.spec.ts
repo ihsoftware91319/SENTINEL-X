@@ -110,10 +110,11 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   await test.step("live telemetry arrives without a reload", async () => {
     agent = spawn(join(bin, "sentinel-agent"), ["run"], { env: agentEnv(), stdio: "ignore" });
     await expect(page.getByText("1 of 1 device reporting")).toBeVisible();
-    await expect(page.getByText("CPU")).toBeVisible({ timeout: 30_000 });
     if (process.platform !== "win32") await expect(page.getByText("E2E machine: antivirus and firewall not checked")).toBeVisible();
     await shot(page, "04-overview");
-    await page.getByRole("link", { name: "E2E machine" }).click();
+    await page.getByRole("list", { name: "Your devices" }).getByRole("button", { name: /^E2E machine/ }).click();
+    await expect(page.getByText("CPU")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("link", { name: "All details of E2E machine" }).click();
     await expect(page.getByRole("heading", { name: "Capabilities" })).toBeVisible();
     await expect(page.getByText(/processes visible/)).toBeVisible();
     await expect(page.getByRole("img", { name: /^CPU, latest reading \d+%/ })).toBeVisible();
@@ -158,7 +159,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   });
 
   await test.step("an open port becomes an event that can be reviewed", async () => {
-    await page.goto(base);
+    await page.goto(`${base}/map`);
     await expect(page.getByRole("link", { name: /security events? to review/ })).toBeVisible({ timeout: 30_000 });
     await shot(page, "13-overview-events");
     await page.getByRole("link", { name: /security events? to review/ }).click();
@@ -315,7 +316,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("Not checked, added certificates: Android denied access")).toBeVisible();
     await expect(page.getByText("An app without an icon has sensitive permissions")).toBeVisible();
     await shot(page, "24-phone");
-    await page.goto(base);
+    await page.goto(`${base}/map`);
     await expect(page.getByText("Needs action")).toBeVisible();
     await expect(page.getByText("Screen lock", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Latest security events" })).toBeVisible();
@@ -326,6 +327,52 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("list", { name: "Devices" }).getByRole("link")).toHaveCount(3);
     await expect(page.getByRole("region", { name: "AI recommendations" })).toContainText("Ollama is not running on this computer. Everything else works without it.");
     await shot(page, "27-command-center");
+  });
+
+  await test.step("flying in, asking, and flying out again", async () => {
+    await page.goto(base);
+    const panel = page.getByRole("complementary", { name: "Details" }), trail = page.getByRole("navigation", { name: "Where you are" });
+    await expect(panel).toContainText("3 of 3 devices reporting");
+    await panel.getByRole("list", { name: "Your devices" }).getByRole("button", { name: /^Stand-in PC/ }).click();
+    await expect(panel.getByRole("list", { name: "Walls" }).getByRole("button")).toHaveCount(3);
+    await expect(panel.getByRole("list", { name: "Connected programs" }).getByRole("button")).toHaveCount(7);
+    await page.waitForTimeout(1500);
+    await shot(page, "30-fly-device");
+    // The camera has settled, and the outermost wall stands above the middle of the picture.
+    const box = (await page.locator("canvas").boundingBox())!, middle = { x: box.x + (box.width - 400) / 2, y: box.y + (box.height + 20) / 2 };
+    const radius = Math.min(box.width - 400, box.height - 60) / 2.72;
+    await page.mouse.click(middle.x + radius * Math.SQRT1_2, middle.y - radius * Math.SQRT1_2);
+    await expect(panel.getByRole("heading", { name: "Firewall" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await panel.getByRole("button", { name: /^browser\.exe/ }).click();
+    await expect(panel.getByRole("list", { name: "Connected to" }).getByRole("listitem")).toHaveCount(16);
+    await page.waitForTimeout(1500);
+    await shot(page, "31-fly-program");
+    await page.goBack();
+    await expect(trail.getByText("Stand-in PC")).toHaveAttribute("aria-current", "location");
+    await page.keyboard.press("Escape");
+    await expect(panel).toContainText("3 of 3 devices reporting");
+
+    // From another page the bar leads back to the picture, at the right place.
+    await page.goto(`${base}/settings`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.keyboard.press("Control+k");
+    const bar = page.getByRole("dialog", { name: "Ask or find anything" });
+    await bar.getByLabel("Your question").fill("What is browser doing?");
+    await expect(bar.getByRole("region", { name: "Answer" })).toContainText("browser.exe on Stand-in PC is connected to 16 internet addresses.");
+    await expect(bar).toContainText("Open questions need the AI analyst, which is not set up.");
+    await shot(page, "32-ask");
+    await page.keyboard.press("Enter");
+    await expect(panel.getByRole("heading", { name: "browser.exe" })).toBeVisible();
+    await page.getByRole("button", { name: /^Ask/ }).click();
+    await bar.getByLabel("Your question").fill("torch");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(panel.getByRole("heading", { name: "Torch has no icon but may use sensitive data" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^This is expected/ })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1500);
+    await shot(page, "33-fly-event");
   });
 
   await test.step("the AI analyst explains an event, and what it made up is left out", async () => {
@@ -362,7 +409,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(2);
     await page.getByRole("button", { name: "Delete the answer: What needs my attention?" }).click();
     await expect(page.getByRole("button", { name: /^Delete the answer/ })).toHaveCount(1);
-    await page.goto(base);
+    await page.goto(`${base}/map`);
     const ai = page.getByRole("region", { name: "AI recommendations" });
     await expect(ai).toContainText("A program on this computer accepts connections from other devices.");
     await expect(ai.getByRole("list", { name: "What you can do" }).getByRole("listitem")).not.toHaveCount(0);
@@ -371,11 +418,20 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(ai.getByRole("heading", { name: "What needs my attention?" })).toBeVisible();
     await expect(ai.getByRole("link", { name: "See the records behind it" })).toBeVisible({ timeout: 30_000 });
     await shot(page, "29-command-center-ai");
+
+    await page.keyboard.press("/");
+    const bar = page.getByRole("dialog", { name: "Ask or find anything" });
+    await bar.getByLabel("Your question").fill("Why would a port be open?");
+    await bar.getByRole("button", { name: /^Ask the AI/ }).click();
+    await expect(bar).toContainText("Written by AI. It can be wrong.", { timeout: 30_000 });
+    await expect(bar).toContainText("A program on this computer accepts connections from other devices.");
+    await shot(page, "34-ask-ai");
+    await bar.getByRole("button", { name: "Close" }).click();
   });
 
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
-    expect(await links.count()).toBe(20);
+    expect(await links.count()).toBe(21);
     for (const link of await links.all()) {
       const name = (await link.innerText()).split("\n")[0]!;
       await link.click();
@@ -386,7 +442,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/automation", "/m/analyst"]) {
+    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/automation", "/m/analyst"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);

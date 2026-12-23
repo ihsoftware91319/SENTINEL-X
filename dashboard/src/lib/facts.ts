@@ -1,4 +1,4 @@
-import type { Action, ActionChange, Actions, AnalystRecord, AuditEntry, Capability, Change, Coverage, Device, Evidence, Item, Reading } from "./api";
+import type { Action, ActionChange, Actions, AnalystRecord, AuditEntry, Capability, Change, Coverage, Detection, Device, Evidence, Item, Reading } from "./api";
 
 export const CAPABILITY_TEXT: Record<Capability, string> = {
   AVAILABLE: "Available",
@@ -230,6 +230,26 @@ export function coverage(rows: Coverage[]): { read: string[]; partly: string[]; 
 /** Computers whose first lists have not all arrived. Until then "no problems" would be a guess. */
 export function waiting(rows: Coverage[]): Set<string> {
   return new Set(rows.filter((c) => c.status === null).map((c) => c.device_id));
+}
+
+export interface Situation {
+  issues: Finding[]; skipped: { device: Device; missing: string }[]; pending: Set<string>;
+  events: number; decisions: number; incidents: number; attention: number; serious: boolean;
+  posture: Check["state"]; headline: string;
+}
+
+/** Everything that waits for the owner, in one place. Detection is undefined until it has loaded. */
+export function situation(active: Device[], detection: Detection | undefined, actions: Actions | undefined): Situation {
+  const issues = findings(active), skipped = unchecked(active), open = detection?.open;
+  const events = open ? open.malicious + open.suspicious + open.unusual : 0;
+  const pending = waiting(detection?.coverage ?? []);
+  const decisions = actions?.waiting.filter((a) => a.state === "waiting").length ?? 0;
+  const attention = issues.length + events + decisions;
+  const serious = issues.some((f) => f.level === "bad") || (open?.malicious ?? 0) + (open?.suspicious ?? 0) > 0;
+  const posture = serious ? "bad" : attention > 0 ? "warn" : !detection || pending.size || skipped.length ? "unknown" : "ok";
+  const headline = attention > 0 ? `${attention} ${attention === 1 ? "thing needs" : "things need"} you`
+    : pending.size ? "First checks are running" : posture === "unknown" ? "Not every check has run" : "Nothing needs you";
+  return { issues, skipped, pending, events, decisions, incidents: detection?.open_incidents ?? 0, attention, serious, posture, headline };
 }
 
 const SUBJECT: Record<string, string> = { file: "the file", address: "the address", account: "the account", app: "the app" };
