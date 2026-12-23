@@ -57,8 +57,12 @@ timeout 120 "$adb" install "$out/release/app-release.apk"
 "$adb" logcat -c
 "$adb" shell am start -W -n "$app/.MainActivity"
 sleep 15
-"$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null
-"$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | sed -n 's/.* text="\([^"][^"]*\)".*/\1/p' | tee "$work/screen.txt"
+# The emulated screen is small, so scroll and read it in parts.
+for _ in 1 2 3 4; do
+  "$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null
+  "$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | sed -n 's/.* text="\([^"][^"]*\)".*/\1/p' | tee -a "$work/screen.txt"
+  "$adb" shell input swipe 160 540 160 160 400
+done
 mkdir -p "agents/android/app/build/screens"
 "$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api.png"
 if "$adb" logcat -d | grep -A15 "FATAL EXCEPTION"; then exit 1; fi
