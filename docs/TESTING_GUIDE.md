@@ -30,6 +30,15 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.7.1
+
+After the update to 0.7.0 a Windows 10 laptop stopped reporting, although automatic start was on. On
+Windows Server the cause was repeated: with the Task Scheduler entry of 0.6.0 and 0.7.0, an agent that
+left for an update stayed off. With the new entry it came back in the same session, and the Windows
+tests now check that. `autostart resume`, which setup runs last, replaced the old entry there.
+
+Not tested: this on Windows 10 or 11, and replacing the old entry without administrator rights.
+
 ## Report for 0.7.0
 
 | Suite | Linux | Windows Server |

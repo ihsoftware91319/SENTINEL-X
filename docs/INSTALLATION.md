@@ -72,7 +72,9 @@ Off until you turn it on. Open Git Bash with **Run as administrator** once for t
 - It runs with normal rights, so it cannot read sign-ins or change the firewall. When you need that,
   use `run` in an administrator window. That window takes over, and the agent in the background
   returns within five minutes after you close it.
-- After an update it restarts by itself within about six minutes.
+- During an update it keeps checking. Setup starts the new version at the end, and Task Scheduler
+  starts the agent again within five minutes whenever it stopped by itself.
+- Setup prints **ATTENTION** if it could not start it. Then run `autostart on` as administrator.
 - Its log is `agent.log` in `%LOCALAPPDATA%\SentinelX\agent`, next to `history.db`.
 - If you move the project folder, run `autostart on` again.
 
