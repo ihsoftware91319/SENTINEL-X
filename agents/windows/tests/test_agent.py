@@ -227,7 +227,7 @@ def test_revocation_stops_reporting_but_not_the_checks(monkeypatch, no_checks):
         sent.append(request.url.path)
         return httpx.Response(403, json=body)
 
-    def check(self, stop, linked):
+    def check(self, stop, linked, after_each):
         checks.append(linked)
         if len(checks) == 3:
             stop.set()

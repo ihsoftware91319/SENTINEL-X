@@ -186,6 +186,17 @@ def test_checks_go_on_while_the_backend_is_away_and_everything_arrives_later(com
     assert "inventory" in backend.requests
 
 
+def test_a_finished_list_does_not_wait_for_the_next_one(computer, monkeypatch):
+    backend = Backend()
+    first, *_ = guard.COLLECTORS
+    slow = Collector(lambda: Listing([], str(backend.requests.count("inventory"))), 0)
+    monkeypatch.setitem(guard.COLLECTORS, "connections", slow)
+    assert first == "processes"
+    runner.run(backend.client(), 0, threading.Event(), once=True, guard=computer.guard)
+    details = {c[0]: c[2] for c in computer.history.checks()}
+    assert details["connections"] == "1", "processes were sent before connections were read"
+
+
 def test_the_queue_survives_a_restart(computer, tmp_path):
     path = tmp_path / "a" / "history.db"
     first = Guard(History(path), lambda *_: None)

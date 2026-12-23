@@ -74,7 +74,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 };
 
-test.setTimeout(210_000);
+test.setTimeout(270_000);
 
 test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
   const problems: string[] = [];

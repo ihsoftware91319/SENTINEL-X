@@ -12,8 +12,8 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies |
-| `agents/windows/tests` | Probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline |
+| `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
 | `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. The threat databases and one Windows computer are stand-ins. |
 
@@ -22,6 +22,27 @@ The Android tests need JDK 17+ and the Android SDK:
 ```bash
 bash scripts/test-android.sh
 ```
+
+## Report for 0.6.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 247 passed, 1 skipped (Windows only) | 248 passed |
+| Agent | 114 passed, 25 skipped (Windows only) | 139 passed |
+| Dashboard unit | 20 passed | 20 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+
+On Windows Server the agent was started for real by Task Scheduler, without a window and with normal
+rights, and turning automatic start off removed the entry and stopped it. Windows accepted a
+notification. Nobody was there to see it on the screen.
+
+Upgrades were run on Linux with the released 0.4.0 and 0.5.0. In both cases the computer stayed
+enrolled, the old agent worked with the new backend and the new agent with the old backend. A
+disguised program that ran only while the backend was off was found and recorded on the computer, and
+arrived as one event after the backend returned.
+
+Not tested: signing out and in again, sleep, a restart of the computer, taking over from the
+background on Windows, and anything of this on Windows 10 or 11.
 
 ## Report for 0.5.0
 

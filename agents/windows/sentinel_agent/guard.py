@@ -57,7 +57,11 @@ class Guard:
             *([PROTECTION] if WINDOWS else []), "purge",
         ]  # fmt: skip
 
-    def check(self, stop: threading.Event, linked: bool) -> None:
+    def check(
+        self, stop: threading.Event, linked: bool, after_each: Callable[[], None] = lambda: None
+    ) -> None:
+        """Run every check that is due. A full round can take a minute on Windows, so `after_each`
+        lets a finished list be sent while the next one is read."""
         for kind in self._kinds(linked):
             if stop.is_set():
                 return
@@ -70,6 +74,7 @@ class Guard:
                 log.exception("checking %s failed", kind)
                 every = 300
             self._due[kind] = time.monotonic() + every
+            after_each()
         try:
             self._raise_alerts()
         except sqlite3.Error:

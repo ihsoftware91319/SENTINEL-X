@@ -189,8 +189,11 @@ class Link:
             # The rest of the report does not depend on this.
             self._events_blocked = time.monotonic() + VERDICT_REFRESH_SECONDS
 
-    def deliver(self, stop: threading.Event) -> None:
+    def deliver_lists(self, stop: threading.Event) -> None:
         send_lists(self.client, self.guard.outbox, stop)
+
+    def deliver(self, stop: threading.Event) -> None:
+        self.deliver_lists(stop)
         self.catch_up(stop)
         if self._failures:
             log.info("connection restored")
@@ -257,7 +260,13 @@ def run(
         report_now = link is not None and time.monotonic() >= link.due
         if link and report_now:
             problem = attempt(link.greet, stop)
-        guard.check(stop, linked=link is not None)
+
+        def send_finished(link: Link | None = link if report_now else None) -> None:
+            nonlocal problem
+            if link and problem is None:
+                problem = attempt(link.deliver_lists, stop)
+
+        guard.check(stop, link is not None, send_finished)
         if link and report_now and problem is None:
             problem = attempt(link.deliver, stop)
         if link and problem:
