@@ -20,8 +20,8 @@ export function Command({ text }: { text: string }) {
   };
   return (
     <div className="flex items-center gap-2 rounded-md border border-line bg-base py-1 pr-1 pl-3">
-      <code className="min-w-0 flex-1 py-1.5 font-mono text-sm break-all">{text}</code>
-      <Button kind="quiet" className="shrink-0 px-2.5" onClick={() => void copy()} aria-label={copied ? "Copied" : "Copy command"}>
+      <code className="min-w-0 flex-1 py-2 font-mono text-sm break-all">{text}</code>
+      <Button kind="quiet" className="shrink-0 px-3" onClick={() => void copy()} aria-label={copied ? "Copied" : "Copy command"}>
         {copied ? <CheckCircle2 size={16} className="text-ok" aria-hidden /> : <Copy size={16} aria-hidden />}
       </Button>
     </div>

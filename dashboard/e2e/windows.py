@@ -53,6 +53,38 @@ def powershell(script, argument=None):
     return {"good": len(argument["rules"]), "off": [], "ignored": []}
 
 
+# Programs and addresses as a real computer has them. Nothing here is contacted.
+TALK = [
+    ("browser.exe", [f"142.250.{n}.{40 + n}" for n in range(14)], 443, "established"),
+    ("browser.exe", ["151.101.1.140", "151.101.65.140"], 443, "close_wait"),
+    ("mail.exe", ["52.97.146.162", "40.99.150.2"], 993, "established"),
+    ("svchost.exe", ["20.190.159.0", "13.107.4.50"], 443, "established"),
+    ("svchost.exe", ["192.168.1.1"], 53, "established"),
+    ("player.exe", ["35.186.224.25", "192.168.1.40"], 4070, "established"),
+    ("System", ["192.168.1.12"], 445, "established"),
+    ("powershell.exe", ["93.184.216.34"], 443, "established"),
+    (None, ["104.16.132.229", "104.16.133.229"], 443, "time_wait"),
+]
+
+
+def connections():
+    items = []
+    for number, (program, peers, port, state) in enumerate(TALK):
+        for n, peer in enumerate(peers):
+            items.append({
+                "key": f"{number}|{n}", "protocol": "tcp", "local_address": "192.168.1.5",
+                "local_port": 50000 + 100 * number + n, "remote_address": peer,
+                "remote_port": port, "state": state,
+                "pid": 1000 + number if program else None, "process": program,
+            })  # fmt: skip
+    items.append({
+        "key": "listen", "protocol": "tcp", "local_address": "0.0.0.0", "local_port": 445,
+        "remote_address": None, "remote_port": None, "state": "listen", "pid": 4,
+        "process": "System",
+    })  # fmt: skip
+    return inventory.Listing(items, f"{len(items)} open. Stand-in.")
+
+
 def detect():
     return [
         {"key": "firewall.manage", "status": "AVAILABLE", "detail": "Stand-in.",
@@ -66,9 +98,11 @@ firewall.powershell = powershell
 firewall.is_elevated = lambda: True
 runner.detect = detect
 guard.WINDOWS = False  # The real state of this machine is not part of the test.
-guard.COLLECTORS = {"firewall": inventory.COLLECTORS["firewall"]}
+inventory.COLLECTORS["connections"] = inventory.Collector(connections, 60)
+guard.COLLECTORS = {k: inventory.COLLECTORS[k] for k in ("firewall", "connections")}
 if sys.platform != "win32":
     inventory.COLLECTORS["firewall"] = inventory.Collector(firewall.firewall, 900)
+    guard.COLLECTORS["firewall"] = inventory.COLLECTORS["firewall"]
 
 server, code = sys.argv[1:]
 assert re.match(r"http://127\.0\.0\.1:", server), "only for the test backend"

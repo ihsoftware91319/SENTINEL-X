@@ -82,7 +82,7 @@ function View() {
           {d.capabilities.length === 0 ? <Empty title="No report yet">The agent sends this when it starts.</Empty> : (
             <ul>
               {d.capabilities.map((c) => (
-                <li key={c.key} className="grid gap-x-6 border-t border-line px-4 py-2.5 first:border-t-0 sm:grid-cols-[14rem_9.5rem_minmax(0,1fr)] sm:px-5">
+                <li key={c.key} className="grid gap-x-6 border-t border-line px-4 py-3 first:border-t-0 sm:grid-cols-[14rem_9.5rem_minmax(0,1fr)] sm:px-5">
                   <span>{CAPABILITY_NAME[c.key] ?? c.key}</span><CapabilityLabel value={c.status} /><span className="text-sm text-soft">{c.detail}</span>
                 </li>
               ))}

@@ -10,7 +10,7 @@ export function AuditList({ items }: { items: AuditEntry[] }) {
   return (
     <ol>
       {items.map((e) => (
-        <li key={e.seq} className="flex items-baseline justify-between gap-4 border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5">
+        <li key={e.seq} className="flex items-baseline justify-between gap-4 border-t border-line px-4 py-3 first:border-t-0 sm:px-5">
           <div className="min-w-0">
             <p className={cx("break-words", e.outcome === "denied" && "text-warn")}>{describeAudit(e)}</p>
             <p className="truncate text-sm text-faint">{e.actor_label}{e.ip ? ` from ${e.ip}` : ""}</p>

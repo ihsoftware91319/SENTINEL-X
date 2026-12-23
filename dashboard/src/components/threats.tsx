@@ -170,12 +170,12 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
       </Panel>
 
       <Panel title={`Detection rules (${rules.length + phoneRules.length})`} flush>
-        {phoneRules.length > 0 && <h3 className="px-4 py-2.5 text-sm text-faint sm:px-5">On computers</h3>}
-        <ul>{rules.map((r) => <li key={r.id} className="border-t border-line px-4 py-2.5 first:border-t-0 sm:px-5">{r.name}</li>)}</ul>
+        {phoneRules.length > 0 && <h3 className="px-4 py-3 text-sm text-faint sm:px-5">On computers</h3>}
+        <ul>{rules.map((r) => <li key={r.id} className="border-t border-line px-4 py-3 first:border-t-0 sm:px-5">{r.name}</li>)}</ul>
         {phoneRules.length > 0 && (
           <>
-            <h3 className="border-t border-line px-4 py-2.5 text-sm text-faint sm:px-5">On phones, judged by the app itself</h3>
-            <ul>{phoneRules.map((name) => <li key={name} className="border-t border-line px-4 py-2.5 sm:px-5">{name}</li>)}</ul>
+            <h3 className="border-t border-line px-4 py-3 text-sm text-faint sm:px-5">On phones, judged by the app itself</h3>
+            <ul>{phoneRules.map((name) => <li key={name} className="border-t border-line px-4 py-3 sm:px-5">{name}</li>)}</ul>
           </>
         )}
         <p className="border-t border-line px-4 py-3 text-sm text-faint sm:px-5">Fixed rules, no AI and no score. Where an address is in the world is never a reason. “Known malicious” needs a match in a threat database or a serious detection by Microsoft Defender.</p>

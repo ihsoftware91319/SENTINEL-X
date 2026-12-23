@@ -41,7 +41,7 @@ export function Explain({ subject, title }: { subject: AnalystSubject; title: st
   const ask = useAsk(() => router.push("/m/analyst"));
   return (
     <>
-      <Button kind="quiet" busy={ask.isPending} aria-label={`Explain with AI: ${title}`} onClick={() => ask.mutate(subject)}><BrainCircuit size={16} aria-hidden /> Explain with AI</Button>
+      <Button kind="quiet" busy={ask.isPending} aria-label={`Explain with AI: ${title}`} onClick={() => ask.mutate(subject)}><BrainCircuit size={16} className="text-intel" aria-hidden /> Explain with AI</Button>
       {ask.error && <div className="basis-full"><ErrorNote error={ask.error} /><Link href="/m/analyst" className="text-sm text-accent underline underline-offset-4">Open the AI Analyst</Link></div>}
     </>
   );
@@ -145,7 +145,7 @@ function Answer({ a, owner, now }: { a: AnalystAnswer; owner: boolean; now: numb
   const unknown = [...a.gaps, ...(r?.unknown ?? [])];
   return (
     <li className="border-t border-line px-4 py-5 first:border-t-0 sm:px-5">
-      <h3 className="font-medium break-words">{a.title}</h3>
+      <h3 className="flex gap-2 font-medium"><BrainCircuit size={18} className="mt-0.5 shrink-0 text-intel" aria-hidden /><span className="min-w-0 break-words">{a.title}</span></h3>
       <p className="text-sm text-faint">
         {a.state === "done" ? "Written by AI" : "Asked"} <time dateTime={a.asked_at} title={dateTime(a.asked_at)}>{ago(a.asked_at, now).toLowerCase()}</time>, {a.model} on this computer{a.state === "done" && a.finished_at && `, took ${seconds(Date.parse(a.finished_at))} s`}.
       </p>

@@ -36,7 +36,7 @@ bash scripts/test-emulator.sh 28
 |---|---|
 | Backend | 337 passed, 1 skipped (Windows only) |
 | Agent | 114 passed, 25 skipped (Windows only) |
-| Dashboard unit | 23 passed |
+| Dashboard unit | 28 passed |
 | End to end | 1 scenario passed |
 
 The same suites run on Windows Server before anything is merged. They use a stand-in for Ollama, which

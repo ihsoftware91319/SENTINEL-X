@@ -43,7 +43,10 @@ class OnDeviceTest {
         assertEquals("app:$spy", "app:${rules.getValue("app.hidden").app}")
         assertTrue("adb is on, and so is the check for it", "phone.usb_debugging" in rules)
         assertTrue("an emulator has no lock", "phone.no_lock" in rules)
-        assertEquals(1, context.getSystemService(NotificationManager::class.java).activeNotifications.count { it.id == 1 })
+        // Android lists a notification a moment after the app has handed it over.
+        val shown = { context.getSystemService(NotificationManager::class.java).activeNotifications.count { it.id == 1 } }
+        waitUntil("the notification") { shown() > 0 }
+        assertEquals(1, shown())
         val found = history.events().size
         assertEquals(found, history.waitingCount())
 

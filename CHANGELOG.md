@@ -2,7 +2,7 @@
 
 ## 0.8.0 (unreleased)
 
-The AI analyst. Update the computer with `bash scripts/setup.sh`. The agent and the app stay as they are.
+The AI analyst, and the design of the master plan. Update the computer with `bash scripts/setup.sh`. The agent and the app stay as they are.
 
 - AI Analyst: explains one event or incident, and answers questions about your devices, in plain words.
   It uses a language model that runs on your own computer through Ollama. Nothing goes to the internet.
@@ -15,6 +15,11 @@ The AI analyst. Update the computer with `bash scripts/setup.sh`. The agent and 
 - Models that Ollama would run on its own servers are refused.
 - Threat Center: "Explain with AI" on events and incidents.
 - Without Ollama everything else works as before, and the page says how to set it up.
+- Dashboard: the colours, fonts and spacing of the master plan on every screen.
+- Dashboard: the Overview is now the Command Center. It shows the state in words, the protection of each
+  device, pending approvals, the latest events and the traffic of the last hour. It gives no score.
+- Network Radar: a map of which program talks to which address, on the local network or the internet.
+  It marks addresses that an open security event names. The table stays below it.
 
 ## 0.7.1 (unreleased)
 

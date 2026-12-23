@@ -8,7 +8,7 @@ import { CAPABILITY_TEXT, PRESENCE_TEXT } from "@/lib/facts";
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 const BUTTON = {
-  primary: "bg-accent text-accent-ink hover:bg-[#7cc8ee] font-medium",
+  primary: "bg-accent text-accent-ink hover:bg-accent-bright font-medium",
   secondary: "border border-edge text-ink hover:bg-raised",
   danger: "border border-bad text-bad hover:bg-bad/10",
   quiet: "text-soft hover:text-ink hover:bg-raised",
@@ -24,7 +24,7 @@ export function Button({
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
       className={cx(
-        "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-3.5 text-sm transition-colors",
+        "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm transition-colors",
         "disabled:cursor-not-allowed disabled:opacity-55", BUTTON[kind], className,
       )}
     >
@@ -37,14 +37,14 @@ export function Field({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputEle
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">{label}</label>
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
         {...rest}
         className="block min-h-10 w-full rounded-md border border-edge bg-base px-3 text-ink"
       />
-      {hint && <p id={`${id}-hint`} className="mt-1.5 text-sm text-faint">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="mt-2 text-sm text-faint">{hint}</p>}
     </div>
   );
 }
@@ -54,7 +54,7 @@ export function ErrorNote({ error }: { error: unknown }) {
   const text = error instanceof ApiError ? error.message : "Something went wrong. Reload the page and try again.";
   return (
     <p role="alert" className="flex items-start gap-2 text-sm text-bad">
-      <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden /> {text}
+      <TriangleAlert size={16} className="mt-1 shrink-0" aria-hidden /> {text}
     </p>
   );
 }
@@ -121,7 +121,7 @@ const PRESENCE: Record<Presence, [string, typeof Clock]> = {
 export function PresenceLabel({ value }: { value: Presence }) {
   const [tone, Icon] = PRESENCE[value];
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm">
       <Icon size={15} className={tone} aria-hidden /> {PRESENCE_TEXT[value]}
     </span>
   );
@@ -141,7 +141,7 @@ const CAPABILITY: Record<Capability, [string, typeof Clock]> = {
 export function CapabilityLabel({ value }: { value: Capability }) {
   const [tone, Icon] = CAPABILITY[value];
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap text-sm">
       <Icon size={15} className={tone} aria-hidden /> {CAPABILITY_TEXT[value]}
     </span>
   );
@@ -164,7 +164,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     >
       <header className="flex items-center justify-between gap-4 border-b border-line py-3 pr-3 pl-5">
         <h2 id={id} className="font-medium">{title}</h2>
-        <Button kind="quiet" aria-label="Close" className="px-2.5" onClick={() => ref.current?.close()}>
+        <Button kind="quiet" aria-label="Close" className="px-3" onClick={() => ref.current?.close()}>
           <X size={18} aria-hidden />
         </Button>
       </header>

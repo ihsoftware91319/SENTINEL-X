@@ -32,7 +32,7 @@ export default function Login() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-5 py-12">
-      <p className="mb-8 flex items-center gap-2 font-semibold"><Shield size={20} className="text-accent" aria-hidden /> SENTINEL X</p>
+      <p className="mb-8 flex items-center gap-2 font-display font-semibold"><Shield size={20} className="text-accent" aria-hidden /> SENTINEL X</p>
       {health.isPending ? <Loading label="Contacting the backend" /> : health.error ? (
         <div className="space-y-4"><ErrorNote error={health.error} /><Button onClick={() => void health.refetch()}>Try again</Button></div>
       ) : (

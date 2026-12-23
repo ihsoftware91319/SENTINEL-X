@@ -2,8 +2,8 @@
  "modules": [
   {
    "id": "overview",
-   "name": "Overview",
-   "summary": "Devices, their reporting state and recent activity."
+   "name": "Command Center",
+   "summary": "The state of every device, what needs you, and recent activity."
   },
   {
    "id": "devices",
@@ -316,19 +316,19 @@
     "windows": "net.connections",
     "android": "net.vpn"
    },
-   "note": "Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
+   "note": "A map and a table. Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "bandwidth",
    "module": "network",
    "name": "Bandwidth per device",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "net.bandwidth",
     "android": "net.usage"
    },
-   "note": "Totals are already collected in heartbeats; the module and its chart are not built."
+   "note": "Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone."
   },
   {
    "id": "dns",

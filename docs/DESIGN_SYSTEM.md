@@ -2,19 +2,33 @@
 
 Tokens live in `dashboard/src/app/globals.css`, components in `dashboard/src/components/`.
 
+The colours and fonts are the ones in section 13 of the master plan.
+
 | Role | Token | Value |
 |---|---|---|
-| Page, panel, raised | `base`, `panel`, `raised` | `#0c0e11`, `#13161a`, `#1b1f25` |
-| Divider, control edge | `line`, `edge` | `#272c34`, `#6b7683` |
-| Text: main, secondary, quiet | `ink`, `soft`, `faint` | `#e7eaee`, `#a9b2bd`, `#87919d` |
-| Action, selection, chart line | `accent` | `#58b7e6` |
-| Healthy, warning, problem | `ok`, `warn`, `bad` | `#4bbd8a`, `#e3a83f`, `#ee6f68` |
+| Page, panel, raised (Void, Graphite, Elevated) | `base`, `panel`, `raised` | `#090d14`, `#151e2b`, `#1c2938` |
+| Divider, control edge | `line`, `edge` | `#283749`, `#6b7d92` |
+| Text: main, secondary, quiet (Frost, between, Muted) | `ink`, `soft`, `faint` | `#e4edf5`, `#b4c1cf`, `#8292a5` |
+| Action, selection, observed data (Signal Cyan) | `accent` | `#18b8d5` |
+| Outside sources and AI (Intelligence Violet) | `intel` | `#8b72ff` |
+| Healthy, warning, problem | `ok`, `warn`, `bad` | `#37c98a`, `#e7ad52`, `#f06470` |
 
-- **Type:** IBM Plex Sans, with Plex Mono for codes and fingerprints. Bundled, never fetched.
+The plan does not give `line`, `edge` and `soft`. They sit between its own values. Every text colour
+has a contrast of at least 4.5 to 1 on all three surfaces. `intel` reaches 4.2 on `raised`, so there
+it is for icons and marks, not for text.
+
+- **Type:** Inter for text, Space Grotesk (`font-display`) for headings and key figures, JetBrains Mono
+  for codes, addresses and fingerprints. Bundled, never fetched.
+- **Spacing:** steps of 4 px.
 - **Status** always pairs an icon with words. Colour alone never carries meaning, and green appears
   only for something that was checked.
 - **Charts:** one measure each, one axis, 2 px line, visible gaps, a tooltip and a table view.
-- **Motion:** colour transitions only. Reduced motion is respected.
+- **Radar:** the inner ring is the local network, the outer one the internet, and a program keeps its
+  place. A filled dot is connected, a hollow one closing. Cyan is observed. Only an open security event
+  changes the colour, and it adds a ring. The list beside the map holds the same information as text.
+- **Posture:** a state in words, never a score, because nothing measures one.
+- **Motion:** 160 ms for colour changes, 200 ms for a dialog. Nothing moves without a reason, and
+  reduced motion is respected.
 - **Layout:** one column on phones, the sidebar from 1024 px, a second column from 1280 px.
 - **Words:** say what happened and what to do next. "Not measured" and "Not checked" are answers.
 
