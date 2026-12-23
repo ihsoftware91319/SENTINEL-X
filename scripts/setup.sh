@@ -11,10 +11,12 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(
   || { echo "Node.js 20.9 or newer is required: https://nodejs.org/" >&2; exit 1; }
 
 [ -d .venv ] || "$PYTHON" -m venv .venv
+# Before anything is changed. A first installation has no psutil yet, and nothing that could run.
+if "$BIN/python" -c 'import psutil' 2>/dev/null; then "$BIN/python" scripts/running.py >&2 || exit 1; fi
 echo "Step 1 of 2: installing the backend and the agent."
 "$BIN/python" -m pip install --quiet --disable-pip-version-check -e packages/security-core -e 'backend[dev]' -e 'agents/windows[dev]' \
   && "$BIN/python" -c 'import sentinel_core, sentinel_agent.cli, sentinel_backend.cli' \
-  || { echo "NOT FINISHED: the backend and the agent could not be installed. The reason is above. Stop SENTINEL X with Ctrl+C in every window, check your internet connection and run this again." >&2; exit 1; }
+  || { echo "NOT FINISHED: the backend and the agent could not be installed. The reason is above. Check your internet connection and run this again." >&2; exit 1; }
 echo "Step 2 of 2: building the dashboard. This can take a few minutes."
 (cd dashboard && npm ci --no-audit --no-fund && npm run build) \
   || { echo "NOT FINISHED: the dashboard could not be built. The reason is above. Run this again." >&2; exit 1; }
