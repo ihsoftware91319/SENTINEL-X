@@ -442,7 +442,7 @@ def test_a_hostile_model_changes_nothing(owner, state, ollama, ask, event):
     assert owner.get(f"{API}/actions").json()["waiting"] == []
 
 
-@pytest.mark.parametrize("module", ["analyst", "evidence"])
+@pytest.mark.parametrize("module", ["analyst", "evidence", "online", "redact"])
 def test_the_code_has_no_way_to_act(module):
     source = Path(analyst.__file__).with_name(f"{module}.py").read_text("utf-8")
     used = set()

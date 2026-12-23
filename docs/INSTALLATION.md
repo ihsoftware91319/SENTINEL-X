@@ -91,6 +91,31 @@ Each works alone, so one is enough to start. AbuseIPDB is the simplest.
 
 ## AI analyst (optional)
 
+There are two ways, and you can use both. The list next to **Model** on the page switches between them.
+
+### Online, fast
+
+Questions are answered by Groq, a company in the USA, with the open model `openai/gpt-oss-120b`.
+
+1. Go to <https://console.groq.com/keys>, create a free account and create an API key. Groq's terms
+   require an age of 18 or older.
+2. In the dashboard, open **AI Analyst** and choose **Turn on online AI**.
+3. Paste the key and choose **Save**.
+4. Ask a question. You see what will be sent. Choose **Send to Groq**, or **Cancel**.
+
+Never paste the key anywhere else, also not into a chat or a file of this project.
+
+As read on 23 December 2026: the free plan allows 8,000 tokens a minute and 200,000 a day, which is
+about one question a minute and roughly 40 a day. Groq's
+[services agreement](https://console.groq.com/docs/legal/services-agreement) forbids it to train models
+on what you send. It [does not keep requests by default](https://console.groq.com/docs/your-data), but can
+keep them for up to 30 days to look into errors or misuse. You can turn that off in your account under
+Data Controls. **Turn off and delete the key** on the page ends it here. Delete the key at Groq too.
+
+### On this computer, private
+
+Nothing leaves the computer, and it works without internet, but it is slower.
+
 1. Install Ollama from <https://ollama.com/download>.
 2. Download the model once, about 3.5 GB:
 
@@ -184,6 +209,9 @@ Environment variables, read at start:
 | The device clock differs too much | Turn on automatic time on both devices |
 | Too many attempts | Wait the time shown |
 | Ollama is not running on this computer | Start Ollama from the Start menu |
+| Groq did not accept the key | Create a new key and copy all of it |
+| The free limit of Groq is used up | Wait the time shown, or choose the model on this computer |
+| Groq refused the connection | Turn a VPN off, or use the model on this computer |
 | Not enough free memory for that model | Close programs, or use `qwen3.5:2b` |
 | The agent is already running in another window | Use that window, or close it first |
 | Notifications are turned off | Windows Settings, System, Notifications |

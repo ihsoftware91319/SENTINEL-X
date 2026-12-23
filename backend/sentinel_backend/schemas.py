@@ -768,6 +768,8 @@ class AnswerOut(Out):
     subject_id: int | None
     title: str
     model: str
+    # The company the records were sent to. Null when the model ran on this computer.
+    sent_to: str | None
     state: AnswerState
     # The model has read the records and writes now.
     writing: bool
@@ -784,6 +786,42 @@ class ModelOut(Out):
     size_bytes: int
 
 
+class OnlineIn(In):
+    # Printable characters only, because it is sent as an HTTP header.
+    key: Annotated[
+        str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9_.=+/-]{16,256}$")
+    ]
+
+
+class OnlineOut(Out):
+    """The AI on the internet. Its key is never part of this, not even in part."""
+
+    name: str
+    model: str
+    key_url: str
+    enabled: bool
+    last_ok_at: datetime | None
+    problem: str | None
+
+
+class PreviewOut(Out):
+    """What one question would send. Nothing has been sent yet."""
+
+    token: str
+    sent_to: str
+    model: str
+    title: str
+    # As they would be sent, with private names already replaced.
+    records: list[RecordOut]
+    # The question as it would be sent.
+    question: str | None
+    replaced: int
+    left_out: int
+    # The whole request, byte for byte. Only the key is added, as a header.
+    body: str
+    expires_at: datetime
+
+
 class AnalystOut(Out):
     state: Literal["ready", "no_model", "not_running"]
     problem: str | None
@@ -793,6 +831,7 @@ class AnalystOut(Out):
     suggested: str
     smaller: str
     minutes: int
+    online: OnlineOut
 
 
 class AuditOut(Out):

@@ -309,7 +309,9 @@ export function describeAudit(e: AuditEntry): string {
   const text = e.outcome === "denied" ? (denied ?? `${success} (denied)`) : success;
   if (e.action === "event.reviewed") return `${VERDICT[String(e.detail.to)] ?? "Reviewed"}: ${e.detail.title}`;
   if (TITLED[e.action]) return `${TITLED[e.action]}: ${e.detail.title}`;
-  if (e.action === "analyst.asked") return `Asked the AI analyst${e.detail.about === "question" ? "" : ` about an ${e.detail.about}`}`;
+  if (e.action === "analyst.asked") return `Asked the AI analyst${e.detail.about === "question" ? "" : ` about an ${e.detail.about}`}${e.detail.sent_to ? `, sent to ${e.detail.sent_to}` : ""}`;
+  if (e.action === "analyst.online_on") return `Turned on the online AI, ${e.detail.name}`;
+  if (e.action === "analyst.online_off") return `Turned off the online AI, ${e.detail.name}`;
   if (e.action === "policy.changed") return `Turned ${e.detail.enabled ? "on" : "off"} a policy: ${e.detail.name}`;
   if (e.action === "intel.turned_off") return `Turned off ${e.detail.name}`;
   if (e.action === "intel.turned_on") {
