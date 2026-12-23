@@ -427,6 +427,28 @@ def test_the_task_is_visible_limited_and_well_formed(tmp_path):
     assert "a & b" in values["Command"] and str(tmp_path) in values["Arguments"]
 
 
+def test_an_update_never_leaves_the_agent_off_silently(tmp_path, monkeypatch, capsys):
+    done = []
+    task = {"state": "Ready", "returns": True}
+    monkeypatch.setattr(autostart, "state", lambda: task)
+    monkeypatch.setattr(autostart, "powershell", lambda *a: done.append("start"))
+    monkeypatch.setattr(autostart, "turn_on", lambda folder: done.append("replace"))
+    assert autostart.resume(tmp_path, running=False) and done == ["start"]
+    assert autostart.resume(tmp_path, running=True) and done == ["start"]
+    task["returns"] = False  # as made by 0.6.0 and 0.7.0
+    assert autostart.resume(tmp_path, running=True) and done == ["start", "replace"]
+
+    def refused(folder):
+        raise ProbeError("Access is denied.")
+
+    monkeypatch.setattr(autostart, "turn_on", refused)
+    assert cli.resume_autostart(Store(tmp_path)) == 1
+    assert "ATTENTION" in (said := capsys.readouterr().err) and "autostart on" in said
+    monkeypatch.setattr(autostart, "state", lambda: None)  # off, or disabled by the owner
+    assert cli.resume_autostart(Store(tmp_path)) == 0
+    assert capsys.readouterr() == ("", "")
+
+
 def test_alert_texts():
     assert alerts.clean("a\0b\x1bc\nd") == "a b c\nd"
     assert len(alerts.clean("x" * 1000)) == 400
@@ -454,6 +476,8 @@ def test_windows_autostart_for_real(tmp_path, monkeypatch):
     folder = tmp_path.resolve() / "agent data"
     monkeypatch.setenv("SENTINEL_AGENT_DIR", str(folder))
     assert autostart.state() is None
+    # Every minute instead of every five, to keep this test short.
+    monkeypatch.setattr(autostart, "_TASK", autostart._TASK.replace("PT5M", "PT1M"))
     autostart.turn_on(folder)
     try:
         found = autostart.state()
@@ -471,6 +495,19 @@ def test_windows_autostart_for_real(tmp_path, monkeypatch):
             stacklevel=1,
         )
         assert holder and holder["background"], info
+
+        # An update makes it leave. It must come back in the same session, without a new sign-in.
+        (folder / "agent.wish").touch()
+        end = time.monotonic() + 90
+        while Instance(folder).holder() and time.monotonic() < end:
+            time.sleep(0.5)
+        assert Instance(folder).holder() is None
+        (folder / "agent.wish").unlink()
+        end = time.monotonic() + 100
+        while Instance(folder).holder() is None and time.monotonic() < end:
+            time.sleep(1)
+        info = scheduler(f"Get-ScheduledTaskInfo '{autostart.NAME}' | Format-List")
+        assert Instance(folder).holder(), f"did not come back: {info}"
     finally:
         assert autostart.turn_off() is True
     assert autostart.state() is None and autostart.turn_off() is False
