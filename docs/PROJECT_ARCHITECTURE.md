@@ -128,7 +128,8 @@ flowchart LR
 ## A phone that protects itself
 
 The Android app has the same parts: `Apps.kt` reads, `Rules.kt` judges, `History.kt` keeps events in
-Room and is the queue, `Guard.kt` alerts, and `Reporter.kt` sends when it can.
+Room and is the queue, `Guard.kt` alerts, and `Reporter.kt` sends when it can. For anti-theft, `Motion.kt` and `Presence.kt`
+decide without any Android calls, and `Watch.kt` feeds them.
 
 | Decision | Reason |
 |---|---|
@@ -139,6 +140,12 @@ Room and is the queue, `Guard.kt` alerts, and `Reporter.kt` sends when it can.
 | Apps that came with the phone are not judged | They cannot be removed, and the maker gave them their rights |
 | "I know this" stays on the phone | The dashboard must not lose an event because of a tap on a phone that someone else may hold |
 | WorkManager every 15 minutes, no permanent service | The shortest period Android allows without a permanent notification |
+| The anti-theft watch is a service with a permanent notification, off by default | Android gives sensors to nothing else, and it can never run in secret |
+| Only unlocking ends the guard | Android has then checked the fingerprint or PIN, so the app needs no second check |
+| Movement is judged by which way is down | Knocks and vibration are short or go back and forth. A turn stays. |
+| A sum of points with every part shown, between 5 and 95 | It can be read and doubted. Signals from a pocket cannot prove a person. |
+| Nothing locks, erases or alerts because of the estimate | A lost watch or a long walk would lock the owner out |
+| The dashboard cannot start or stop the guard | Whoever has the laptop must not be able to silence the phone |
 | Gaps of more than two hours are shown | Makers stop background apps to save power. Silence would read as safe. |
 
 `phone.py` in the backend opens a second listener for phones. It has its own certificate, accepts only

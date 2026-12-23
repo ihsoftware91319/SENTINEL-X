@@ -54,6 +54,8 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "biometric.prompt": "Biometrics",
   "sensors.motion": "Motion sensors",
   "sensors.registry": "Sensor list",
+  "presence.estimate": "Owner presence",
+  "theft.guard": "Anti-theft guard",
   "bluetooth.companion": "Bluetooth",
   "location.gps": "GPS",
   "telephony.sim": "SIM",
@@ -207,6 +209,33 @@ export function phoneChecks(device: Device): PhoneChecks | null {
   const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
   if (typeof data?.checked_at !== "string") return null;
   return { at: data.checked_at, read: texts(data.read), missing: texts(data.missing), rules: texts(data.rules) };
+}
+
+const HOLDERS = ["owner_likely_present", "owner_presence_uncertain", "device_handoff_suspected", "unusual_movement", "trusted_wearable_disconnected"] as const;
+export interface PresenceReport { state: (typeof HOLDERS)[number]; confidence: number; at: string; running: boolean; reasons: { text: string; points: number }[] }
+
+/** What the phone itself estimated. Null while that is off, so that no page guesses. */
+export function presenceReport(device: Device): PresenceReport | null {
+  const data = device.capabilities.find((c) => c.key === "presence.estimate")?.data;
+  const state = HOLDERS.find((s) => s === data?.state);
+  if (!data || !state || typeof data.confidence !== "number" || typeof data.at !== "string") return null;
+  const reasons = (Array.isArray(data.reasons) ? data.reasons : []).filter((r) => typeof r?.text === "string" && typeof r?.points === "number");
+  return { state, confidence: data.confidence, at: data.at, running: data.running === true, reasons };
+}
+
+const PHASES = ["off", "waiting", "guarding", "warning", "alarm"] as const;
+export interface GuardRun { from: string; to: string; ended: string; battery_from: number; battery_to: number; charged: boolean; alarms: number }
+export interface GuardReport { phase: (typeof PHASES)[number]; since: string | null; sound: boolean; last: GuardRun | null; problem: string | null }
+
+export function guardReport(device: Device): GuardReport | null {
+  const found = device.capabilities.find((c) => c.key === "theft.guard");
+  const phase = PHASES.find((p) => p === found?.data.phase);
+  if (!found || !phase) return null;
+  const { since, sound, last } = found.data;
+  return {
+    phase, since: typeof since === "string" ? since : null, sound: sound === true,
+    last: last && typeof last === "object" ? (last as GuardRun) : null, problem: found.status === "AVAILABLE" ? null : found.detail,
+  };
 }
 
 const READS: Partial<Record<Item["key"], string>> = {

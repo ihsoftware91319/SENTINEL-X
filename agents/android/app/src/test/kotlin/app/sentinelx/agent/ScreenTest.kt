@@ -2,7 +2,10 @@ package app.sentinelx.agent
 
 import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.NotificationManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
@@ -22,6 +25,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
@@ -31,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSensor
 
 /**
  * Launches the real activity. Android Keystore does not exist here, so enrollment is not covered.
@@ -116,6 +121,36 @@ class SafetyScreenTest : ScreenTest() {
         waitFor("1 app, 1 not from a known store")
         waitFor("SENTINEL X does not judge or count itself. It did not come from a known store either")
         shot("android-apps")
+    }
+}
+
+/** Off at first, then on, estimating and offering the guard. */
+class GuardScreenTest : ScreenTest() {
+    @Test
+    fun startsOffAndExplainsItself() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        shadowOf(app.getSystemService(SensorManager::class.java)).addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
+        ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Guard").performClick()
+        waitFor("Anti-theft is off")
+        shot("android-guard-off")
+        assertFalse(WatchState(app).on)
+        compose.onNodeWithText("Turn on").performScrollTo().performClick()
+        waitFor("You probably have it")
+        waitFor("80 of 100")
+        waitFor("no detector for being carried")
+        compose.onNodeWithText("Show the signs").performScrollTo().performClick()
+        waitFor("+40  Unlocked less than a minute ago")
+        waitFor("Start guarding")
+        shot("android-guard")
+        compose.onNodeWithText("Loud sound").performScrollTo().performClick()
+        waitFor("It only vibrates")
+        shot("android-guard-more")
+        compose.onNodeWithText("Phone").performClick()
+        compose.onNodeWithText("Test the sensors").performScrollTo().performClick()
+        waitFor("Accelerometer: no answer")
+        waitFor("Gyroscope: not in this phone")
     }
 }
 

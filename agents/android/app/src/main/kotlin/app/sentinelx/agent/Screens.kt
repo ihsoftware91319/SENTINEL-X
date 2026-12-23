@@ -62,7 +62,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
-private val TABS = listOf("Safety", "Apps", "Laptop", "Phone")
+private val TABS = listOf("Safety", "Guard", "Apps", "Laptop", "Phone")
 
 @Composable
 fun App(model: MainViewModel = viewModel()) {
@@ -82,7 +82,10 @@ fun App(model: MainViewModel = viewModel()) {
     Column(Modifier.safeDrawingPadding()) {
         Text("SENTINEL X", Modifier.padding(20.dp, 12.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         PrimaryTabRow(tab) {
-            TABS.forEachIndexed { i, name -> Tab(i == tab, { tab = i }, text = { Text(name) }) }
+            TABS.forEachIndexed { i, name ->
+                // The usual text has wide margins, and five names would not fit on a small phone.
+                Tab(i == tab, { tab = i }) { Text(name, Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+            }
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(20.dp).widthIn(max = 560.dp),
@@ -90,31 +93,32 @@ fun App(model: MainViewModel = viewModel()) {
         ) {
             when (tab) {
                 0 -> Safety(ui, model)
-                1 -> Apps(ui)
-                2 -> Laptop(ui, model)
-                else -> Phone(ui)
+                1 -> GuardTab(ui, model)
+                2 -> Apps(ui)
+                3 -> Laptop(ui, model)
+                else -> Phone(ui, model)
             }
         }
     }
 }
 
 @Composable
-private fun Heading(text: String) =
+internal fun Heading(text: String) =
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
 @Composable
-private fun Soft(text: String) =
+internal fun Soft(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-private fun Box(content: @Composable ColumnScope.() -> Unit) = Card(
+internal fun Box(content: @Composable ColumnScope.() -> Unit) = Card(
     Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface),
 ) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
 
-private fun ago(at: Long): String =
+internal fun ago(at: Long): String =
     if (System.currentTimeMillis() - at < DateUtils.MINUTE_IN_MILLIS) "just now" else DateUtils.getRelativeTimeSpanString(at).toString()
 
-private fun moment(at: Long): String =
+internal fun moment(at: Long): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
 
 /** Opens a settings page, or the main settings on phones whose maker left that page out. */
@@ -232,6 +236,7 @@ private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
+                e.rule.startsWith("theft.") -> {}
                 e.app != null -> Button({ context.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, e.app) }) { Text("Open app settings") }
                 e.rule == "phone.usb_debugging" -> Button({ context.openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }) { Text("Open settings") }
                 e.rule == "phone.old_patch" -> Button({ context.openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS) }) { Text("Open settings") }
@@ -367,8 +372,9 @@ private fun Enrolled(ui: UiState, enrollment: Enrollment, model: MainViewModel) 
 // --- Phone --------------------------------------------------------------------------------
 
 @Composable
-private fun Phone(ui: UiState) {
+private fun Phone(ui: UiState, model: MainViewModel) {
     Heading("What this phone supports")
+    SensorTest(ui, model)
     ui.capabilities.forEach { c ->
         Column {
             Text("${NAMES[c.key] ?: c.key}: ${LABELS.getValue(c.status)}")
@@ -387,6 +393,7 @@ private val LABELS = mapOf(
 private val NAMES = mapOf(
     "system.info" to "System information", "security.config" to "Security settings", "identity.key" to "Device key protection",
     "biometric.prompt" to "Biometrics", "sensors.motion" to "Motion sensors", "sensors.registry" to "Sensor list",
+    "presence.estimate" to "Owner presence", "theft.guard" to "Anti-theft guard",
     "bluetooth.companion" to "Bluetooth", "location.gps" to "GPS", "telephony.sim" to "SIM", "notifications.post" to "Notifications",
     "guard.local" to "Checks on this phone", "apps.inventory" to "Installed apps", "net.vpn" to "Connection monitoring",
     "net.usage" to "Traffic counters", "power.battery" to "Battery",

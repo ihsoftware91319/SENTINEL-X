@@ -81,20 +81,20 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Sensor registry | Implement now | Partly working | Vendor, type, rate and power for each sensor the phone lists. Not yet run on a real phone. |
-| Motion fusion | Implement with limitations | Not built yet | Android 9 and later stop sensor events in the background without a foreground service. |
+| Sensor registry | Implement now | Partly working | Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone. |
+| Motion fusion | Implement with limitations | Partly working | While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone. |
 
 ## Owner Presence
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Owner confidence | Implement with limitations | Not built yet | An inference with its reasons shown. Never treated as identity. |
+| Owner confidence | Implement with limitations | Partly working | An inference with every sign and its points shown. The points are a judgement, not measured. Never treated as identity. Off until you turn it on. Run on emulated Android 9 and 10, not yet on a real phone. |
 
 ## Smartwatch Integration
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Qube connection monitoring | Build adapter for future hardware | Not built yet | Possible only if the watch keeps a standard Bluetooth bond. Needs a test with the watch. |
+| Qube connection monitoring | Build adapter for future hardware | Partly working | The app can follow whether one paired Bluetooth device that you choose is connected. That works for the Qube only if it keeps a standard Bluetooth bond. Not tried with the watch or any other device yet. |
 | Alerts on the Qube | Implement with limitations | Not built yet | Indirect: the vendor app mirrors phone notifications. Needs a test with the watch. |
 | Qube battery level | Build adapter for future hardware | Not built yet | Only if the watch exposes the standard Battery Service. |
 | Qube health data | Await manufacturer integration | Not built yet | No public API or SDK from Zero Lifestyle was found. |
@@ -104,9 +104,9 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Protective screen lock | Implement with limitations | Not built yet | Needs the device admin role, which you grant and can remove at any time. |
-| Theft risk assessment | Implement with limitations | Not built yet |  |
-| SIM change notice | Implement with limitations | Not built yet | SIM state is visible. SIM serial numbers are not available to normal apps since Android 10. |
-| Device location | Implement with limitations | Not built yet | Needs location permission, power and a connection. |
+| Guard with an alarm | Implement with limitations | Partly working | You start it when you put the phone down. If it is moved, uncovered or unplugged and not unlocked within 10 seconds, an alarm sounds. It never locks or erases the phone. Run on emulated Android 9 and 10, not yet on a real phone. |
+| SIM change notice | Implement with limitations | Partly working | Notices a card taken out, put in, or from another operator. Android hides which card it is, so another card of the same operator is not noticed. Tested with made-up cards only. |
+| Device location | Implement with limitations | Not built yet | Needs location permission, power and a connection. Left out until you decide on it. |
 
 ## Application Security
 

@@ -39,6 +39,27 @@ introducing extra steps for apps from unverified developers. They began in four 
 2026 and are planned everywhere for 2027. Installing over USB stays possible.
 ([Google](https://android-developers.googleblog.com/2026/06/android-developer-verification.html))
 
+## Anti-theft (optional)
+
+Off until you turn it on under **Guard**. A notification shows as long as it is on.
+
+1. Set a screen lock first. Only that can tell you from others.
+2. Under **Phone**, choose **Test the sensors** and move the phone while it runs.
+3. Under **Guard**, turn it on. If you like, choose a paired watch or headphones as a sign that you are near.
+4. To guard the phone, choose **Start guarding**, lock it and put it down.
+
+If it is then moved, taken out of a pocket or unplugged, it vibrates. Unlock it within 10 seconds, or the
+alarm sounds for up to two minutes. Unlocking always ends the guard.
+
+| Limit | Why |
+|---|---|
+| Whoever switches the phone off ends the guard | No app can prevent that. It is recorded, and shown after the restart. |
+| Whoever knows your PIN counts as you | The estimate rests on unlocking |
+| The volume keys can make the alarm quieter | Android leaves them to whoever holds the phone |
+| The battery drains faster while guarding | The phone must stay awake. The app shows what it used. |
+| Battery saving may stop it | The app shows from when to when. Turn battery saving off for it. |
+| It does not find a lost phone | Location is not recorded. Use Google's Find Hub for that. |
+
 ## Connect it to the dashboard (optional)
 
 1. Start the computer with `bash scripts/start.sh --phone`. It prints an address.
@@ -58,7 +79,7 @@ accepts only the same computer, so nobody else can take its place.
 | Infinix battery saving | May delay or stop checks. The app shows when more than two hours were missed, and has a button for the battery settings. |
 | Away from home | Findings wait on the phone and are sent once when it is back |
 | Permissions | It may see which apps are installed. That is granted with the installation. From Android 13 on it asks for notifications. |
-| What is sent | Findings, readings and what the phone supports. Not the list of apps. |
+| What is sent | Findings, readings, what the phone supports and, with anti-theft on, the estimate with its signs. Not the list of apps, and not which Bluetooth device you chose. |
 | Total CPU use | Hidden by Android, so shown as "Not measured" |
 | Device key | Created in Android Keystore. The dashboard shows whether the phone used secure hardware. |
 
@@ -69,3 +90,6 @@ accepts only the same computer, so nobody else can take its place.
 - [ ] A notification appears for something important
 - [ ] No gap is shown after a night with the screen off
 - [ ] It enrolls, and the dashboard shows where the device key is held
+- [ ] The sensor test says "works" for the accelerometer
+- [ ] The guard sounds the alarm with the screen off, and stops when you unlock the phone
+- [ ] After a night of guarding, no line says that Android stopped it

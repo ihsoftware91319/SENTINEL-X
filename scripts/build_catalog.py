@@ -143,13 +143,17 @@ F = [
     ("bio-events", "biometric", "Device unlock events", "LIMITED", "PLANNED", None, "security.config",
      "Failed unlock counts need the device admin role."),
     ("sensor-registry", "sensors", "Sensor registry", "NOW", "PARTIAL", None, "sensors.registry",
-     "Vendor, type, rate and power for each sensor the phone lists. Not yet run on a real phone."),
-    ("fusion", "sensors", "Motion fusion", "LIMITED", "PLANNED", None, "sensors.motion",
-     "Android 9 and later stop sensor events in the background without a foreground service."),
-    ("presence-score", "presence", "Owner confidence", "LIMITED", "PLANNED", None, "sensors.motion",
-     "An inference with its reasons shown. Never treated as identity."),
-    ("qube-link", "wearable", "Qube connection monitoring", "ADAPTER", "PLANNED", None, "bluetooth.companion",
-     "Possible only if the watch keeps a standard Bluetooth bond. Needs a test with the watch."),
+     "Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone."),
+    ("fusion", "sensors", "Motion fusion", "LIMITED", "PARTIAL", None, "sensors.motion",
+     ("While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being "
+     "taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 "
+     "and 10, not yet on a real phone.")),
+    ("presence-score", "presence", "Owner confidence", "LIMITED", "PARTIAL", None, "presence.estimate",
+     ("An inference with every sign and its points shown. The points are a judgement, not measured. Never treated as "
+     "identity. Off until you turn it on. Run on emulated Android 9 and 10, not yet on a real phone.")),
+    ("qube-link", "wearable", "Qube connection monitoring", "ADAPTER", "PARTIAL", None, "bluetooth.companion",
+     ("The app can follow whether one paired Bluetooth device that you choose is connected. That works for the Qube only "
+     "if it keeps a standard Bluetooth bond. Not tried with the watch or any other device yet.")),
     ("qube-notify", "wearable", "Alerts on the Qube", "LIMITED", "PLANNED", None, "notifications.post",
      "Indirect: the vendor app mirrors phone notifications. Needs a test with the watch."),
     ("qube-battery", "wearable", "Qube battery level", "ADAPTER", "PLANNED", None, "bluetooth.companion",
@@ -158,11 +162,14 @@ F = [
      "No public API or SDK from Zero Lifestyle was found."),
     ("lock", "antitheft", "Protective screen lock", "LIMITED", "PLANNED", None, "security.config",
      "Needs the device admin role, which you grant and can remove at any time."),
-    ("theft-score", "antitheft", "Theft risk assessment", "LIMITED", "PLANNED", None, "sensors.motion", ""),
-    ("sim", "antitheft", "SIM change notice", "LIMITED", "PLANNED", None, "telephony.sim",
-     "SIM state is visible. SIM serial numbers are not available to normal apps since Android 10."),
+    ("theft-score", "antitheft", "Guard with an alarm", "LIMITED", "PARTIAL", None, "theft.guard",
+     ("You start it when you put the phone down. If it is moved, uncovered or unplugged and not unlocked within 10 seconds, "
+     "an alarm sounds. It never locks or erases the phone. Run on emulated Android 9 and 10, not yet on a real phone.")),
+    ("sim", "antitheft", "SIM change notice", "LIMITED", "PARTIAL", None, "telephony.sim",
+     ("Notices a card taken out, put in, or from another operator. Android hides which card it is, so another card of the "
+     "same operator is not noticed. Tested with made-up cards only.")),
     ("locate", "antitheft", "Device location", "LIMITED", "PLANNED", None, "location.gps",
-     "Needs location permission, power and a connection."),
+     "Needs location permission, power and a connection. Left out until you decide on it."),
     ("app-inventory", "apps", "App inventory and changes", "NOW", "PARTIAL", "system.software", "apps.inventory",
      ("Computers send their software list. A phone keeps its list to itself and reports new apps that did not come from "
      "a known store, and apps replaced by another maker's. Not yet run on a real phone.")),

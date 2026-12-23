@@ -46,10 +46,13 @@ object Rules {
         "phone.certificate" to "Somebody added a certificate that can open encrypted traffic",
         "phone.usb_debugging" to "USB debugging is on",
         "phone.old_patch" to "The Android security patch is older than six months",
+        "theft.moved" to "The phone was moved while you had it guarded",
+        "theft.restarted" to "The phone was off or restarted while you had it guarded",
+        "theft.sim_changed" to "A SIM card was taken out, put in or changed, while the anti-theft watch is on",
     )
 
     /** These happen once. For the others it matters whether they are still true. */
-    val ONCE = setOf("app.signer_changed", "app.new_outside")
+    val ONCE = setOf("app.signer_changed", "app.new_outside", "theft.moved", "theft.restarted", "theft.sim_changed")
 
     private val SYSTEM_NAMES = setOf(
         "android", "android system", "android system webview", "system", "system ui", "system update", "system service",

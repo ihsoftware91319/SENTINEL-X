@@ -36,6 +36,9 @@ with httpx.Client(base_url=f"http://127.0.0.1:{os.environ['SENTINEL_PORT']}/api/
             print(f"{e['level']:10} {e['rule']:22} {e['title']}")
         rules = sorted(e["rule"] for e in events)
         assert {"app.hidden", "phone.no_lock", "phone.usb_debugging"} <= set(rules), rules
+        assert {"theft.moved"} <= set(rules), rules
+        theft = next(x for x in device["capabilities"] if x["key"] == "theft.guard")
+        assert theft["data"]["phase"] == "alarm", theft
         assert len(rules) == len(set(rules)), f"something arrived twice: {rules}"
 PY
 }

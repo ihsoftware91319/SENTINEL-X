@@ -43,6 +43,15 @@ A free scanner such as nRF Connect answers the first two in a few minutes.
 | System callbacks for a companion device's presence start at Android 12. Android 10 needs its own Bluetooth monitoring. | [Reported from the reference](https://developer.android.com/reference/android/companion/CompanionDeviceManager) |
 | BiometricPrompt returns a result, not biometric data | [Verified](https://developer.android.com/reference/android/hardware/biometrics/BiometricPrompt) |
 
+| A sensor that does not wake the phone loses events while it sleeps, unless the app keeps it awake | [Verified](https://source.android.com/docs/core/interaction/sensors/suspend-mode) |
+| A foreground service of the type "special use" has no runtime condition and is not on the list of types that may not start after a restart | [Verified](https://developer.android.com/develop/background-work/services/fgs/service-types) |
+
+So the guard keeps the phone awake while it is on. The estimate of who has the phone does not. For that it
+uses the phone's own "significant motion" detector, which cheaper phones may not have. The app says if it is missing.
+
+GSMArena lists the X680B with an accelerometer, a gyroscope, a proximity sensor and a compass
+([GSMArena](https://m.gsmarena.com/infinix_hot_9_play-10285.php)). The sensor test in the app shows what is true.
+
 Still to confirm against official pages before use: the exact rules for `lockNow` and for wiping a
 device on recent Android versions.
 

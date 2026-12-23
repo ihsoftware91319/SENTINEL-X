@@ -2,6 +2,7 @@
 
 import re
 import sys
+from datetime import UTC, datetime
 
 from cryptography.hazmat.primitives.asymmetric import ec
 from sentinel_agent.client import Client
@@ -17,6 +18,7 @@ phone = client.send("POST", "enroll", {
 })  # fmt: skip
 client = Client(server, key, phone["device_id"], server_key=phone["server_key"])
 at = "2026-12-23T10:00:00Z"
+now = datetime.now(UTC).isoformat()
 client.send("PUT", "capabilities", {"agent_version": "0.7.0", "capabilities": [
     {"key": "guard.local", "status": "LIMITED", "detail": "Stand-in.", "data": {
         "checked_at": at, "read": ["12 added apps", "screen lock"],
@@ -24,6 +26,18 @@ client.send("PUT", "capabilities", {"agent_version": "0.7.0", "capabilities": [
         "rules": ["An app without an icon has sensitive permissions"]}},
     {"key": "security.config", "status": "AVAILABLE", "detail": "Stand-in.",
      "data": {"screen_lock": True}},
+    {"key": "presence.estimate", "status": "AVAILABLE", "detail": "Stand-in.", "data": {
+        "state": "unusual_movement", "confidence": 25, "at": now, "running": True, "reasons": [
+            {"text": "Starting point, without any sign", "points": 40},
+            {"text": "Unlocked 2 hours ago", "points": 15},
+            {"text": "Your Bluetooth device disconnected 14 minutes ago. That alone means little",
+             "points": -10},
+            {"text": "Carried away after a long rest, and not unlocked for 12 minutes",
+             "points": -20}]}},
+    {"key": "theft.guard", "status": "AVAILABLE", "detail": "Stand-in.", "data": {
+        "phase": "off", "sound": True, "last": {
+            "from": "2026-12-23T06:00:00Z", "to": "2026-12-23T08:30:00Z", "ended": "unlocked",
+            "battery_from": 90, "battery_to": 86, "charged": False, "alarms": 1}}},
 ]})  # fmt: skip
 client.send("POST", "heartbeat", {"battery_percent": 80})
 client.send("POST", "events", {"events": [{
@@ -32,4 +46,9 @@ client.send("POST", "events", {"events": [{
     "action": "Uninstall it.", "facts": [{"label": "App", "value": "com.example.torch"}],
     "seen": [], "subjects": ["app:com.example.torch"],
     "first_at": at, "last_at": at, "noticed_at": at,
+}, {
+    "fingerprint": "cd" * 32, "rule": "theft.moved", "level": "suspicious", "evidence": "INFERRED",
+    "title": "The guarded phone was moved", "reason": "Stand-in.",
+    "action": "If it was you, say so.", "facts": [{"label": "Alarms", "value": "1"}],
+    "seen": [], "subjects": [], "first_at": at, "last_at": at, "noticed_at": at,
 }]})  # fmt: skip

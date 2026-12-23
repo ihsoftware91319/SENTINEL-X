@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, recordSource } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -206,4 +206,21 @@ it("shows six checks per device as reported, and unknown when they were not", ()
 
 it("averages rates per slot and keeps times without a report empty", () => {
   expect(slots([{ t: 0, value: 10 }, { t: 5, value: 20 }, { t: 25, value: null }, { t: 30, value: 4 }, { t: 99, value: 1 }], 0, 40, 4)).toEqual([15, null, null, 4]);
+});
+
+describe("anti-theft reports of a phone", () => {
+  const off = device({ platform: "android", capabilities: [{ key: "presence.estimate", data: {}, status: "PERMISSION_REQUIRED" }, { key: "theft.guard", data: {}, status: "PERMISSION_REQUIRED" }] as unknown as Device["capabilities"] });
+  it("shows no estimate while it is off or unreadable", () => {
+    expect(presenceReport(off)).toBeNull();
+    expect(guardReport(off)).toBeNull();
+    expect(presenceReport(device({ capabilities: [cap("presence.estimate", { state: "surely_the_owner", confidence: 99, at: "2026-12-23T10:00:00Z" })] }))).toBeNull();
+  });
+  it("keeps the signs and says what is wrong with the guard", () => {
+    const on = device({ capabilities: [
+      cap("presence.estimate", { state: "unusual_movement", confidence: 20, at: "2026-12-23T10:00:00Z", running: true, reasons: [{ text: "a", points: -20 }, { text: 3 }] }),
+      { ...cap("theft.guard", { phase: "guarding", since: "2026-12-23T09:00:00Z", sound: true }), status: "LIMITED", detail: "Silent sensor." },
+    ] });
+    expect(presenceReport(on)?.reasons).toEqual([{ text: "a", points: -20 }]);
+    expect(guardReport(on)).toMatchObject({ phase: "guarding", last: null, problem: "Silent sensor." });
+  });
 });

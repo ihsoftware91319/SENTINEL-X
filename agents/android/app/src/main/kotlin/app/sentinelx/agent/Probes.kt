@@ -47,6 +47,8 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         check("biometric.prompt") { biometric() },
         check("sensors.motion") { motion() },
         check("sensors.registry") { registry() },
+        check("presence.estimate") { presence() },
+        check("theft.guard") { guarding() },
         check("bluetooth.companion") { bluetooth() },
         check("location.gps") { location() },
         check("telephony.sim") { sim() },
@@ -139,10 +141,62 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         val present = MOTION.filterValues { sensors.getDefaultSensor(it) != null }.keys
         val missing = MOTION.keys - present
         val data = JSONObject().put("present", JSONArray(present)).put("missing", JSONArray(missing))
+        val carried = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) != null
+        data.put("carry_detector", carried)
+        val tested = watch.tested
+        val silent = tested?.second.orEmpty().filterValues { it == 0 }.keys
+        if (tested != null) data.put("tested_at", time(tested.first)).put("silent", JSONArray(silent.toList()))
+        val more = (if (carried) " It can also notice being carried while it sleeps." else " It has no detector for being carried while it sleeps.") + when {
+            tested == null -> " Not tested yet whether they answer."
+            silent.isEmpty() -> " All of them answered in the test."
+            else -> " No answer in the test from: ${silent.joinToString()}."
+        }
         return when {
             "accelerometer" !in present -> result(Status.HARDWARE_REQUIRED, "No accelerometer was found.", data)
-            missing.isEmpty() -> result(Status.AVAILABLE, "All five sensors used for motion sensing are present.", data)
-            else -> result(Status.LIMITED, "Missing: ${missing.joinToString()}.", data)
+            missing.isEmpty() && silent.isEmpty() -> result(Status.AVAILABLE, "All five sensors used for motion sensing are present.$more", data)
+            missing.isEmpty() -> result(Status.LIMITED, "All five sensors are listed.$more", data)
+            else -> result(Status.LIMITED, "Missing: ${missing.joinToString()}.$more", data)
+        }
+    }
+
+    private val watch by lazy { WatchState(context) }
+    private val off = "Off until you turn it on in the app, under Guard."
+
+    private fun presence(): Outcome {
+        if (!watch.on) return result(Status.PERMISSION_REQUIRED, off)
+        val now = System.currentTimeMillis()
+        val found = estimate(watch.signals, now)
+        val text = "${found.holder.text}, ${found.confidence} of 100. An estimate from signs, never proof of a person."
+        return result(
+            if (WatchService.now.value.running) Status.AVAILABLE else Status.LIMITED,
+            if (WatchService.now.value.running) text else "Android stopped the watch, so signs may be missing. $text",
+            // Not which device was chosen, only that there is one.
+            found.toJson(now).put("bluetooth_device_chosen", watch.trusted != null).put("running", WatchService.now.value.running),
+        )
+    }
+
+    private fun guarding(): Outcome {
+        if (context.getSystemService(SensorManager::class.java).getDefaultSensor(Sensor.TYPE_ACCELEROMETER) == null) {
+            return result(Status.HARDWARE_REQUIRED, "Guarding needs an accelerometer.")
+        }
+        if (!watch.on) return result(Status.PERMISSION_REQUIRED, off)
+        val live = WatchService.now.value
+        val data = JSONObject().put("phase", live.phase.name.lowercase()).put("sound", watch.loud)
+        watch.guard?.let { data.put("since", time(it.since)).put("alarms", it.alarms) }
+        watch.last?.let {
+            data.put(
+                "last",
+                JSONObject().put("from", time(it.from)).put("to", time(it.to)).put("ended", it.ended).put("battery_from", it.batteryFrom)
+                    .put("battery_to", it.batteryTo).put("charged", it.charged).put("alarms", it.alarms),
+            )
+        }
+        watch.stopped?.let { data.put("stopped_from", time(it.first)).put("stopped_to", time(it.second)) }
+        return when {
+            live.blind -> result(Status.LIMITED, "The motion sensor stops answering while the screen is off, so the guard does not work.", data)
+            watch.stopped != null -> result(Status.LIMITED, "Android stopped the guard for a while. Battery saving is the usual reason.", data)
+            !live.running -> result(Status.LIMITED, "Android stopped the watch. Open the app to start it again.", data)
+            watch.guard != null -> result(Status.AVAILABLE, "The guard is on.", data)
+            else -> result(Status.AVAILABLE, "Ready. You start the guard in the app when you put the phone down.", data)
         }
     }
 
@@ -172,7 +226,9 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         return when {
             adapter == null -> result(Status.HARDWARE_REQUIRED, "No Bluetooth adapter was found.")
             !packages.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> result(Status.LIMITED, "Bluetooth is present without low energy support.")
-            else -> result(Status.PERMISSION_REQUIRED, "Bluetooth low energy is present. Access is requested when the watch module is built.")
+            !mayUseBluetooth(context) -> result(Status.PERMISSION_REQUIRED, "Bluetooth low energy is present. Android asks you when you choose a device under Guard.")
+            watch.trusted == null -> result(Status.LIMITED, "Paired devices can be watched for being connected. None is chosen.")
+            else -> result(Status.AVAILABLE, "Whether the device you chose is connected is a sign that you are near. Nothing is read from it.")
         }
     }
 
@@ -187,7 +243,7 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         return if (telephony == null || telephony.phoneType == TelephonyManager.PHONE_TYPE_NONE) {
             result(Status.HARDWARE_REQUIRED, "This device has no mobile radio.")
         } else {
-            result(Status.LIMITED, "SIM presence is readable. Android hides the SIM serial number from normal apps.")
+            result(Status.LIMITED, "SIM presence and the operator are readable. Android hides the SIM serial number from normal apps.")
         }
     }
 
@@ -225,11 +281,9 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
     private fun share(part: Long, whole: Long): Any =
         if (whole <= 0) JSONObject.NULL else (part * 1000 / whole / 10.0).coerceIn(0.0, 100.0)
 
-    companion object {
-        private val MOTION = linkedMapOf(
-            "accelerometer" to Sensor.TYPE_ACCELEROMETER, "gyroscope" to Sensor.TYPE_GYROSCOPE,
-            "proximity" to Sensor.TYPE_PROXIMITY, "light" to Sensor.TYPE_LIGHT,
-            "magnetometer" to Sensor.TYPE_MAGNETIC_FIELD,
-        )
-    }
 }
+
+val MOTION = linkedMapOf(
+    "accelerometer" to Sensor.TYPE_ACCELEROMETER, "gyroscope" to Sensor.TYPE_GYROSCOPE, "proximity" to Sensor.TYPE_PROXIMITY,
+    "light" to Sensor.TYPE_LIGHT, "magnetometer" to Sensor.TYPE_MAGNETIC_FIELD,
+)

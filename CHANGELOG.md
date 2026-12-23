@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0 (unreleased)
+
+Anti-theft for the phone. Install the new app over the old one, and update the computer with `bash scripts/setup.sh`.
+
+- App: a new tab, Guard. It is off until you turn it on, and shows a notification as long as it is on.
+- Owner presence: an estimate of how likely it is that you have the phone, from 5 to 95 of 100, with every
+  sign and its points. Unlocking, a Bluetooth device you chose, and your laptop at home speak for it. Being
+  carried away after a long rest, unplugging and a changed SIM card speak against it. It never proves a person.
+- Guard: start it when you put the phone down. If it is moved, taken out of a pocket or unplugged, you
+  have 10 seconds to unlock it before the alarm. Only unlocking ends it.
+- After guarding, the app shows how much battery was used, and whether Android stopped the guard.
+- A SIM card that is taken out, put in or from another operator is reported.
+- Sensor test: shows which motion sensors answer, because being listed does not mean that they work.
+- Dashboard: the pages Owner Presence and Anti-Theft show what the phone reported, and how old that is.
+- Nothing locks or erases the phone, and its location is not recorded.
+
 ## 0.8.0 (unreleased)
 
 The AI analyst, and the design of the master plan. Update the computer with `bash scripts/setup.sh`. The agent and the app stay as they are.
