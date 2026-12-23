@@ -30,7 +30,7 @@ class Alerts(private val context: Context) {
     @SuppressLint("MissingPermission") // allowed() is false without it.
     fun show(events: List<Event>): Boolean {
         if (!allowed()) return false
-        val title = if (events.size == 1) "SENTINEL X found something suspicious" else "SENTINEL X found ${events.size} things to look at"
+        val title = if (events.size == 1) "SENTINEL X found something to look at" else "SENTINEL X found ${events.size} things to look at"
         val text = events.take(3).joinToString("\n") { it.title } + if (events.size > 3) "\nand ${events.size - 3} more" else ""
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE,

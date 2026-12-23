@@ -166,7 +166,7 @@ class History(private val store: Store) {
         var gap = before?.gap?.takeIf { now - it.second < GAP_SHOWN }
         if (before != null && now - before.at > GAP) gap = before.at to now
         val read = listOfNotNull(
-            phone.apps?.let { "${it.size} added apps" }, phone.screenLock?.let { "screen lock" },
+            phone.apps?.let { if (it.size == 1) "1 added app" else "${it.size} added apps" }, phone.screenLock?.let { "screen lock" },
             phone.usbDebugging?.let { "USB debugging" }, phone.securityPatch?.let { "security patch" },
             phone.certificates?.let { "added certificates" },
         )

@@ -101,7 +101,7 @@ class SafetyScreenTest : ScreenTest() {
         waitFor("Show what you reviewed (1)")
         compose.onAllNodesWithText("I know this").assertCountEquals(before - 1)
         compose.onNodeWithText("Apps").performClick()
-        waitFor("1 apps, 1 not from a known store")
+        waitFor("1 app, 1 not from a known store")
         shot("android-apps")
     }
 }

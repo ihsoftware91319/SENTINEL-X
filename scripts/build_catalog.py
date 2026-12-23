@@ -64,9 +64,10 @@ F = [
     ("history", "devices", "Resource history", "NOW", "WORKING", "system.info", "system.info",
      "Up to 24 hours. Gaps are shown as gaps."),
     ("android-info", "android", "Device and OS facts", "NOW", "PARTIAL", None, "system.info",
-     "Patch level, encryption, screen lock and USB debugging appear on the device page and the overview. Not yet run on a real phone."),
-    ("android-config", "android", "Security configuration review", "LIMITED", "PLANNED", None, "security.config",
-     "Accessibility services and device admins are readable. Per-app unknown-source grants are only partly visible."),
+     "Patch level, encryption, screen lock and USB debugging. Run on emulated Android 9 and 10, not yet on a real phone."),
+    ("android-config", "android", "Security configuration review", "LIMITED", "PARTIAL", None, "guard.local",
+     ("The app checks screen lock, patch level, USB debugging, added certificates and which added apps have special "
+     "access. It works without a computer. Run on emulated Android 9 and 10, not yet on a real phone.")),
     ("privacy-indicators", "android", "Camera and microphone use by other apps", "NOT_POSSIBLE", "PLANNED", None, None,
      "Normal apps cannot see which other app is using the camera or microphone."),
     ("processes", "windows", "Process monitoring", "NOW", "PARTIAL", "system.processes", None,
@@ -114,13 +115,13 @@ F = [
      "Windows Server. A Windows 10 laptop reads the list too, but had nothing on it to show.")),
     ("detect", "threats", "Detection rules and security events", "NOW", "PARTIAL", "system.info", None,
      ("Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. "
-     "Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen "
+     "Phones have their own rules in the app. The rules for computers have run on a Windows 10 laptop and found nothing there, so no rule has been seen "
      "to catch something on Windows 10.")),
     ("classify", "threats", "Threat classification", "NOW", "PARTIAL", None, None,
      ("Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a "
      "serious detection by Microsoft Defender. Country alone is never a reason.")),
     ("incidents", "threats", "Incident tracking", "NOW", "PARTIAL", None, None,
-     "Joins events about the same file, address or account. Tested with made-up events, not yet with a real incident."),
+     "Joins events about the same file, address, account or app. Tested with made-up events, not yet with a real incident."),
     ("breach", "threats", "Data breach checks", "LIMITED", "PLANNED", None, None,
      "Passwords use k-anonymity range queries. Email lookups need a paid provider key."),
     ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",
@@ -148,8 +149,12 @@ F = [
      "SIM state is visible. SIM serial numbers are not available to normal apps since Android 10."),
     ("locate", "antitheft", "Device location", "LIMITED", "PLANNED", None, "location.gps",
      "Needs location permission, power and a connection."),
-    ("app-inventory", "apps", "App inventory and changes", "NOW", "PLANNED", "system.software", "apps.inventory", ""),
-    ("app-permissions", "apps", "Permission analysis", "NOW", "PLANNED", None, "apps.inventory", ""),
+    ("app-inventory", "apps", "App inventory and changes", "NOW", "PARTIAL", "system.software", "apps.inventory",
+     ("Computers send their software list. A phone keeps its list to itself and reports new apps that did not come from "
+     "a known store, and apps replaced by another maker's. Not yet run on a real phone.")),
+    ("app-permissions", "apps", "Permission analysis", "NOW", "PARTIAL", None, "apps.inventory",
+     ("Sensitive permissions and special access of added apps, judged on the phone by where the app came from. "
+     "Run on emulated Android 9 and 10, not yet on a real phone.")),
     ("fw-view", "firewall", "View firewall state and rules", "NOW", "PARTIAL", "firewall.read", None,
      "Every rule in Windows Firewall, read every 15 minutes. " + WIN10),
     ("fw-manage", "firewall", "Block, undo and turn on", "LIMITED", "PARTIAL", "firewall.manage", None,

@@ -7,9 +7,10 @@ search summary only. Apart from the Windows section, nothing here was tested on 
 
 | | Hot 9 (X655) | Hot 9 Play (X680) |
 |---|---|---|
-| Android | 10, XOS 6 (reported) | Sources disagree: 9 or 10 |
-| Motion sensors | Accelerometer, gyroscope, proximity, compass (reported) | Not established |
-| Fingerprint | Rear (reported) | Not established |
+| Android | 10, XOS 6 ([GSMArena](https://m.gsmarena.com/infinix_hot_9-10156.php)) | 9, on the 2 GB model the Go edition ([GSMArena](https://m.gsmarena.com/infinix_hot_9_play-10285.php)). Other sources say 10. |
+| Can the app be installed | Yes, it needs Android 9 | Yes, it needs Android 9 |
+| Motion sensors | Accelerometer, gyroscope, proximity, compass (reported) | The same (reported) |
+| Fingerprint | Rear (reported) | Rear (reported) |
 
 These are two different phones, so confirm which one you have. The app will detect sensors at run
 time and will not assume any of this.

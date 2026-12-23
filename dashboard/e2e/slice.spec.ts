@@ -285,6 +285,23 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "22-automation");
   });
 
+  await test.step("a phone's own findings and checks are shown", async () => {
+    await page.goto(`${base}/manager`);
+    await page.getByRole("button", { name: "Enroll a device" }).click();
+    await expect(page.locator("dialog")).toContainText("bash scripts/start.sh --phone");
+    const code = /--code (\S+)/.exec(await page.locator("dialog code").first().innerText())![1]!;
+    await run(join(bin, "python"), [join(process.cwd(), "e2e", "phone.py"), base, code]);
+    await expect(page.getByText("Stand-in phone is enrolled")).toBeVisible();
+    await page.getByRole("button", { name: "Done" }).click();
+    await page.goto(`${base}/m/threats`);
+    const event = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Torch has no icon but may use sensitive data" }) });
+    await expect(event).toContainText("Suspicious on Stand-in phone. Inferred from real data.");
+    await expect(page.getByText(/^Checked on the phone: 12 added apps, screen lock\./)).toBeVisible();
+    await expect(page.getByText("Not checked, added certificates: Android denied access")).toBeVisible();
+    await expect(page.getByText("An app without an icon has sensitive permissions")).toBeVisible();
+    await shot(page, "24-phone");
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
     expect(await links.count()).toBe(20);

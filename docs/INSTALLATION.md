@@ -71,10 +71,27 @@ alert, and sends what it found when you start them.
 
 Each works alone, so one is enough to start. AbuseIPDB is the simplest.
 
-## Devices on your home network
+## Your phone
+
+```bash
+bash scripts/start.sh --phone
+```
+
+This starts everything as usual and also opens an encrypted door for phones on your home network, at
+the address it prints, such as `192.168.1.10:8766`. The app itself is described in
+[ANDROID_SETUP.md](ANDROID_SETUP.md).
+
+- Only device reports are accepted there. The dashboard stays at `http://127.0.0.1:8765`.
+- When Windows asks, allow Python on **private** networks only.
+- If it picks the wrong network, for example with a VPN, add the address: `--phone 192.168.1.10`.
+- The certificate is created once, in the data folder, and lasts ten years. If you delete it, enroll the
+  phone again.
+- Never forward this port on your router.
+
+## Other computers on your home network
 
 By default the backend listens only to the computer it runs on, and refuses to listen more widely
-without TLS. To accept another device, use this computer's LAN address (`192.168.1.10` here):
+without TLS. To accept another computer, use this computer's LAN address (`192.168.1.10` here):
 
 ```bash
 .venv/Scripts/sentinel-backend make-cert 192.168.1.10
@@ -85,7 +102,7 @@ SENTINEL_HOST=0.0.0.0 SENTINEL_ALLOWED_HOSTS=192.168.1.10 SENTINEL_TLS_CERT=~/.s
 ```
 
 Copy only `tls-cert.pem` to the other device and enroll it with
-`--server https://192.168.1.10:8765 --ca tls-cert.pem`. Phones do not need the file. The agent then trusts that certificate and
+`--server https://192.168.1.10:8765 --ca tls-cert.pem`. The agent then trusts that certificate and
 no other. Browsers will warn about it until you import it.
 
 Never forward this port on your router.
@@ -98,6 +115,7 @@ Environment variables, read at start:
 |---|---|---|
 | `SENTINEL_DATA_DIR` | `~/.sentinel-x` | Database, server key, certificate |
 | `SENTINEL_HOST`, `SENTINEL_PORT` | `127.0.0.1`, `8765` | Listening address |
+| `SENTINEL_PHONE_HOST`, `SENTINEL_PHONE_PORT` | empty, `8766` | The door for phones. `--phone` sets the first one. |
 | `SENTINEL_ALLOWED_HOSTS` | empty | Extra host names to accept, comma separated |
 | `SENTINEL_TLS_CERT`, `SENTINEL_TLS_KEY` | empty | Turn on TLS |
 | `SENTINEL_HEARTBEAT_INTERVAL_SECONDS` | `30` | How often devices report |
@@ -122,6 +140,7 @@ Environment variables, read at start:
 |---|---|
 | The dashboard is not built | Run `scripts/setup.sh` |
 | Refusing to listen without TLS | Follow the home network section |
+| Phones cannot connect: … | The rest works. Read the reason after the colon, and try `--phone` with this computer's address |
 | Invalid host header | Add the name you are using to `SENTINEL_ALLOWED_HOSTS` |
 | The device clock differs too much | Turn on automatic time on both devices |
 | Too many attempts | Wait the time shown |

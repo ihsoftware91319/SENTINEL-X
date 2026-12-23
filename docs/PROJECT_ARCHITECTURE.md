@@ -16,7 +16,8 @@ flowchart LR
   B -- WebSocket: what changed --> Browser
   G --- W
   W[Windows / Linux agent] -- signed requests --> B
-  A[Android app] -- signed requests --> B
+  A[Android app] -- signed requests, TLS on the home network --> B
+  P[Rules, history and alerts of its own] --- A
   Q[Wearable adapter]:::plan --- A
   R --- B
   E --- B
@@ -74,8 +75,8 @@ Any agent, in any language, must:
    could not run is `NOT_TESTED`, never `AVAILABLE`.
 4. Send `null` for anything it cannot measure.
 5. Stop reporting when told `device_revoked`. Local checks go on.
-6. Accept verdicts only when the backend signed them, and forget a queued event only after such an
-   answer.
+6. Accept verdicts only from its own backend, and forget a queued event only after such an answer. The
+   signature proves that without TLS. With a pinned certificate, as on Android, TLS proves it.
 
 `backend/tests/test_agent_contract.py` runs the real agent against the real backend.
 
@@ -122,6 +123,26 @@ flowchart LR
 | Threat database matches stay in the backend | It alone holds your keys and contacts the internet |
 | Automatic start has no administrator rights | The program files can be changed by any of your programs, so malware could use such a task to gain full control |
 | A window takes over from the background | Two agents would report everything twice, and administrator checks need a window |
+
+## A phone that protects itself
+
+The Android app has the same parts: `Apps.kt` reads, `Rules.kt` judges, `History.kt` keeps events in
+Room and is the queue, `Guard.kt` alerts, and `Reporter.kt` sends when it can.
+
+| Decision | Reason |
+|---|---|
+| Phone rules live in the app only | The backend never gets the list of apps, so it has nothing to judge |
+| The list of apps stays on the phone | It says much about a person. A finding is enough. |
+| Where an app came from matters more than its permissions | Many good apps need much access. Malware rarely comes from a store. |
+| The first check only sets a starting point | Otherwise every app would be "new" |
+| Apps that came with the phone are not judged | They cannot be removed, and the maker gave them their rights |
+| "I know this" stays on the phone | The dashboard must not lose an event because of a tap on a phone that someone else may hold |
+| WorkManager every 15 minutes, no permanent service | The shortest period Android allows without a permanent notification |
+| Gaps of more than two hours are shown | Makers stop background apps to save power. Silence would read as safe. |
+
+`phone.py` in the backend opens a second listener for phones. It has its own certificate, accepts only
+private addresses and serves only `/api/v1/agent/`. Turning the whole backend to the network would have
+exposed the dashboard's sign-in to every device at home.
 
 ## Threat databases and incidents
 

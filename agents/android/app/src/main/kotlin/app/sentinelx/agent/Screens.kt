@@ -205,7 +205,8 @@ private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
     val suspicious = e.level == Level.SUSPICIOUS.key
     Box {
         Text(
-            if (suspicious) "Suspicious" else "Unusual", style = MaterialTheme.typography.labelLarge,
+            // A missing screen lock is a weakness, not a suspect.
+            if (!suspicious) "Unusual" else if (e.app == null) "Important" else "Suspicious", style = MaterialTheme.typography.labelLarge,
             color = if (suspicious) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
         )
         Text(e.title, style = MaterialTheme.typography.titleMedium)
@@ -247,7 +248,7 @@ private fun Apps(ui: UiState) {
         return
     }
     val outside = apps.count { it.origin == Origin.OUTSIDE }
-    Soft("${apps.size} apps, $outside not from a known store. ${ui.systemApps} more came with the phone and are not judged. This list stays on the phone.")
+    Soft("${apps.size} ${if (apps.size == 1) "app" else "apps"}, $outside not from a known store. ${ui.systemApps} more came with the phone and are not judged. This list stays on the phone.")
     apps.sortedWith(compareBy({ it.origin != Origin.OUTSIDE }, { -it.powers.size }, { -it.granted.size }, { it.name.lowercase() })).forEach { app ->
         Box {
             Text(app.name, style = MaterialTheme.typography.titleMedium)

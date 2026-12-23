@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+The Android app protects the phone by itself. Update the computer with `bash scripts/setup.sh`.
+Enrolled computers stay enrolled.
+
+- App: checks added apps, where they came from, their sensitive permissions and special access, and the
+  screen lock, security patch, USB debugging and added certificates. About every 15 minutes, without a
+  computer or internet.
+- App: keeps findings on the phone for 90 days and shows a notification for the serious ones.
+- App: "I know this" silences a finding on the phone. Verdicts from the dashboard arrive as well.
+- App: says when no check ran for more than two hours, for example because of battery saving.
+- App: findings made away from home are sent later, once. The list of apps never leaves the phone.
+- App: new look with four tabs, in the colours of the master plan.
+- Backend: `bash scripts/start.sh --phone` lets phones on the home network connect, encrypted. Only
+  device reports are accepted there. The dashboard stays on the computer.
+- Threat Center: shows what was checked on phones, and their rules.
+- Tests: the app runs on emulated Android 9 and 10 against a real backend.
+
 ## 0.6.0 (unreleased)
 
 The computer agent protects by itself. Update the backend and the agent together, then run

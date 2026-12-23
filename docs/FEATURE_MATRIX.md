@@ -24,8 +24,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Device and OS facts | Implement now | Partly working | Patch level, encryption, screen lock and USB debugging appear on the device page and the overview. Not yet run on a real phone. |
-| Security configuration review | Implement with limitations | Not built yet | Accessibility services and device admins are readable. Per-app unknown-source grants are only partly visible. |
+| Device and OS facts | Implement now | Partly working | Patch level, encryption, screen lock and USB debugging. Run on emulated Android 9 and 10, not yet on a real phone. |
+| Security configuration review | Implement with limitations | Partly working | The app checks screen lock, patch level, USB debugging, added certificates and which added apps have special access. It works without a computer. Run on emulated Android 9 and 10, not yet on a real phone. |
 | Camera and microphone use by other apps | Not possible under current permissions | Not built yet | Normal apps cannot see which other app is using the camera or microphone. |
 
 ## Windows Security
@@ -60,9 +60,9 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 |---|---|---|---|
 | Threat intelligence lookups | Implement now | Partly working | AbuseIPDB, URLhaus and AlienVault OTX, each off until you add your own key. Only addresses are sent. Tested with stand-ins, not yet with a real key. |
 | Microsoft Defender's detections | Implement now | Partly working | What Defender found in the last 30 days and what became of it. Seen reading a real detection only on Windows Server. A Windows 10 laptop reads the list too, but had nothing on it to show. |
-| Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Computers only. They have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10. |
+| Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Phones have their own rules in the app. The rules for computers have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10. |
 | Threat classification | Implement now | Partly working | Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a serious detection by Microsoft Defender. Country alone is never a reason. |
-| Incident tracking | Implement now | Partly working | Joins events about the same file, address or account. Tested with made-up events, not yet with a real incident. |
+| Incident tracking | Implement now | Partly working | Joins events about the same file, address, account or app. Tested with made-up events, not yet with a real incident. |
 | Data breach checks | Implement with limitations | Not built yet | Passwords use k-anonymity range queries. Email lookups need a paid provider key. |
 
 ## Biometric Security
@@ -107,8 +107,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| App inventory and changes | Implement now | Not built yet |  |
-| Permission analysis | Implement now | Not built yet |  |
+| App inventory and changes | Implement now | Partly working | Computers send their software list. A phone keeps its list to itself and reports new apps that did not come from a known store, and apps replaced by another maker's. Not yet run on a real phone. |
+| Permission analysis | Implement now | Partly working | Sensitive permissions and special access of added apps, judged on the phone by where the app came from. Run on emulated Android 9 and 10, not yet on a real phone. |
 
 ## Firewall
 

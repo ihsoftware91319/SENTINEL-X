@@ -112,7 +112,7 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
 
     private fun apps() = when {
         checked == null -> result(Status.NOT_TESTED, "The first check has not finished.")
-        checked.read.none { it.endsWith("added apps") } -> result(Status.UNAVAILABLE, "The list of installed apps could not be read.")
+        checked.read.none { "added app" in it } -> result(Status.UNAVAILABLE, "The list of installed apps could not be read.")
         else -> result(Status.AVAILABLE, "Read on the phone: ${checked.read.first()}. The list stays there. Only findings are sent.")
     }
 

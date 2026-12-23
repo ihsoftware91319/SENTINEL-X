@@ -68,3 +68,13 @@ Added with the module that needs them, so no empty tables exist: `sensor_invento
 Every table with facts for the screen carries the `evidence` column: `REAL_OBSERVATION`,
 `EXTERNAL_INTEL`, `INFERRED` or `DEMO`. An incident has none: its events carry their own, and the
 grouping is always an inference unless you made it.
+
+## On the phone
+
+The app uses Room. The schema of each version is kept in `agents/android/app/schemas`.
+
+| Table | Holds | Kept for |
+|---|---|---|
+| `events` | As above, plus whether you said "I know this" | 90 days after it was last seen |
+| `apps` | Internal name and signature of each added app, to notice new and replaced ones | Until you clear the app's data |
+| `verdicts`, `meta` | As above. `meta` also holds the last check and the last long gap. | Replaced by the next one |
