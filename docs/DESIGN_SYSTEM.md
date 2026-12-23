@@ -23,6 +23,10 @@ it is for icons and marks, not for text.
 - **Status** always pairs an icon with words. Colour alone never carries meaning, and green appears
   only for something that was checked.
 - **Charts:** one measure each, one axis, 2 px line, visible gaps, a tooltip and a table view.
+- **Radar:** the inner ring is the local network, the outer one the internet, and a program keeps its
+  place. A filled dot is connected, a hollow one closing. Cyan is observed. Only an open security event
+  changes the colour, and it adds a ring. The list beside the map holds the same information as text.
+- **Posture:** a state in words, never a score, because nothing measures one.
 - **Motion:** 160 ms for colour changes, 200 ms for a dialog. Nothing moves without a reason, and
   reduced motion is respected.
 - **Layout:** one column on phones, the sidebar from 1024 px, a second column from 1280 px.

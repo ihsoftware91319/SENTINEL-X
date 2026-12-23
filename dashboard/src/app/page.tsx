@@ -5,18 +5,19 @@ import { CircleHelp, ClipboardCheck, ShieldAlert, TriangleAlert } from "lucide-r
 import Link from "next/link";
 import { useState } from "react";
 import { AuditList } from "@/components/audit-list";
-import { Meter } from "@/components/charts";
+import { NetworkActivity, NodeCard, Posture, RecentEvents } from "@/components/command";
 import { EnrollDialog } from "@/components/enroll-dialog";
-import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
+import { Button, Empty, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import { api, type AuditPage } from "@/lib/api";
-import { ago, findings, PLATFORM_TEXT, unchecked, waiting } from "@/lib/facts";
-import { useActions, useCatalog, useDetection, useDevices, useNow } from "@/lib/hooks";
+import { findings, unchecked, waiting } from "@/lib/facts";
+import { useActions, useCatalog, useDetection, useDevices, useNow, useOpenEvents } from "@/lib/hooks";
 
-export default function Overview() {
+export default function CommandCenter() {
   const devices = useDevices();
   const catalog = useCatalog();
   const detection = useDetection();
   const actions = useActions();
+  const newest = useOpenEvents();
   const activity = useQuery({ queryKey: ["audit", "recent"], queryFn: () => api<AuditPage>("/audit?limit=8") });
   const now = useNow();
   const [enrolling, setEnrolling] = useState(false);
@@ -34,11 +35,13 @@ export default function Overview() {
   const decisions = actions.data?.waiting.filter((a) => a.state === "waiting").length ?? 0;
   const attention = issues.length + events + decisions;
   const features = catalog.data?.features ?? [];
+  const serious = issues.some((f) => f.level === "bad") || (open?.malicious ?? 0) + (open?.suspicious ?? 0) > 0;
+  const posture = serious ? "bad" : attention > 0 ? "warn" : !detection.data || pending.size || skipped.length ? "unknown" : "ok";
   const count = (s: string) => features.filter((f) => f.state === s).length;
 
   return (
     <>
-      <PageHeader title="Overview" action={<Button kind="primary" onClick={() => setEnrolling(true)}>Enroll a device</Button>}>
+      <PageHeader title="Command Center" action={<Button kind="primary" onClick={() => setEnrolling(true)}>Enroll a device</Button>}>
         {active.length === 0
           ? "No devices are enrolled, so there is nothing to assess yet."
           : `${reporting} of ${active.length} ${active.length === 1 ? "device" : "devices"} reporting. ${
@@ -46,31 +49,26 @@ export default function Overview() {
       </PageHeader>
       {devices.error && <div className="mb-4"><ErrorNote error={devices.error} /></div>}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      {active.length > 0 && (
+        <Posture state={posture} counts={[
+          { label: "Devices reporting", value: reporting, of: active.length, href: "/devices" },
+          { label: "Events to review", value: open && events, href: "/m/threats", tone: serious ? "bad" : "warn" },
+          { label: "Open incidents", value: detection.data?.open_incidents, href: "/m/threats", tone: "warn" },
+          { label: "Pending approvals", value: actions.data && decisions, href: "/m/automation", tone: "warn" },
+        ]} />
+      )}
+
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-5">
-          <Panel title="Devices" flush>
+          <Panel title="Security nodes" flush action={active.length > 0 && <span className="text-sm text-faint">Each one protects itself, also without this dashboard</span>}>
             {active.length === 0 ? (
               <Empty title="Add your first device" action={<Button onClick={() => setEnrolling(true)}>Enroll a device</Button>}>
                 Install the agent on a computer you own and enroll it with a one-time code.
               </Empty>
             ) : (
-              <ul>
-                {active.map((d) => (
-                  <li key={d.id} className="grid gap-x-8 gap-y-3 border-t border-line px-4 py-4 first:border-t-0 sm:px-5 lg:grid-cols-[minmax(11rem,1fr)_minmax(0,1.6fr)]">
-                    <div className="min-w-0">
-                      <Link href={`/devices/view?id=${d.id}`} className="font-medium break-words underline decoration-edge underline-offset-4 hover:decoration-accent">{d.name}</Link>
-                      <p className="mt-1 truncate text-sm text-soft">{d.os_version ?? PLATFORM_TEXT[d.platform]}</p>
-                      <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-faint"><PresenceLabel value={d.presence} /> {ago(d.last_seen_at, now)}</p>
-                    </div>
-                    {d.latest ? (
-                      <div className="grid content-start gap-4 sm:grid-cols-3">
-                        <Meter label="CPU" value={d.latest.cpu_percent} />
-                        <Meter label="Memory" value={d.latest.memory_percent} />
-                        <Meter label="Disk" value={d.latest.disk_percent} />
-                      </div>
-                    ) : <p className="text-sm text-soft">Enrolled, but no readings yet. Run <code className="font-mono">sentinel-agent run</code> on it.</p>}
-                  </li>
-                ))}
+              <ul className={`grid gap-px overflow-hidden rounded-b-lg bg-line ${active.length > 1 ? "md:grid-cols-2" : ""}`}>
+                {active.map((d) => <NodeCard key={d.id} device={d} rows={detection.data?.coverage ?? []} now={now} />)}
+                {active.length > 1 && active.length % 2 === 1 && <li aria-hidden className="hidden bg-panel md:block" />}
               </ul>
             )}
           </Panel>
@@ -126,9 +124,11 @@ export default function Overview() {
               ))}
             </Panel>
           )}
+          {active.length > 0 && newest.data && <RecentEvents events={newest.data.items} devices={active} now={now} />}
         </div>
 
         <div className="min-w-0 space-y-5">
+          {active.length > 0 && <NetworkActivity devices={active} now={now} />}
           <Panel title="Recent activity" flush action={<Link href="/audit" className="text-sm text-accent hover:underline">Audit log</Link>}>
             {activity.data ? <AuditList items={activity.data.items} /> : activity.error ? <div className="p-5"><ErrorNote error={activity.error} /></div> : <Loading />}
           </Panel>

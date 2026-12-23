@@ -285,6 +285,21 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "22-automation");
   });
 
+  await test.step("the radar draws who each program talks to, and marks the address of an open event", async () => {
+    await page.goto(`${base}/m/network`);
+    await page.getByRole("button", { name: "Stand-in PC" }).click();
+    await expect(page.getByRole("img", { name: "Map of Stand-in PC: 6 programs connected to 24 internet addresses and 3 addresses on the local network" })).toBeVisible({ timeout: 30_000 });
+    const programs = page.getByRole("region", { name: "Connected programs" });
+    await expect(programs.getByRole("button")).toHaveCount(7);
+    await expect(programs.getByRole("button").first()).toContainText("powershell.exe");
+    await expect(programs).toContainText("445 TCP");
+    await shot(page, "25-radar");
+    await programs.getByRole("button", { name: /powershell/ }).click();
+    await expect(programs).toContainText("93.184.216.34:443");
+    await expect(programs).toContainText("powershell.exe");
+    await shot(page, "26-radar-program");
+  });
+
   await test.step("a phone's own findings and checks are shown", async () => {
     await page.goto(`${base}/manager`);
     await page.getByRole("button", { name: "Enroll a device" }).click();
@@ -300,6 +315,12 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByText("Not checked, added certificates: Android denied access")).toBeVisible();
     await expect(page.getByText("An app without an icon has sensitive permissions")).toBeVisible();
     await shot(page, "24-phone");
+    await page.goto(base);
+    await expect(page.getByText("Needs action")).toBeVisible();
+    await expect(page.getByText("Screen lock", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Latest security events" })).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Traffic on E2E machine, latest reading/ })).toBeVisible();
+    await shot(page, "27-command-center");
   });
 
   await test.step("every navigation entry opens a page", async () => {
@@ -322,6 +343,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
       if (path === "/") await shot(page, "07-mobile");
+      if (path === "/m/network") await shot(page, "28-mobile-radar");
       if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
     }
@@ -365,7 +387,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.getByLabel("Username").fill("owner");
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
   });
 
   // Wrong passwords, a wrong key and private addresses are refused on purpose.

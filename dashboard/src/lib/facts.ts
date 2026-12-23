@@ -148,6 +148,36 @@ export function unchecked(devices: Device[]): { device: Device; missing: string 
   });
 }
 
+export interface Check { label: string; state: "ok" | "warn" | "bad" | "unknown"; text: string }
+
+/** The state of each protection on one device, as the device itself reported it. */
+export function nodeChecks(device: Device, rows: Coverage[]): Check[] {
+  const data = (key: string) => device.capabilities.find((c) => c.key === key)?.data;
+  const flag = (label: string, v: unknown, yes: string, no: string): Check =>
+    v === true ? { label, state: "ok", text: yes } : v === false ? { label, state: "bad", text: no } : { label, state: "unknown", text: "Not checked" };
+  if (device.platform === "android") {
+    const own = phoneChecks(device), settings = data("security.config");
+    return [
+      own ? { label: "Own checks", state: own.missing.length ? "warn" : "ok", text: own.missing.length ? "Partly done" : "Done" }
+        : { label: "Own checks", state: "unknown", text: "Not done yet" },
+      flag("Screen lock", settings?.screen_lock, "Set", "Not set"),
+      flag("Storage", settings?.storage_encrypted, "Encrypted", "Not encrypted"),
+    ];
+  }
+  const defender = data("defender.status"), profiles = data("firewall.read")?.profiles;
+  const on = profiles && typeof profiles === "object" ? Object.values(profiles) : [];
+  const mine = rows.filter((r) => r.device_id === device.id);
+  const read = mine.filter((r) => r.status === "AVAILABLE" || r.status === "LIMITED").length;
+  return [
+    defender?.realtime_enabled === false && /passive/i.test(String(defender.running_mode ?? ""))
+      ? { label: "Antivirus", state: "ok", text: "Another one is in charge" }
+      : flag("Antivirus", defender?.realtime_enabled, "On", "Off"),
+    flag("Firewall", on.length ? !on.includes(false) : undefined, "On", "Off for some networks"),
+    { label: "Threat rules", state: read === 0 ? "unknown" : read < mine.length ? "warn" : "ok",
+      text: read === 0 ? "Not run yet" : read < mine.length ? `${read} of ${mine.length} lists read` : "Running" },
+  ];
+}
+
 export interface PhoneChecks { at: string; read: string[]; missing: string[]; rules: string[] }
 
 /** What the app checked on the phone itself. Null for an app that does not do that yet. */

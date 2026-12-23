@@ -74,7 +74,7 @@ phase 7), so the order is:
 4. **Sensors, owner presence, anti-theft and the Qube adapter,** after the watch test in
    [COMPATIBILITY.md](COMPATIBILITY.md)
 5. **File integrity, ransomware warning, privacy guard, forensics timeline, reports, vault**
-6. **Design pass:** the plan's colours, fonts and the screens that are still missing. Screens for a
+6. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan
@@ -94,7 +94,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A and B, with Room and WorkManager. Missing: modules C to F |
 | 6. Windows application | Partly | 8 of 12 modules. Missing: file integrity, local reports, AI analyst. Incident response is limited to firewall changes. |
-| 7. Network intelligence | Partly | Live connections, addresses, three threat databases. Missing: DNS, bandwidth trends, connection history, topology, network discovery, and the levels "low risk" and "verified safe" |
+| 7. Network intelligence | Partly | Live connections, addresses, three threat databases. Missing: DNS, bandwidth per program, connection history, network discovery, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Not started | Approvals and the three action classes exist without AI. Step 3 above. |
 | 9. Smartwatch | Not started | Researched. No public interface was found. Needs a test with the watch. |
 | 10. Owner presence and anti-theft | Not started | Step 4 above |
@@ -105,8 +105,8 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 13. Fonts | Done | Inter, Space Grotesk and JetBrains Mono |
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
-| 15. Flagship experiences | Partly | Command center and device page are basic. Network Radar has no map. Investigation has no workspace. |
-| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence and approvals. Missing: search, notification center, topology, AI parts |
+| 15. Flagship experiences | Partly | Command Center and Network Radar are built. AI recommendations come with the analyst. The device page is basic. Investigation has no workspace. |
+| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence and approvals. Missing: search, notification center, AI parts |
 | 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
 | 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
 | 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
@@ -126,7 +126,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 
 | Screen | State | Today |
 |---|---|---|
-| 1. Main Command Center | Partly | Overview |
+| 1. Main Command Center | Partly | Everything the plan lists except AI recommendations |
 | 2. Security Posture | Partly | "Needs attention" on the overview |
 | 3. Live Activity Feed | Partly | "Recent activity" on the overview |
 | 4. Global Search | Not started | |
@@ -135,7 +135,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 7. Hardware Intelligence | Not started | |
 | 8. Capability Center | Partly | Per device, on its page |
 | 9. Application Intelligence | Partly | Software list for Windows. The app list of a phone is on the phone. |
-| 10. Network Radar | Partly | Table of live connections |
+| 10. Network Radar | Done | Map and table of live connections, for computers |
 | 11. Traffic Inspector | Not started | |
 | 12. DNS Intelligence | Not started | |
 | 13. Network Discovery | Not started | |

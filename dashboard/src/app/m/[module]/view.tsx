@@ -47,10 +47,6 @@ export function ModuleView({ id }: { id: string }) {
   return (
     <>
       <PageHeader title={module?.name ?? id}>{module?.summary}</PageHeader>
-      <p className="mb-5 max-w-[70ch] border-l-2 border-accent pl-4">
-        {started ? "Only part of this module is built. " : "This module is not built yet, so it shows no data. "}
-        Below is what it will do, what limits it, and what your enrolled devices report they support.
-      </p>
       {(id === "windows" || id === "network") && devices.data && <div className="mb-5"><Suspense fallback={<Loading />}><InventoryModule key={id} devices={active} module={id} /></Suspense></div>}
       {id === "threats" && devices.data && <div className="mb-5"><ThreatCenter devices={active} /></div>}
       {id === "firewall" && devices.data && <div className="mb-5"><FirewallModule devices={active} /></div>}
@@ -58,6 +54,10 @@ export function ModuleView({ id }: { id: string }) {
       {listed.map((d) => (
         <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>
       ))}
+      <p className="mb-5 max-w-[70ch] border-l-2 border-accent pl-4">
+        {started ? "Only part of this module is built. " : "This module is not built yet, so it shows no data. "}
+        Below is what it will do, what limits it, and what your enrolled devices report they support.
+      </p>
       <Panel title={started ? "Features" : "Planned features"} flush>
         <ul>
           {features.map((f) => (

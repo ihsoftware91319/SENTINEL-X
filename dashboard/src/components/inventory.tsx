@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { api, type Change, type ChangePage, type Device, type Inventory, type InventoryKind, type Item } from "@/lib/api";
 import { ago, bytes, CAPABILITY_TEXT, dateTime, describeChange, endpoint, exposure, matches } from "@/lib/facts";
 import { useNow } from "@/lib/hooks";
+import { NetworkMap } from "./network-map";
 import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 
 const MAX_ROWS = 200;
@@ -219,6 +220,7 @@ export function InventoryModule({ devices, module }: { devices: Device[]; module
           ))}
         </div>
       )}
+      {module === "network" && <NetworkMap key={device.id} device={device} />}
       <Panel title={`${view === "changes" ? "Changes" : KIND[view]} on ${device.name}`} flush>
         {view === "changes" ? <Changes key={device.id} device={device} /> : <List key={`${device.id}:${view}`} device={device} kind={view} />}
       </Panel>

@@ -5,6 +5,10 @@
 Update the computer with `bash scripts/setup.sh`. Enrolled devices stay enrolled.
 
 - Dashboard: the colours, fonts and spacing of the master plan on every screen.
+- Dashboard: the Overview is now the Command Center. It shows the state in words, the protection of each
+  device, pending approvals, the latest events and the traffic of the last hour. It gives no score.
+- Network Radar: a map of which program talks to which address, on the local network or the internet.
+  It marks addresses that an open security event names. The table stays below it.
 
 ## 0.7.1 (unreleased)
 

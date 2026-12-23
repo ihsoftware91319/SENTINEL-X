@@ -19,7 +19,7 @@ export const moduleHref = (id: string) => HREF[id] ?? `/m/${id}`;
 
 const GROUPS: [string, [id: string, icon: typeof Gauge, label: string][]][] = [
   ["Monitor", [
-    ["overview", Gauge, "Overview"], ["devices", Laptop, "Device Intelligence"], ["network", Radar, "Network Radar"],
+    ["overview", Gauge, "Command Center"], ["devices", Laptop, "Device Intelligence"], ["network", Radar, "Network Radar"],
     ["threats", ShieldAlert, "Threat Center"],
   ]],
   ["Endpoints", [
