@@ -39,7 +39,12 @@ Windows and its removal. No other rule was touched. Listing 341 rules took half 
 
 Not tested: turning the firewall on when it was really off, because it was already on there. A port
 block was seen in Windows, but not tried from a second device. The screens were tested with a
-stand-in for a Windows computer. Nothing here has run on Windows 10 or 11.
+stand-in for a Windows computer.
+
+On 23 December 2026 an address was blocked and unblocked on a Windows 10 laptop. Both rules were in
+Windows' own list, among 623, and after the undo the dashboard showed nothing blocked. Whether the
+address was really unreachable was not checked there. Blocking a port or a program has not been tried
+on Windows 10, and nothing here has run on Windows 11.
 
 ## Report for 0.4.0
 

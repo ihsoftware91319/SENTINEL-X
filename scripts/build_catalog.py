@@ -143,11 +143,13 @@ F = [
     ("app-inventory", "apps", "App inventory and changes", "NOW", "PLANNED", "system.software", "apps.inventory", ""),
     ("app-permissions", "apps", "Permission analysis", "NOW", "PLANNED", None, "apps.inventory", ""),
     ("fw-view", "firewall", "View firewall state and rules", "NOW", "PARTIAL", "firewall.read", None,
-     "Every rule in Windows Firewall, read every 15 minutes. " + SERVER_ONLY),
+     "Every rule in Windows Firewall, read every 15 minutes. " + WIN10),
     ("fw-manage", "firewall", "Block, undo and turn on", "LIMITED", "PARTIAL", "firewall.manage", None,
-     "Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an "
+     ("Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an "
      "elevated agent and your approval for each change. It never opens a port or changes other rules. "
-     + SERVER_ONLY),
+     "Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing "
+     "that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on "
+     "Windows 11.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PLANNED", None, None, ""),
     ("fim", "forensics", "File integrity monitoring", "NOW", "PLANNED", "files.watch", None, ""),
     ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),

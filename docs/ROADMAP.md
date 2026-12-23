@@ -39,7 +39,7 @@
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
   sign-ins, Defender and the firewall, and no rule gave a false alarm in the first 13 minutes.
 - [ ] Compare what it shows with Windows itself, and correct any check that misreads it
-- [ ] Block and unblock one address on the Windows 10 laptop
+- [x] Block and unblock one address on the Windows 10 laptop
 - [ ] Try each threat database once with a real key
 - [ ] Run the agent as administrator for a day and correct any rule that is too noisy
 - [ ] Run the app on your Infinix using the list in [ANDROID_SETUP.md](ANDROID_SETUP.md)
