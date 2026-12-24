@@ -28,6 +28,11 @@ START = {
 }  # fmt: skip
 
 
+def noise(size):
+    """Pure chance gives one file in 5,000 the first bytes of a picture or a packed file."""
+    return b"\x07\x07" + os.urandom(size - 2)
+
+
 def content(kind, size=6000):
     """What a real file of this kind looks like: a start that says what it is, then noise."""
     if kind in START:
@@ -63,26 +68,26 @@ def tree(docs):
 
 
 def in_place(f, n):
-    f.write_bytes(os.urandom(6000))
+    f.write_bytes(noise(6000))
 
 
 def new_ending(f, n):
-    f.write_bytes(os.urandom(6000))
+    f.write_bytes(noise(6000))
     f.rename(f.with_name(f.name + ".lock3d"))
 
 
 def copy_then_delete(f, n):
-    f.with_name(f"{n:08x}.enc").write_bytes(os.urandom(6000))
+    f.with_name(f"{n:08x}.enc").write_bytes(noise(6000))
     f.unlink()
 
 
 def only_the_start(f, n):
-    f.write_bytes(os.urandom(4096) + f.read_bytes()[4096:])
+    f.write_bytes(noise(4096) + f.read_bytes()[4096:])
 
 
 def keeps_the_time(f, n):
     before = f.stat()
-    f.write_bytes(os.urandom(before.st_size + 256))
+    f.write_bytes(noise(before.st_size + 256))
     os.utime(f, ns=(before.st_atime_ns, before.st_mtime_ns))
 
 
@@ -93,22 +98,25 @@ def test_files_made_unreadable_are_noticed(docs, tree, way):
     victims = sorted(docs.glob("*.*"))[:12]
     for n, f in enumerate(victims):
         way(f, n)
-    assert len(tree.scan(1).scrambled) == 12
-    assert tree.scan(2).scrambled == [], "each file counts once"
+    # A virus scanner can hold a new file for a moment. The next look then tries it again.
+    found = tree.scan(1).scrambled
+    found += tree.scan(2).scrambled
+    assert len(found) == len(set(found)) == 12, "each file counts once"
+    assert tree.scan(3).scrambled == []
 
 
 def test_a_slow_one_that_works_between_looks_is_noticed(docs, tree):
     """New files in one look, the old ones deleted in the next."""
     victims = sorted(docs.glob("*.*"))[:12]
     for n in range(12):
-        (docs / f"{n}.enc").write_bytes(os.urandom(6000))
+        (docs / f"{n}.enc").write_bytes(noise(6000))
     assert tree.scan(1).scrambled == []
     for f in victims:
         f.unlink()
     assert len(tree.scan(600).scrambled) == 12
     # Scrambled first and renamed later is still one file.
     more = sorted(docs.glob("*.*"))[-1]
-    more.write_bytes(os.urandom(6000))
+    more.write_bytes(noise(6000))
     assert len(tree.scan(601).scrambled) == 1
     more.rename(more.with_name(more.name + ".x"))
     tree.scan(602)
@@ -117,7 +125,7 @@ def test_a_slow_one_that_works_between_looks_is_noticed(docs, tree):
 
 def test_what_is_older_than_an_hour_no_longer_counts(docs, tree):
     for f in sorted(docs.glob("*.*"))[:5]:
-        f.write_bytes(os.urandom(6000))
+        f.write_bytes(noise(6000))
     tree.scan(1)
     assert len(tree.damaged) == 5
     tree.scan(4000)
@@ -138,7 +146,7 @@ def unzipping(docs):
     pack = docs / "pack.zip"
     with zipfile.ZipFile(pack, "w", zipfile.ZIP_DEFLATED) as z:
         for n in range(300):
-            z.writestr(f"dir{n % 7}/file {n}.bin", os.urandom(5000))
+            z.writestr(f"dir{n % 7}/file {n}.bin", noise(5000))
             z.writestr(f"dir{n % 7}/file {n}.docx", content("docx"))
     yield
     with zipfile.ZipFile(pack) as z:
@@ -182,7 +190,7 @@ def installing_packages(docs):
             f = docs / where / f"p{n % 40}" / f"{n}.js"
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(content("js", 600))
-            f.with_suffix(".bin").write_bytes(os.urandom(3000))
+            f.with_suffix(".bin").write_bytes(noise(3000))
     yield
     shutil.rmtree(docs / "vendor")
     (docs / "package.json").write_bytes(content("json"))
@@ -238,10 +246,10 @@ def test_ordinary_work_sets_nothing_off(docs, tree, work):
 
 
 def test_noise_is_told_from_files():
-    assert looks_scrambled(os.urandom(4096)) and looks_scrambled(os.urandom(300))
+    assert looks_scrambled(noise(4096)) and looks_scrambled(noise(300))
     for kind in [*START, "txt"]:
         assert not looks_scrambled(content(kind)[:4096]), kind
-    assert not looks_scrambled(b"") and not looks_scrambled(os.urandom(100))
+    assert not looks_scrambled(b"") and not looks_scrambled(noise(100))
     assert not looks_scrambled("تجربة اردو ".encode() * 300)
     assert not looks_scrambled(Path(sys.executable).read_bytes()[:4096])
 
@@ -282,7 +290,7 @@ def test_windows_paths_links_and_sharing(tmp_path, docs):
     subprocess.run(["cmd", "/c", "mklink", "/J", str(docs / "loop"), str(docs)], check=True)
     t = Tree(str(docs))
     assert t.scan(0).files == 51, "the junction must not be followed"
-    far.write_bytes(os.urandom(6000))
+    far.write_bytes(noise(6000))
     assert len(t.scan(1).scrambled) == 1
     # Others can rename and delete a file while it is being read.
     f = next(docs.glob("*.docx"))

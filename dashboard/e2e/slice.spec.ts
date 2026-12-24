@@ -421,6 +421,8 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await panel.getByRole("button", { name: "Replay it step by step" }).click();
     const steps = panel.getByRole("list", { name: "Steps" });
     await expect(steps.getByRole("button").first()).toContainText("powershell.exe was connected to 93.184.216.34");
+    // It plays by itself. Choosing a step stops it, however far it has come.
+    await steps.getByRole("button").first().click();
     await panel.getByRole("button", { name: "Next step" }).click();
     await expect(steps.locator("[aria-current=step]")).toContainText("powershell.exe is connected to the internet");
     await shot(page, "37-replay");
