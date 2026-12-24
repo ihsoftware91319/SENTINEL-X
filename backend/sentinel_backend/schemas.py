@@ -280,6 +280,23 @@ class FirewallItem(Item):
     action_id: Annotated[str, StringConstraints(pattern=r"^[0-9a-f-]{36}$")] | None
 
 
+class PrivacyItem(Item):
+    """A Windows privacy switch, or a program in Windows' record of who used what."""
+
+    resource: Literal["camera", "microphone", "location"]
+    entry: Literal["switch", "store", "desktop"]
+    name: Label
+    path: Line | None
+    # Null when Windows has no answer of its own for this program.
+    access: Literal["allowed", "denied", "ask"] | None
+    last_start: AwareDatetime | None
+    # Null while it is in use, and when Windows never learned of the end.
+    last_stop: AwareDatetime | None
+    in_use: bool
+    # Null for programs that were in the record before the agent first read it.
+    first_use_at: AwareDatetime | None
+
+
 KindT = TypeVar("KindT")
 ItemT = TypeVar("ItemT", bound=Item)
 
@@ -313,7 +330,8 @@ InventoryIn = Annotated[
     | _InventoryIn[Literal[InventoryKind.SOFTWARE], SoftwareItem]
     | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem]
     | _InventoryIn[Literal[InventoryKind.DEFENDER], DefenderItem]
-    | _InventoryIn[Literal[InventoryKind.FIREWALL], FirewallItem],
+    | _InventoryIn[Literal[InventoryKind.FIREWALL], FirewallItem]
+    | _InventoryIn[Literal[InventoryKind.PRIVACY], PrivacyItem],
     Field(discriminator="kind"),
 ]
 

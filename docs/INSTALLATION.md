@@ -56,6 +56,7 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 | `watch add PATH`, `watch remove PATH` | Watch another folder, or stop. With `--unchanging`, report every change to it. |
 | `watch report` | Names of the files that were made unreadable or changed |
 | `watch test` | A drill with made-up files in a temporary folder |
+| `privacy` | Show which programs used the camera, microphone and location, and when |
 | `autostart on`, `off`, `status` | Start by itself when you sign in to Windows |
 | `forget` | Delete the local key. The history in `history.db` stays. |
 | `remove-blocks` | Remove every firewall rule SENTINEL X made. Needs administrator, works without the backend. |
@@ -106,6 +107,19 @@ Off until you choose folders. This takes Desktop, Documents and Pictures, wherev
 - It only warns, after the first files are damaged. Keep a copy of important files on a drive that is not
   always plugged in. Windows itself can block unknown programs from changing your folders, under Windows
   Security, Virus and threat protection, Manage ransomware protection.
+
+## Privacy Guard
+
+Nothing to turn on. While the agent runs, it reads Windows' own record every minute. To see it on the computer:
+
+```bash
+.venv/Scripts/sentinel-agent privacy
+```
+
+- A notification appears when a program uses the camera or microphone for the first time, up to a minute after it
+  began. If it was you, mark the event as expected.
+- To take access away, use Windows: Settings, Privacy, Camera or Microphone. SENTINEL X does not change it.
+- For desktop programs Windows 10 has one switch for all of them together.
 
 ## Threat databases (optional)
 

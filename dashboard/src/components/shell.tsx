@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity, AppWindow, BrainCircuit, FileLock2, FileSearch, FileText, Fingerprint, Flame, Gauge, LogOut, Laptop, Map as MapIcon, MapPin, Menu,
+  Activity, AppWindow, BrainCircuit, Eye, FileLock2, FileSearch, FileText, Fingerprint, Flame, Gauge, LogOut, Laptop, Map as MapIcon, MapPin, Menu,
   MonitorCog, Radar, Radio, Settings, Shield, ShieldAlert, Smartphone, UserCheck, Vault, Watch, Workflow, X,
 } from "lucide-react";
 import Link from "next/link";
@@ -27,7 +27,7 @@ const GROUPS: [string, [id: string, icon: typeof Gauge, label: string][]][] = [
   ["Endpoints", [
     ["android", Smartphone, "Android Security"], ["windows", AppWindow, "Windows Security"],
     ["apps", Shield, "Application Security"], ["firewall", Flame, "Firewall"],
-    ["files", FileLock2, "Ransomware and Files"],
+    ["files", FileLock2, "Ransomware and Files"], ["privacy", Eye, "Privacy Guard"],
   ]],
   ["Presence", [
     ["biometric", Fingerprint, "Biometric Security"], ["sensors", Activity, "Sensor Intelligence"],

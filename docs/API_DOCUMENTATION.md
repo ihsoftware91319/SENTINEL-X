@@ -19,7 +19,7 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /enrollment/codes`, `GET /enrollment/codes/{id}` | Issue a code and watch it. Owner. |
 | `GET /devices`, `GET /devices/{id}` | Devices with latest reading and capabilities |
 | `GET /devices/{id}/heartbeats?minutes=60` | Raw readings, 5 to 1440 minutes |
-| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`, `defender`, `firewall`. |
+| `GET /devices/{id}/inventory/{kind}` | Newest list, or null. Kinds: `processes`, `connections`, `services`, `startup`, `software`, `security_log`, `defender`, `firewall`, `privacy`. |
 | `GET /devices/{id}/changes?limit=50&before=` | Changes to services, startup items and software, newest first |
 | `GET /devices/{id}/connection-history?minutes=1440` | Program, address, first and last time, and the times in which lists arrived |
 | `GET`, `PUT`, `DELETE /connection-history` | State of that history, switch it on or off, delete it |

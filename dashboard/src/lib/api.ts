@@ -54,7 +54,7 @@ export interface Device {
   capabilities: DeviceCapability[];
 }
 
-export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender" | "firewall";
+export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender" | "firewall" | "privacy";
 /** Fields differ per kind and are listed in schemas.py. Null means the device could not read it. */
 export type Item = { key: string } & Record<string, string | number | boolean | null>;
 export interface Inventory {

@@ -306,7 +306,7 @@ def test_overview_says_what_was_and_was_not_checked(owner, device, send):
     seen = {c["kind"]: c["status"] for c in d["coverage"] if c["device_id"] == device.id}
     assert seen == {
         "startup": "AVAILABLE", "security_log": "PERMISSION_REQUIRED", "services": None,
-        "processes": None, "connections": None, "defender": None,
+        "processes": None, "connections": None, "defender": None, "privacy": None,
     }  # fmt: skip
 
 

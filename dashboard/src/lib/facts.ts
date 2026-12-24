@@ -44,6 +44,7 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "defender.status": "Microsoft Defender status",
   "events.security": "Windows Security log",
   "files.watch": "Watching files",
+  "privacy.usage": "Record of camera, microphone and location use",
   "power.battery": "Battery",
   "bluetooth.adapter": "Bluetooth",
   "biometric.hello": "Windows Hello sensor",
@@ -252,9 +253,37 @@ export function watchReport(device: Device): WatchReport | null {
   return { on, watched: rows, lookedAt: typeof looked_at === "string" ? looked_at : null, checkedAt: found.checked_at };
 }
 
+export const RESOURCES = ["camera", "microphone", "location"] as const;
+export type Resource = (typeof RESOURCES)[number];
+type Value = Item[string] | null;
+export interface Use { key: string; name: string; path: string | null; access: Value; start: string | null; stop: string | null; now: boolean }
+export interface ResourceUse {
+  /** What Windows' own switches say. Null when it does not say. */
+  switches: { label: string; access: Value }[];
+  /** With a recorded use, the one going on and the latest first. */
+  used: Use[];
+  /** Listed by Windows, without any recorded use. */
+  unused: Use[];
+}
+
+/** Windows' record for the camera, the microphone or the location, ready to show. */
+export function resourceUse(items: Item[], resource: Resource): ResourceUse {
+  const mine = items.filter((i) => i.resource === resource);
+  const label: Record<string, string> = { computer: "This computer", account: "Apps", desktop: "Desktop programs" };
+  const str = (v: Item[string] | undefined) => (typeof v === "string" ? v : null);
+  const all = mine.filter((i) => i.entry !== "switch").map((i): Use => ({
+    key: i.key, name: String(i.name), path: str(i.path), access: i.access ?? null, start: str(i.last_start), stop: str(i.last_stop), now: i.in_use === true,
+  }));
+  return {
+    switches: ["computer", "account", "desktop"].flatMap((k) => mine.filter((i) => i.key === `${resource}|switch|${k}`).map((i) => ({ label: label[k]!, access: i.access ?? null }))),
+    used: all.filter((u) => u.start).sort((a, b) => Number(b.now) - Number(a.now) || Date.parse(b.start!) - Date.parse(a.start!)),
+    unused: all.filter((u) => !u.start).sort((a, b) => a.name.localeCompare(b.name)),
+  };
+}
+
 const READS: Partial<Record<Item["key"], string>> = {
   processes: "running programs", connections: "connections", services: "services",
-  startup: "startup items", security_log: "sign-ins and accounts", defender: "Defender's detections",
+  startup: "startup items", security_log: "sign-ins and accounts", defender: "Defender's detections", privacy: "camera, microphone and location use",
 };
 
 /** What the rules could read on one computer. "Nothing found" is only true for these. */
@@ -465,13 +494,13 @@ export function dateTime(iso: string): string {
 const THING: Record<string, string> = { services: "Service", software: "Program" };
 const FIELD: Record<string, string> = {
   start_type: "Starts", path: "Command", command: "Command", account: "Account", user: "Account",
-  enabled: "On", version: "Version", publisher: "Publisher", name: "Name",
+  enabled: "On", version: "Version", publisher: "Publisher", name: "Name", access: "Access",
 };
 const said = (v: Item[string] | undefined) => (v === true ? "yes" : v === false ? "no" : String(v));
 
 export function describeChange(c: Change): { title: string; lines: string[] } {
   const item = c.after ?? c.before;
-  const thing = c.kind === "startup" ? (item?.source === "task" ? "Scheduled task" : "Startup entry") : (THING[c.kind] ?? c.kind);
+  const thing = c.kind === "startup" ? (item?.source === "task" ? "Scheduled task" : "Startup entry") : c.kind === "privacy" ? `${String(item?.resource).replace(/^./, (l) => l.toUpperCase())} access` : (THING[c.kind] ?? c.kind);
   const lines: string[] = [];
   if (c.change === "changed") {
     for (const [field, label] of Object.entries(FIELD)) {

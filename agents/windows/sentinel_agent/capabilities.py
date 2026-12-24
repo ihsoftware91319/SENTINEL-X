@@ -322,6 +322,14 @@ def _hello() -> Result:
     return Result("NOT_TESTED", "A biometric sensor is present. Sign-in with it was not tested.")
 
 
+@probe("privacy.usage", windows_only=True)
+def _privacy() -> Result:
+    from . import privacy  # Not at the top: it needs ProbeError from here.
+
+    listing = privacy.privacy()
+    return Result(listing.status, listing.detail)
+
+
 @probe("agent.autostart", windows_only=True)
 def _autostart() -> Result:
     from . import autostart  # Not at the top: it needs powershell() from here.
