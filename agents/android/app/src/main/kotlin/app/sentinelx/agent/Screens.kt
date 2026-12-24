@@ -10,46 +10,65 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -62,12 +81,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
-private val TABS = listOf("Safety", "Guard", "Apps", "Laptop", "Phone")
-
 @Composable
 fun App(model: MainViewModel = viewModel()) {
     val ui by model.ui.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var at by rememberSaveable { mutableStateOf(Stop.ISLAND) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -79,27 +96,131 @@ fun App(model: MainViewModel = viewModel()) {
             }
         }
     }
-    Column(Modifier.safeDrawingPadding()) {
-        Text("SENTINEL X", Modifier.padding(20.dp, 12.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        PrimaryTabRow(tab) {
-            TABS.forEachIndexed { i, name ->
-                // The usual text has wide margins, and five names would not fit on a small phone.
-                Tab(i == tab, { tab = i }) { Text(name, Modifier.padding(vertical = 14.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    val scroll = rememberScrollState()
+    LaunchedEffect(at) { scroll.scrollTo(0) }
+    BackHandler(at != Stop.ISLAND) { at = Stop.ISLAND }
+    val open = ui.events.filter { it.open }
+    val checked = ui.checked
+    val shield = when {
+        checked == null || ui.checkError != null -> null
+        open.any { it.level == Level.SUSPICIOUS.key } -> Shield.BROKEN
+        open.isNotEmpty() || checked.missing.isNotEmpty() || ui.events.any { it.stillTrue(checked) } -> Shield.CRACKED
+        else -> Shield.WHOLE
+    }
+    val base = MaterialTheme.colorScheme.background
+    Column(Modifier.fillMaxSize().imePadding()) {
+        Box(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+                Island(at, shield, open.size) { at = it }
+                Column(
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(22.dp, 4.dp, 22.dp, 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    when (at) {
+                        Stop.ISLAND -> Home(ui, model, open) { at = it }
+                        Stop.SAFETY -> Safety(ui, model)
+                        Stop.GUARD -> GuardTab(ui, model)
+                        Stop.APPS -> Apps(ui)
+                        Stop.LAPTOP -> Laptop(ui, model)
+                        Stop.PHONE -> Phone(ui, model)
+                    }
+                }
             }
+            Text(
+                "SENTINEL X",
+                Modifier.graphicsLayer { translationY = -scroll.value.toFloat() }.statusBarsPadding().padding(22.dp, 12.dp),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            // Text fades out above the line at the bottom, and below the clock of the phone.
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp).background(Brush.verticalGradient(listOf(Color.Transparent, base))))
+            Box(
+                Modifier.graphicsLayer { alpha = (scroll.value / 400f).coerceAtMost(1f) }.fillMaxWidth()
+                    .background(Brush.verticalGradient(0.6f to base, 1f to Color.Transparent)).statusBarsPadding().height(12.dp),
+            )
         }
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(20.dp).widthIn(max = 560.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            when (tab) {
-                0 -> Safety(ui, model)
-                1 -> GuardTab(ui, model)
-                2 -> Apps(ui)
-                3 -> Laptop(ui, model)
-                else -> Phone(ui, model)
-            }
+        Horizon(at) { at = it }
+    }
+}
+
+/** The line at the bottom, with one stop for each landmark. */
+@Composable
+private fun Horizon(at: Stop, go: (Stop) -> Unit) {
+    val ink = MaterialTheme.colorScheme.onBackground
+    val lamp = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(6.dp, 2.dp, 6.dp, 6.dp).selectableGroup(),
+    ) {
+        Stop.entries.forEach { stop ->
+            val here = stop == at
+            Text(
+                stop.label,
+                Modifier.weight(1f).selectable(here, role = Role.Tab) { go(stop) }.drawBehind {
+                    val y = 7.dp.toPx()
+                    drawLine(ink.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
+                    drawCircle(if (here) lamp else ink, (if (here) 7 else 3).dp.toPx(), Offset(size.width / 2, y))
+                }.padding(top = 20.dp, bottom = 12.dp),
+                style = MaterialTheme.typography.labelMedium, maxLines = 1, textAlign = TextAlign.Center, softWrap = false,
+                color = if (here) ink else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
+}
+
+// --- Island -------------------------------------------------------------------------------
+
+@Composable
+private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, go: (Stop) -> Unit) {
+    val checked = ui.checked
+    Text(status(ui, open), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+    ui.checkError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (checked != null) Text("Last check ${ago(checked.at)}.${if (checked.missing.isEmpty()) "" else " ${checked.missing.size} not possible."}")
+    Column {
+        open.sortedBy { it.level != Level.SUSPICIOUS.key }.take(4).forEach {
+            Line(it.title, if (it.level == Level.SUSPICIOUS.key) "Look at this first" else "Unusual", if (it.level == Level.SUSPICIOUS.key) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary) { go(Stop.SAFETY) }
+        }
+        if (open.size > 4) Line("${open.size - 4} more", null) { go(Stop.SAFETY) }
+        val remaining = if (checked == null) 0 else ui.events.count { it.stillTrue(checked) }
+        if (remaining > 0) Line("$remaining reviewed, but still true", null) { go(Stop.SAFETY) }
+        val watch = ui.watch
+        Line(
+            if (!watch.on) "The anti-theft guard is off" else watch.estimate?.holder?.text ?: "The anti-theft guard is on",
+            if (watch.on && watch.estimate != null) "${watch.estimate.confidence} of 100, an estimate" else null,
+        ) { go(Stop.GUARD) }
+        ui.apps?.let { apps ->
+            Line("${apps.size} ${if (apps.size == 1) "app" else "apps"} added by you", "${apps.count { it.origin == Origin.OUTSIDE }} not from a known store") { go(Stop.APPS) }
+        }
+        val last = ui.lastReport
+        Line(
+            if (ui.enrollment == null) "No laptop is connected" else if (ui.revoked) "The laptop revoked this phone" else "Laptop: ${ui.enrollment.name}",
+            when {
+                ui.enrollment == null -> "Optional. The phone checks itself without it."
+                ui.revoked || last == null -> null
+                last.error != null -> "Not reached ${ago(last.at)}"
+                else -> "Last report ${ago(last.at)}"
+            },
+        ) { go(Stop.LAPTOP) }
+    }
+    Button({ model.check() }, enabled = !ui.checking) { Text(if (ui.checking) "Checking…" else "Check now") }
+    if (!ui.alertsAllowed) AllowAlerts(model)
+}
+
+/** One fact that leads to its landmark. */
+@Composable
+private fun Line(title: String, detail: String?, tone: Color = MaterialTheme.colorScheme.onSurfaceVariant, go: () -> Unit) {
+    HorizontalDivider()
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = go).padding(vertical = 12.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        detail?.let { Text(it, color = tone, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+/** The result in a few words. Reviewing a finding does not make it go away, so the words must not sound as if it did. */
+private fun status(ui: UiState, open: List<Event>) = when {
+    ui.checked == null -> if (ui.checking) "Checking this phone…" else "Not checked yet"
+    open.size == 1 -> "1 thing to look at"
+    open.isNotEmpty() -> "${open.size} things to look at"
+    ui.events.any { it.stillTrue(ui.checked) } -> "Nothing new"
+    else -> "Nothing found"
 }
 
 @Composable
@@ -111,9 +232,10 @@ internal fun Soft(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-internal fun Box(content: @Composable ColumnScope.() -> Unit) = Card(
-    Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface),
-) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content) }
+internal fun Part(content: @Composable ColumnScope.() -> Unit) = Column {
+    HorizontalDivider()
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+}
 
 internal fun ago(at: Long): String =
     if (System.currentTimeMillis() - at < DateUtils.MINUTE_IN_MILLIS) "just now" else DateUtils.getRelativeTimeSpanString(at).toString()
@@ -134,21 +256,11 @@ private fun Context.openSettings(action: String, app: String? = null) {
 
 @Composable
 private fun Safety(ui: UiState, model: MainViewModel) {
-    val context = LocalContext.current
     val open = ui.events.filter { it.open }.sortedBy { it.level != Level.SUSPICIOUS.key }
     val quiet = ui.events.filterNot { it.open }
     val checked = ui.checked
-    // Reviewing a finding does not make it go away, so the screen must not sound as if it did.
     val remaining = quiet.filter { it.stillTrue(checked) }
-    Heading(
-        when {
-            checked == null -> if (ui.checking) "Checking this phone…" else "Not checked yet"
-            open.size == 1 -> "1 thing to look at"
-            open.isNotEmpty() -> "${open.size} things to look at"
-            remaining.isNotEmpty() -> "Nothing new"
-            else -> "Nothing found"
-        },
-    )
+    Heading(status(ui, open))
     ui.checkError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (remaining.isNotEmpty()) {
         Text("Reviewed, but still true: ${remaining.joinToString("; ") { it.title }}.", color = MaterialTheme.colorScheme.tertiary)
@@ -163,7 +275,7 @@ private fun Safety(ui: UiState, model: MainViewModel) {
             )
         }
     }
-    OutlinedButton({ model.check() }, enabled = !ui.checking) { Text(if (ui.checking) "Checking…" else "Check now") }
+    FilledTonalButton({ model.check() }, enabled = !ui.checking) { Text(if (ui.checking) "Checking…" else "Check now") }
     if (!ui.alertsAllowed) AllowAlerts(model)
     open.forEach { Finding(it, checked, model) }
     BackgroundNote()
@@ -186,7 +298,7 @@ private fun AllowAlerts(model: MainViewModel) {
         if (!granted) context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
         model.check()
     }
-    Box {
+    Part {
         Text("Notifications are off, so you would not hear about a finding.")
         Button(
             {
@@ -201,12 +313,12 @@ private fun AllowAlerts(model: MainViewModel) {
 private fun BackgroundNote() {
     val context = LocalContext.current
     val free = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
-    Box {
+    Part {
         Text("Checks run about every 15 minutes, also without internet and with this app closed.")
         if (free) Soft("Battery saving is off for this app.")
         else {
             Soft("Battery saving may delay or stop them. To prevent that, choose All apps in the next screen, then SENTINEL X, then Don't optimise.")
-            OutlinedButton({ context.openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) { Text("Battery settings") }
+            FilledTonalButton({ context.openSettings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }) { Text("Battery settings") }
         }
     }
 }
@@ -216,7 +328,7 @@ private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
     val context = LocalContext.current
     var details by rememberSaveable(e.id) { mutableStateOf(false) }
     val suspicious = e.level == Level.SUSPICIOUS.key
-    Box {
+    Part {
         Text(
             // A missing screen lock is a weakness, not a suspect.
             if (!suspicious) "Unusual" else if (e.app == null) "Important" else "Suspicious", style = MaterialTheme.typography.labelLarge,
@@ -242,8 +354,8 @@ private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
                 e.rule == "phone.old_patch" -> Button({ context.openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS) }) { Text("Open settings") }
                 else -> Button({ context.openSettings(Settings.ACTION_SECURITY_SETTINGS) }) { Text("Open settings") }
             }
-            if (e.open) OutlinedButton({ model.mark(e, true) }) { Text("I know this") }
-            else if (e.known) OutlinedButton({ model.mark(e, false) }) { Text("Tell me again") }
+            if (e.open) FilledTonalButton({ model.mark(e, true) }) { Text("I know this") }
+            else if (e.known) FilledTonalButton({ model.mark(e, false) }) { Text("Tell me again") }
             TextButton({ details = !details }) { Text(if (details) "Less" else "Evidence") }
         }
         if (!e.open) Soft(if (e.known) "You said that you know this." else "You reviewed this in the dashboard.")
@@ -268,7 +380,7 @@ private fun Apps(ui: UiState) {
             if (ui.fromStore) "It came from a known store." else "It did not come from a known store either: you installed it from a file or over USB.",
     )
     apps.sortedWith(compareBy({ it.origin != Origin.OUTSIDE }, { -it.powers.size }, { -it.granted.size }, { it.name.lowercase() })).forEach { app ->
-        Box {
+        Part {
             Text(app.name, style = MaterialTheme.typography.titleMedium)
             Text(
                 if (app.origin == Origin.STORE) "From ${app.installer}" else "Not from a known store${app.installer?.let { ", installed by $it" }.orEmpty()}",
@@ -277,7 +389,7 @@ private fun Apps(ui: UiState) {
             if (app.powers.isNotEmpty()) Text("Special access: ${app.powers.joinToString { it.text }}")
             Soft(if (app.granted.isEmpty()) "May use none of the sensitive data this app looks for." else "May use: ${app.granted.joinToString()}")
             if (!app.visible) Soft("It has no icon on the home screen.")
-            OutlinedButton({ context.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app.id) }) { Text("App settings") }
+            FilledTonalButton({ context.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app.id) }) { Text("App settings") }
         }
     }
 }
@@ -361,10 +473,10 @@ private fun Enrolled(ui: UiState, enrollment: Enrollment, model: MainViewModel) 
     HorizontalDivider()
     var confirming by rememberSaveable { mutableStateOf(false) }
     if (!confirming) {
-        OutlinedButton({ confirming = true }, enabled = !ui.busy) { Text("Forget the laptop") }
+        FilledTonalButton({ confirming = true }, enabled = !ui.busy) { Text("Forget the laptop") }
     } else {
         Text("This deletes the phone's key. Its own history stays. Revoke the phone in the dashboard as well.")
-        OutlinedButton({ confirming = false; model.forget() }, enabled = !ui.busy) { Text("Delete key and forget") }
+        FilledTonalButton({ confirming = false; model.forget() }, enabled = !ui.busy) { Text("Delete key and forget") }
         TextButton({ confirming = false }) { Text("Keep it") }
     }
 }

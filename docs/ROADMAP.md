@@ -74,6 +74,11 @@
 - [x] Privacy Guard: who may use the camera, microphone and location, and when they last did, on the computer itself
 - [x] A notification for a first use of the camera or microphone, and for an odd program
 
+## Done in 0.12.0
+
+- [x] The dashboard as an island city in 3D, without sidebar and boxes
+- [x] The same city in the phone app, as pictures drawn beforehand
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -86,6 +91,7 @@
 - [ ] Run the agent as administrator for a day and correct any rule that is too noisy
 - [ ] Run the app on your Infinix using the list in [ANDROID_SETUP.md](ANDROID_SETUP.md)
 - [ ] Ask the AI analyst on the Windows 10 laptop, and note how long an answer takes
+- [ ] Turn the island on the Windows 10 laptop and on the Infinix, and note where it stutters
 - [ ] On the Infinix: run the sensor test, guard the phone for a night, and note the battery used
 - [ ] On the Infinix: move the guarded phone with the screen off, and hear the alarm
 - [ ] See whether the Qube appears among the paired devices and whether connecting is noticed

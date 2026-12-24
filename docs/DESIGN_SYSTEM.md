@@ -57,6 +57,11 @@ The island adds terracotta, teal, sand and gold. They are in `src/lib/city.ts` a
   live shows neither. The camera of the Command Center needs about a second for a flight, so that you
   see where you are going. At rest it drifts a little. Nothing else moves, and reduced motion turns all of it off.
 - **Layout:** on phones the picture is above the words, from 1024 px they lie over it. A second column from 1280 px.
+- **Phone app:** the same colours, type and line at the bottom (`Look.kt`, `Screens.kt`). Its island is a turntable of
+  48 pictures for the evening and 48 for the alarm, because a cheap phone is too slow for live 3D. To redo them,
+  build the scene with `cd dashboard && node pictures/render.mjs OUT phone` and save the results as WebP in
+  `agents/android/app/src/main/assets/island/`. The camera's numbers are in `pictures/scene.ts` and in
+  `Island.kt`, and must stay the same in both. The shield has the state of the phone's last check, and there is none before it.
 - **Words:** say what happened and what to do next. "Not measured" and "Not checked" are answers.
 
 Every control works. A module that is not built says so and shows no data.

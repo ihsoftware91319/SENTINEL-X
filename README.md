@@ -3,7 +3,7 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.11.0, early.** You can enroll a computer and see its real status, processes, services,
+**Status: 0.12.0, early.** You can enroll a computer and see its real status, processes, services,
 startup items, software and connections, plus a history of what changed. Fixed rules point out
 suspicious and unusual activity, with the reason, the evidence and what to do. Related events are
 joined into incidents. If you add your own keys, threat databases on the internet can say what they

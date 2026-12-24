@@ -30,6 +30,20 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.12.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 402 passed, 1 skipped (Windows only) | 403 passed |
+| Agent | 159 passed, 29 skipped (Windows only) | 188 passed |
+| Dashboard unit | 51 passed | 51 passed |
+| End to end | 1 scenario passed | 1 scenario passed |
+| Android, simulated 9, 10, 14 and 16 | 147 passed, one of them against the real backend | not run there |
+| Android, emulated 9 and 10 | runs in CI | not run there |
+
+The browser drew the island in software, without a graphics card. Not tested: how fast and how smooth the island is
+on a real laptop or phone, and the picture on a real phone's screen.
+
 ## Report for 0.11.0
 
 | Suite | Linux | Windows Server |

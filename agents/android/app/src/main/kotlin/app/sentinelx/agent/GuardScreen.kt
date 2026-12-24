@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,7 +37,7 @@ fun GuardTab(ui: UiState, model: MainViewModel) {
         Heading("Anti-theft is off")
         Soft("Turn it on, and this phone notices when it is unlocked, carried away after a long rest, unplugged, or gets another SIM card.")
         Soft("From that it estimates whether you have it, and you can guard it: an alarm sounds if somebody moves it.")
-        Box {
+        Part {
             Text("What it never does")
             Soft("It does not record where you are, sound or pictures. It never locks or erases the phone. A notification shows as long as it is on.")
         }
@@ -51,7 +51,7 @@ fun GuardTab(ui: UiState, model: MainViewModel) {
     }
     GuardBox(watch, model)
     Nearby(watch, model)
-    Box {
+    Part {
         Text("Alarm")
         Row(
             Modifier.fillMaxWidth().toggleable(watch.loud, role = Role.Switch) { on -> model.watch { WatchState(it).loud = on } },
@@ -61,7 +61,7 @@ fun GuardTab(ui: UiState, model: MainViewModel) {
             Switch(watch.loud, null)
         }
         Soft(if (watch.loud) "Full volume for two minutes, or until you unlock the phone." else "It only vibrates.")
-        OutlinedButton({ model.tryAlarm() }) { Text("Try it for 3 seconds") }
+        FilledTonalButton({ model.tryAlarm() }) { Text("Try it for 3 seconds") }
     }
     Missing(watch)
     TurnOff(model)
@@ -76,13 +76,13 @@ private fun Holder(found: Estimate) {
     Soft("An estimate from the signs below, never proof. Anybody who knows your PIN counts as you.")
     TextButton({ details = !details }) { Text(if (details) "Hide the signs" else "Show the signs") }
     if (details) {
-        Box { found.reasons.forEach { Soft("${if (it.points > 0) "+" else ""}${it.points}  ${it.text}") } }
+        Part { found.reasons.forEach { Soft("${if (it.points > 0) "+" else ""}${it.points}  ${it.text}") } }
         Soft("The points are fixed by this app and were not measured on real thefts.")
     }
 }
 
 @Composable
-private fun GuardBox(watch: WatchView, model: MainViewModel) = Box {
+private fun GuardBox(watch: WatchView, model: MainViewModel) = Part {
     Text("Guard this phone", style = MaterialTheme.typography.titleMedium)
     when {
         !watch.accelerometer -> Soft("Not possible: this phone has no accelerometer.")
@@ -94,7 +94,7 @@ private fun GuardBox(watch: WatchView, model: MainViewModel) = Box {
         }
         else -> {
             Text("Now lock the phone and put it down. The guard starts after 10 seconds of lying still.", color = MaterialTheme.colorScheme.primary)
-            OutlinedButton({ model.watch(WatchService::cancel) }) { Text("Cancel") }
+            FilledTonalButton({ model.watch(WatchService::cancel) }) { Text("Cancel") }
         }
     }
     watch.stopped?.let { (from, to) ->
@@ -112,7 +112,7 @@ private fun GuardBox(watch: WatchView, model: MainViewModel) = Box {
 }
 
 @Composable
-private fun Nearby(watch: WatchView, model: MainViewModel) = Box {
+private fun Nearby(watch: WatchView, model: MainViewModel) = Part {
     var choosing by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         choosing = granted
@@ -131,17 +131,17 @@ private fun Nearby(watch: WatchView, model: MainViewModel) = Box {
     )
     if (!choosing) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton({
+            FilledTonalButton({
                 if (Build.VERSION.SDK_INT >= 31 && !mayUseBluetooth(context)) ask.launch(Manifest.permission.BLUETOOTH_CONNECT)
                 else { model.watch {}; choosing = true }
             }) { Text(if (trusted == null) "Choose a device" else "Choose another") }
             if (trusted != null) TextButton({ model.choose(null) }) { Text("Remove") }
         }
-        return@Box
+        return@Part
     }
     if (watch.paired.isNullOrEmpty()) Soft("No paired device found. Turn Bluetooth on and pair it in the phone's settings. A watch that connects only through its own app may not appear.")
     watch.paired.orEmpty().forEach { device ->
-        OutlinedButton({ model.choose(device); choosing = false }, Modifier.fillMaxWidth()) { Text(device.name) }
+        FilledTonalButton({ model.choose(device); choosing = false }, Modifier.fillMaxWidth()) { Text(device.name) }
     }
     TextButton({ choosing = false }) { Text("Close") }
 }
@@ -163,7 +163,7 @@ private fun TurnOff(model: MainViewModel) {
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
         if (answer.resultCode == Activity.RESULT_OK) model.watch(WatchService::turnOff)
     }
-    OutlinedButton({
+    FilledTonalButton({
         @Suppress("DEPRECATION") // Works on every version. The replacement needs another kind of screen.
         val question = keyguard.createConfirmDeviceCredentialIntent("Turn anti-theft off", "Confirm that it is you.")
         if (question == null) model.watch(WatchService::turnOff) else confirm.launch(question)
@@ -171,7 +171,7 @@ private fun TurnOff(model: MainViewModel) {
 }
 
 @Composable
-fun SensorTest(ui: UiState, model: MainViewModel) = Box {
+fun SensorTest(ui: UiState, model: MainViewModel) = Part {
     Text("Motion sensors", style = MaterialTheme.typography.titleMedium)
     val tested = ui.watch.tested
     if (tested == null) Soft("Android lists sensors, but only a test shows whether they answer. Move the phone while it runs.")
@@ -185,5 +185,5 @@ fun SensorTest(ui: UiState, model: MainViewModel) = Box {
             )
         }
     }
-    OutlinedButton({ model.testSensors() }, enabled = !ui.testing) { Text(if (ui.testing) "Testing for 3 seconds…" else "Test the sensors") }
+    FilledTonalButton({ model.testSensors() }, enabled = !ui.testing) { Text(if (ui.testing) "Testing for 3 seconds…" else "Test the sensors") }
 }
