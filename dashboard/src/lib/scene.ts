@@ -2,13 +2,13 @@ import type { Check } from "./facts";
 import { outside, SHIP_R, shipOf, SIGNAL_R, type Body, type Place, type Ship, type Space } from "./space";
 
 /**
- * Draws the space on a canvas and moves the camera. It knows nothing about React and fetches nothing:
+ * The flat drawing, for a browser without 3D. Draws the space on a canvas and moves the camera. It knows nothing about React and fetches nothing:
  * everything it draws comes from set(). The same facts are on the page as text and buttons.
  */
 
 const INK = {
-  base: "#090d14", raised: "#1c2938", line: "#283749", edge: "#6b7d92", ink: "#e4edf5", soft: "#b4c1cf", faint: "#8292a5",
-  accent: "#18b8d5", ok: "#37c98a", warn: "#e7ad52", bad: "#f06470", badFill: "#3a1a22", warnFill: "#2f2718",
+  base: "#062f3c", raised: "#14525f", line: "#2b5c67", edge: "#83a9ad", ink: "#fff3e2", soft: "#e0d6c6", faint: "#a9bab7",
+  accent: "#ffc978", ok: "#7fe3c0", warn: "#ff9f55", bad: "#ff7a68", badFill: "#5c2020", warnFill: "#523413",
 };
 const STATE: Record<Check["state"], string> = { ok: INK.ok, warn: INK.warn, bad: INK.bad, unknown: INK.edge };
 const TONE = { plain: INK.accent, warn: INK.warn, bad: INK.bad };
@@ -33,7 +33,7 @@ export class Scene {
   private w = 0;
   private h = 0;
   /** Room that the panel and the labels of the page cover. */
-  private inset = { right: 0, top: 0, bottom: 0 };
+  private inset = { left: 0, right: 0, top: 0, bottom: 0 };
   private free = false;
   private dirty = true;
   private frame = 0;
@@ -65,7 +65,7 @@ export class Scene {
     canvas.addEventListener("pointercancel", (e) => { this.pointers.delete(e.pointerId); this.spreadOf = 0; }, on);
     this.motion.addEventListener("change", () => this.wake(), on);
     // A canvas draws with a fallback until the fonts of the page have arrived.
-    void Promise.all(['600 16px "Space Grotesk"', '500 14px "Inter"', '600 14px "Inter"', '400 13px "JetBrains Mono"'].map((f) => document.fonts.load(f))).then(() => this.wake());
+    void Promise.all(['600 16px "Unbounded"', '500 14px "Outfit"', '600 14px "Outfit"', '400 13px "JetBrains Mono"'].map((f) => document.fonts.load(f))).then(() => this.wake());
   }
 
   destroy() {
@@ -75,7 +75,7 @@ export class Scene {
     this.frame = -1;
   }
 
-  resize(width: number, height: number, inset: { right: number; top: number; bottom: number }) {
+  resize(width: number, height: number, inset: { left: number; right: number; top: number; bottom: number }) {
     const ratio = Math.min(2, window.devicePixelRatio || 1), first = this.w === 0;
     [this.w, this.h, this.inset] = [width, height, inset];
     this.canvas.width = Math.round(width * ratio);
@@ -104,11 +104,11 @@ export class Scene {
     return this.place.event !== undefined ? shipOf(b, this.place.event) : b.ships.find((s) => s.id === this.place.program);
   }
 
-  private get cx() { return (this.w - this.inset.right) / 2; }
+  private get cx() { return (this.w + this.inset.left - this.inset.right) / 2; }
   private get cy() { return (this.h + this.inset.top - this.inset.bottom) / 2; }
 
   private target(): Camera {
-    const wide = this.w - this.inset.right, high = this.h - this.inset.top - this.inset.bottom, b = this.body();
+    const wide = this.w - this.inset.left - this.inset.right, high = this.h - this.inset.top - this.inset.bottom, b = this.body();
     if (!b) {
       const { bodies } = this.space, room = 150;
       const x = Math.max(...bodies.map((d) => Math.abs(d.x)), 0) + room, y = Math.max(...bodies.map((d) => Math.abs(d.y)), 0) + room;
@@ -191,7 +191,7 @@ export class Scene {
   private focusId() { const b = this.body(); return b && this.focus(b)?.id; }
 
   private nearest(): Place {
-    const { cam } = this, view = Math.min(this.w - this.inset.right, this.h);
+    const { cam } = this, view = Math.min(this.w - this.inset.left - this.inset.right, this.h);
     let best: Place = {};
     for (const b of this.space.bodies) {
       if (Math.hypot(cam.x - b.x, cam.y - b.y) > b.r * 1.2 || b.r * cam.z < view * 0.27) continue;
@@ -245,7 +245,7 @@ export class Scene {
     this.frame = this.dirty || pulses ? requestAnimationFrame(this.tick) : 0;
   };
 
-  private text(value: string, x: number, y: number, { size = 14, weight = 500, font = "Inter", color = INK.ink, align = "center", halo = true }: Label = {}) {
+  private text(value: string, x: number, y: number, { size = 14, weight = 500, font = "Outfit", color = INK.ink, align = "center", halo = true }: Label = {}) {
     const { g } = this;
     g.font = `${weight} ${size}px "${font}", sans-serif`;
     g.textAlign = align;
@@ -315,7 +315,7 @@ export class Scene {
       g.strokeStyle = INK.accent;
       g.lineWidth = 1.5;
       g.stroke();
-      if (!this.place.device) this.text("SENTINEL X", hub[0], hub[1] + size + 14, { size: 13, color: INK.soft, font: "Space Grotesk" });
+      if (!this.place.device) this.text("SENTINEL X", hub[0], hub[1] + size + 14, { size: 13, color: INK.soft, font: "Unbounded" });
     }
     for (const b of space.bodies) this.drawBody(b, time);
   }
@@ -382,7 +382,7 @@ export class Scene {
     // After all hexagons, so that none of them covers a name.
     for (const s of focus ? [focus] : R > 150 ? b.ships : []) {
       const [px, py] = this.on(b, s.angle, SHIP_R), size = focus ? 16 : 13, name = shorten(s.name.replace(/\.exe$/i, ""), 20);
-      g.font = `600 ${size}px "Inter", sans-serif`;
+      g.font = `600 ${size}px "Outfit", sans-serif`;
       this.text(name, focus ? Math.max(px, g.measureText(name).width / 2 + 10) : px, py + s.size * R + size * 0.85, { size, weight: 600 });
     }
     for (const s of b.signals) {
@@ -397,7 +397,7 @@ export class Scene {
       });
     }
     if (!chosen && R > 24 && !this.place.program && this.place.event === undefined) {
-      this.text(b.name, x, y + R * 1.08 + 16, { size: 16, weight: 600, font: "Space Grotesk" });
+      this.text(b.name, x, y + R * 1.08 + 16, { size: 16, weight: 600, font: "Unbounded" });
     }
   }
 

@@ -53,7 +53,7 @@ function ResourcePanel({ resource, use, now, fresh, device }: { resource: Resour
         </div>
       </div>
       {use.switches.length > 0 && (
-        <dl aria-label={`${title} switches in Windows`} className="mt-5 rounded-md bg-base px-3 py-1">
+        <dl aria-label={`${title} switches in Windows`} className="mt-5 rounded-md bg-panel px-4 py-2">
           {use.switches.map((s) => (
             <div key={s.label} className="flex justify-between gap-4 py-1.5 text-sm">
               <dt className="text-soft">{s.label}</dt>
@@ -93,7 +93,7 @@ function Computer({ d, now }: { d: Device; now: number }) {
       <div className="grid items-start gap-5 xl:grid-cols-3">
         {RESOURCES.map((r) => <ResourcePanel key={r} resource={r} use={resourceUse(inv.items, r)} now={now} fresh={fresh} device={d.name} />)}
       </div>
-      <p className={cx("max-w-[75ch] text-sm", fresh ? "text-faint" : "text-warn")}>
+      <p className={cx("max-w-[75ch] px-4 text-sm sm:px-5", fresh ? "text-faint" : "text-warn")}>
         Read on {d.name} {ago(inv.collected_at, now).toLowerCase()}. {!fresh && "It is not reporting right now, so newer uses are missing. "}{inv.detail}
       </p>
     </section>
@@ -123,12 +123,12 @@ export function PrivacyGuard({ devices }: { devices: Device[] }) {
         </Panel>
       )}
       {computers.length > 1 && (
-        <div role="group" aria-label="Computer" className="flex flex-wrap gap-2">
-          {computers.map((d) => <Button key={d.id} aria-pressed={d === device} className={d === device ? "border-accent! bg-raised" : ""} onClick={() => setChosen(d.id)}>{d.name}</Button>)}
+        <div role="group" aria-label="Computer" className="flex flex-wrap gap-2 px-4 sm:px-5">
+          {computers.map((d) => <Button key={d.id} aria-pressed={d === device} className={d === device ? "bg-accent! text-accent-ink!" : ""} onClick={() => setChosen(d.id)}>{d.name}</Button>)}
         </div>
       )}
       <Computer key={device.id} d={device} now={now} />
-      <p className="max-w-[75ch] text-sm text-faint">
+      <p className="max-w-[75ch] px-4 text-sm text-faint sm:px-5">
         SENTINEL X reads Windows&apos; own record. It never uses the camera, microphone or location itself, and it does not change these switches. A cover over the camera is the one protection no program can get around.
       </p>
     </div>

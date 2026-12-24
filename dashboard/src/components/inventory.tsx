@@ -208,17 +208,17 @@ export function InventoryModule({ devices, module }: { devices: Device[]; module
   const computers = devices.filter((d) => d.platform !== "android");
   const device = computers.find((d) => d.id === chosen) ?? computers.find((d) => d.platform === "windows") ?? computers[0];
   if (!device) return <Panel title="No computer enrolled"><p className="text-soft">Enroll a computer in Device Manager to see its data here.</p></Panel>;
-  const picked = (on: boolean) => (on ? "border-accent! bg-raised" : "");
+  const picked = (on: boolean) => (on ? "bg-accent! text-accent-ink!" : "");
   return (
     <div className="space-y-5">
       {computers.length > 1 && (
-        <div role="group" aria-label="Computer" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Computer" className="flex flex-wrap gap-2 px-4 sm:px-5">
           {computers.map((d) => <Button key={d.id} aria-pressed={d === device} className={picked(d === device)} onClick={() => setChosen(d.id)}>{d.name}</Button>)}
         </div>
       )}
       {module === "windows" && device.platform === "windows" && <Defender device={device} />}
       {kinds.length > 1 && (
-        <div role="group" aria-label="List" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="List" className="flex flex-wrap gap-2 px-4 sm:px-5">
           {(["changes", ...kinds] as const).map((k) => (
             <Button key={k} aria-pressed={k === view} className={picked(k === view)} onClick={() => setView(k)}>{k === "changes" ? "Changes" : KIND[k]}</Button>
           ))}

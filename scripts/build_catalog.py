@@ -21,7 +21,7 @@ MODULES = [
     (
         "overview",
         "Command Center",
-        "Fly through your devices, their protection and their connections, or ask.",
+        "Your devices, their protection and their connections as islands, or ask.",
     ),
     ("devices", "Device Intelligence", "What each enrolled device is and can do."),
     ("android", "Android Security", "Security posture of enrolled Android phones."),
@@ -77,7 +77,7 @@ F = [
      "From signed heartbeats. Run on Linux, Windows Server and Windows 10, not yet on a real phone. Android hides total CPU use from apps."),
     ("activity", "overview", "Recent activity", "NOW", "WORKING", None, None,
      "Read from the tamper-evident audit log."),
-    ("fly", "overview", "Fly-through view", "NOW", "PARTIAL", "net.connections", "system.info",
+    ("fly", "overview", "Island city in 3D", "NOW", "PARTIAL", "net.connections", "system.info",
      "Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop."),
     ("rewind", "overview", "Rewind of connections", "NOW", "PARTIAL", "net.connections", None,
      "Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop."),

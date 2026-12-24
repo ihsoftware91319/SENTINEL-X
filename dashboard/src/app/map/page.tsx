@@ -8,7 +8,7 @@ import { AnalystPanel } from "@/components/analyst";
 import { AuditList } from "@/components/audit-list";
 import { DayStrip, LiveMap, NodeCard, Posture, RecentEvents } from "@/components/command";
 import { EnrollDialog } from "@/components/enroll-dialog";
-import { Button, Empty, ErrorNote, Loading, Panel } from "@/components/ui";
+import { Button, Empty, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import { api, type AuditPage, type SecurityEvent } from "@/lib/api";
 import { situation } from "@/lib/facts";
 import { useActions, useCatalog, useDetection, useDevices, useNow, useOpenEvents } from "@/lib/hooks";
@@ -36,14 +36,11 @@ export default function LiveMapPage() {
 
   return (
     <>
-      <div className="mb-4 flex min-h-9 items-center justify-between gap-4">
-        <h1 className="text-base font-medium text-soft">Live Map</h1>
-        <Button onClick={() => setEnrolling(true)}>Enroll a device</Button>
-      </div>
+      <PageHeader title="Live Map" action={<Button onClick={() => setEnrolling(true)}>Enroll a device</Button>} />
       {devices.error && <div className="mb-4"><ErrorNote error={devices.error} /></div>}
 
       {active.length === 0 ? (
-        <section className="frame mb-5 border border-line bg-panel">
+        <section className="mb-5">
           <Empty title="No devices are enrolled, so there is nothing to assess yet" action={<Button kind="primary" onClick={() => setEnrolling(true)}>Add your first device</Button>}>
             Install the agent on a computer you own and enroll it with a one-time code.
           </Empty>
@@ -131,7 +128,7 @@ export default function LiveMapPage() {
           <Panel title="What works today">
             <p className="text-soft">
               {count("WORKING")} of {features.length} features work, {count("PARTIAL")} work partly and {count("PLANNED")} are not built yet.
-              Modules marked Planned in the menu list what they will do and what your devices support.
+              Rooms marked Planned under All rooms say what they will do and what your devices support.
             </p>
           </Panel>
         )}

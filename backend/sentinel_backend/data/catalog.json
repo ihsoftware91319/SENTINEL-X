@@ -3,7 +3,7 @@
   {
    "id": "overview",
    "name": "Command Center",
-   "summary": "Fly through your devices, their protection and their connections, or ask."
+   "summary": "Your devices, their protection and their connections as islands, or ask."
   },
   {
    "id": "devices",
@@ -139,7 +139,7 @@
   {
    "id": "fly",
    "module": "overview",
-   "name": "Fly-through view",
+   "name": "Island city in 3D",
    "classification": "NOW",
    "state": "PARTIAL",
    "capability": {

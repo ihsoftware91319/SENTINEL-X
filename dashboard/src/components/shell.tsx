@@ -1,92 +1,110 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
-import {
-  Activity, AppWindow, BrainCircuit, Eye, FileLock2, FileSearch, FileText, Fingerprint, Flame, Gauge, LogOut, Laptop, Map as MapIcon, MapPin, Menu,
-  MonitorCog, Radar, Radio, Settings, Shield, ShieldAlert, Smartphone, UserCheck, Vault, Watch, Workflow, X,
-} from "lucide-react";
+import { LayoutGrid, LogOut, Radio, Shield, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useCatalog, useLive, useMe } from "@/lib/hooks";
+import { moduleHref, PAGES, spotOf, SPOTS } from "@/lib/places";
+import { placeHref } from "@/lib/space";
 import { AskBar } from "./ask-bar";
 import { Chime } from "./sound";
 import { Button, cx, ErrorNote } from "./ui";
 
-const HREF: Record<string, string> = {
-  overview: "/", map: "/map", devices: "/devices", manager: "/manager", settings: "/settings",
-};
-export const moduleHref = (id: string) => HREF[id] ?? `/m/${id}`;
-
-const GROUPS: [string, [id: string, icon: typeof Gauge, label: string][]][] = [
-  ["Monitor", [
-    ["overview", Gauge, "Command Center"], ["map", MapIcon, "Live Map"], ["devices", Laptop, "Device Intelligence"], ["network", Radar, "Network Radar"],
-    ["threats", ShieldAlert, "Threat Center"],
-  ]],
-  ["Endpoints", [
-    ["android", Smartphone, "Android Security"], ["windows", AppWindow, "Windows Security"],
-    ["apps", Shield, "Application Security"], ["firewall", Flame, "Firewall"],
-    ["files", FileLock2, "Ransomware and Files"], ["privacy", Eye, "Privacy Guard"],
-  ]],
-  ["Presence", [
-    ["biometric", Fingerprint, "Biometric Security"], ["sensors", Activity, "Sensor Intelligence"],
-    ["presence", UserCheck, "Owner Presence"], ["wearable", Watch, "Smartwatch Integration"],
-    ["antitheft", MapPin, "Anti-Theft"],
-  ]],
-  ["Respond", [
-    ["forensics", FileSearch, "Digital Forensics"], ["vault", Vault, "Secure Vault"],
-    ["analyst", BrainCircuit, "AI Analyst"], ["automation", Workflow, "Automation Center"], ["reports", FileText, "Reports"],
-  ]],
-  ["Manage", [["manager", MonitorCog, "Device Manager"], ["settings", Settings, "Settings"]]],
-];
-
-const PAGES = [...GROUPS.flatMap(([, items]) => items.map(([id, , title]) => ({ title, href: moduleHref(id) }))), { title: "Audit log", href: "/audit" }];
-
-const REVEAL = "lg:opacity-0 lg:transition-opacity lg:group-focus-within:opacity-100 lg:group-hover:opacity-100";
-
-function Nav({ onNavigate }: { onNavigate?: () => void }) {
-  const path = usePathname().replace(/\/$/, "") || "/";
+/** Modules without a single built feature. Their pages say what they will do. */
+function usePlanned() {
   const catalog = useCatalog();
   const built = new Set(catalog.data?.features.filter((f) => f.state !== "PLANNED").map((f) => f.module));
+  const own = new Set(catalog.data?.modules.map((m) => m.id));
+  return (id: string) => own.has(id) && !built.has(id);
+}
+
+/** Every page by name, on one screen. */
+function Rooms({ close }: { close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null), planned = usePlanned();
+  const path = usePathname().replace(/\/$/, "") || "/";
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
+  const link = "block min-h-11 py-2 text-lg leading-snug transition-colors hover:text-accent";
   return (
-    <nav aria-label="Main" className="space-y-3 px-3 pb-6">
-      {GROUPS.map(([group, items]) => (
-        <div key={group}>
-          <p className={cx("px-3 pb-1 text-xs whitespace-nowrap text-faint", REVEAL)}>{group}</p>
-          <ul>
-            {items.map(([id, Icon, label]) => {
-              const href = moduleHref(id);
-              const active = href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
-              const planned = catalog.data && id !== "map" && !built.has(id);
-              return (
-                <li key={id}>
-                  <Link
-                    href={href}
-                    onClick={onNavigate}
-                    aria-current={active ? "page" : undefined}
-                    className={cx(
-                      "flex min-h-9 items-center gap-4 rounded-md px-3 text-sm transition-colors",
-                      active ? "bg-raised font-medium text-ink shadow-[inset_2px_0_0_var(--color-accent)]" : "text-soft hover:bg-raised hover:text-ink",
-                    )}
-                  >
-                    <Icon size={18} aria-hidden className={cx("shrink-0", active ? "text-accent" : "text-faint")} />
-                    <span className={cx("min-w-0 flex-1 truncate", REVEAL)}>{label}</span>
-                    {planned && <span className={cx("text-xs text-faint", REVEAL)}>Planned</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+    <dialog ref={ref} aria-label="All rooms" onClose={close} onClick={(e) => { if ((e.target as Element).closest("a")) ref.current?.close(); }}
+      className="m-0 h-dvh max-h-none w-screen max-w-none bg-base p-5 text-ink sm:p-10">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 flex items-center justify-between gap-4">
+          <h2 className="text-2xl font-semibold sm:text-4xl">All rooms</h2>
+          <Button className="px-3" aria-label="Close" onClick={() => ref.current?.close()}><X size={18} aria-hidden /></Button>
         </div>
-      ))}
-    </nav>
+        <nav aria-label="Main" className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2 lg:col-span-4"><Link href="/" aria-current={path === "/" ? "page" : undefined} className={link}>Command Center</Link></div>
+          {SPOTS.map((s) => (
+            <div key={s.id}>
+              <p className="border-b border-line pb-1 text-accent">{s.name}</p>
+              <ul className="pt-1">
+                {s.rooms.map((r) => {
+                  const href = moduleHref(r.id);
+                  return <li key={r.id}><Link href={href} aria-current={path === href ? "page" : undefined} className={cx(link, path === href && "text-accent")}>{r.title}{planned(r.id) && <span className="block text-sm text-faint">Planned</span>}</Link></li>;
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+    </dialog>
+  );
+}
+
+/** The line at the bottom: the whole island, and one stop for each landmark. */
+function Horizon() {
+  const path = usePathname().replace(/\/$/, "") || "/", query = useSearchParams();
+  const [rooms, setRooms] = useState(false);
+  const line = useRef<HTMLUListElement>(null);
+  const home = path === "/", here = home ? (query.get("device") ? null : query.get("spot") ?? "") : spotOf(path)?.id ?? null;
+  useEffect(() => {
+    const ul = line.current, stop = ul?.querySelector<HTMLElement>("[aria-current]");
+    if (ul && stop) ul.scrollTo({ left: stop.offsetLeft - (ul.clientWidth - stop.offsetWidth) / 2 });
+  }, [here]);
+  const stop = (id: string, name: string) => {
+    const href = placeHref(id ? { spot: id } : {});
+    // On the island only the place changes, so nothing has to be loaded and the camera can fly.
+    const fly = (e: MouseEvent) => { if (!home || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (href !== `${location.pathname}${location.search}`) window.history.pushState(null, "", href); };
+    return <li key={id} className="shrink-0"><Link href={href} prefetch={false} onClick={fly} aria-current={here === id ? "location" : undefined} className="stop">{name}</Link></li>;
+  };
+  return (
+    <div className="shade-foot pointer-events-none fixed inset-x-0 bottom-0 z-20 pt-8 *:pointer-events-auto">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 pb-3 sm:px-5">
+        <nav aria-label="Island" className="min-w-0 flex-1">
+          <ul ref={line} className="relative flex overflow-x-auto pt-1 [scrollbar-width:none] lg:justify-center">{stop("", "Whole island")}{SPOTS.map((s) => stop(s.id, s.name))}</ul>
+        </nav>
+        <Button className="shrink-0 max-sm:px-3" aria-label="All rooms" onClick={() => setRooms(true)}><LayoutGrid size={17} aria-hidden /> <span className="max-sm:hidden">All rooms</span></Button>
+      </div>
+      {rooms && <Rooms close={() => setRooms(false)} />}
+    </div>
+  );
+}
+
+/** Where a page is: its landmark, and the other pages in it. */
+function Landmark({ path }: { path: string }) {
+  const spot = spotOf(path);
+  if (!spot) return null;
+  const clean = path.replace(/\/$/, "");
+  return (
+    <>
+      <div aria-hidden className="landmark absolute inset-x-0 top-0 -z-10 h-[26rem] bg-cover bg-[70%_center]" style={{ backgroundImage: `linear-gradient(90deg, rgb(6 47 60 / 0.92) 0, rgb(6 47 60 / 0.72) 45%, rgb(6 47 60 / 0.1)), url(/island/${spot.id}.webp)` }} />
+      <nav aria-label={spot.name} className="mb-5 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] *:shrink-0 sm:px-2">
+        <Link href={placeHref({ spot: spot.id })} className="flex min-h-10 items-center rounded-full px-3 text-accent hover:bg-base/50">{spot.name}</Link>
+        {spot.rooms.length > 1 && spot.rooms.map((r) => {
+          const href = moduleHref(r.id), on = clean === href || clean.startsWith(`${href}/`);
+          return <Link key={r.id} href={href} aria-current={on ? "page" : undefined} className={cx("flex min-h-10 items-center rounded-full px-4 transition-colors", on ? "bg-ink font-medium text-(--color-base)" : "bg-base/60 hover:bg-base")}>{r.title}</Link>;
+        })}
+      </nav>
+    </>
   );
 }
 
 function Brand() {
   return (
-    <span className="flex items-center gap-2 font-display font-semibold tracking-tight">
+    <span className="flex items-center gap-2 font-display text-sm font-semibold">
       <Shield size={18} className="text-accent" aria-hidden /> SENTINEL X
     </span>
   );
@@ -98,7 +116,6 @@ function SignedIn({ children }: { children: ReactNode }) {
   const path = usePathname();
   const client = useQueryClient();
   const live = useLive(me.isSuccess);
-  const [menu, setMenu] = useState(false);
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => {
     if (signedOut) router.replace("/login");
@@ -125,43 +142,28 @@ function SignedIn({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="lg:grid lg:min-h-screen lg:grid-cols-[4.25rem_minmax(0,1fr)]">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:rounded-md focus:bg-raised focus:px-3 focus:py-2">
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:m-2 focus:rounded-full focus:bg-raised focus:px-4 focus:py-2">
         Skip to content
       </a>
       <Chime />
-      {/* A slim rail of icons. It opens over the page while the pointer or the keyboard is in it. */}
-      <aside className="hidden lg:block">
-        <div className="group fixed inset-y-0 left-0 z-20 w-17 overflow-x-hidden overflow-y-auto border-r border-line bg-panel transition-[width] duration-200 [scrollbar-width:none] focus-within:w-68 hover:w-68">
-          <div className="w-68">
-            <div className="flex h-14 items-center gap-4 px-5.5">
-              <Shield size={22} className="shrink-0 text-accent" aria-hidden />
-            </div>
-            <Nav />
-          </div>
-        </div>
-      </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-line bg-base px-4 sm:px-6">
-          <Button kind="quiet" className="-ml-2 px-3 lg:hidden" aria-expanded={menu} aria-controls="mobile-nav" aria-label="Menu" onClick={() => setMenu(!menu)}>
-            {menu ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
-          </Button>
-          <span className="lg:hidden"><Brand /></span><span className="hidden font-display font-semibold lg:block">SENTINEL X</span>
-          <div className="ml-auto flex min-w-0 justify-center lg:flex-1"><AskBar pages={PAGES} /></div>
-          <span role="status" className="flex items-center gap-2 text-sm text-soft">
-            <Radio size={15} className={live ? "text-ok" : "text-warn"} aria-hidden /> <span className="sr-only sm:not-sr-only">{live ? "Live" : "Reconnecting"}</span>
-          </span>
-          <span className="hidden max-w-40 truncate border-l border-line pl-3 text-sm sm:block">{me.data.username}</span>
-          <Button kind="quiet" className="px-3" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
-            <LogOut size={17} aria-hidden />
-          </Button>
-        </header>
-        {menu && (
-          <div id="mobile-nav" className="border-b border-line bg-panel pt-4 lg:hidden"><Nav onNavigate={() => setMenu(false)} /></div>
-        )}
-        <main id="main" className={path === "/" ? "" : "mx-auto max-w-[96rem] p-4 sm:p-6"}>{children}</main>
-      </div>
-    </div>
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 p-3 *:pointer-events-auto sm:p-5">
+        <Link href="/" className="mr-auto flex min-h-10 items-center rounded-full bg-base/75 px-4"><Brand /></Link>
+        <AskBar pages={PAGES} />
+        <span role="status" className="flex min-h-10 items-center gap-2 rounded-full bg-base/75 px-3 sm:px-4">
+          <Radio size={16} className={live ? "text-ok" : "text-warn"} aria-hidden /> <span className="sr-only sm:not-sr-only">{live ? "Live" : "Reconnecting"}</span>
+        </span>
+        <Button className="bg-base/75 px-3! sm:px-4!" aria-label="Sign out" title={`Sign out ${me.data.username}`} onClick={() => void signOut()}>
+          <span className="max-w-32 truncate max-lg:hidden" aria-hidden>{me.data.username}</span> <LogOut size={17} aria-hidden />
+        </Button>
+      </header>
+      {path === "/" ? <main id="main">{children}</main> : (
+        <main id="main" className="relative isolate mx-auto min-h-dvh max-w-[90rem] overflow-x-clip px-1 pt-24 pb-36 sm:px-6 sm:pt-36">
+          <Landmark path={path} />{children}
+        </main>
+      )}
+      <Suspense><Horizon /></Suspense>
+    </>
   );
 }
 

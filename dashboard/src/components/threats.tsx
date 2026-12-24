@@ -122,9 +122,9 @@ export function ThreatCenter({ devices }: { devices: Device[] }) {
   const list = (level?: ThreatLevel) => <Events level={level} reviewed={reviewed} devices={devices} owner={owner} />;
   return (
     <div className="space-y-5">
-      <div role="group" aria-label="Events" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Events" className="flex flex-wrap gap-2 px-4 sm:px-5">
         {([["open", "To review"], ["incidents", incidents ? `Incidents (${incidents})` : "Incidents"], ["reviewed", "Reviewed"]] as const).map(([value, label]) => (
-          <Button key={value} aria-pressed={value === view} className={value === view ? "border-accent! bg-raised" : ""} onClick={() => setView(value)}>{label}</Button>
+          <Button key={value} aria-pressed={value === view} className={value === view ? "bg-accent! text-accent-ink!" : ""} onClick={() => setView(value)}>{label}</Button>
         ))}
       </div>
       {view === "incidents" ? <Incidents devices={devices} owner={owner} />

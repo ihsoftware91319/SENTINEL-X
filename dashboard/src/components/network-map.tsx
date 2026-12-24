@@ -54,7 +54,7 @@ export function NetworkMap({ device }: { device: Device }) {
     <Panel title={`Map of ${device.name}`} flush action={<span className={cx("text-sm", stale ? "text-warn" : "text-faint")}>{stale ? "Not live. Snapshot" : "Snapshot"} from {ago(inv.collected_at, now).toLowerCase()}</span>}>
       <dl className="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4">
         {([["Programs connected", programs.filter((p) => p.name !== null).length], ["Internet addresses", count("internet")], ["Local addresses", count("local")], ["Ports open to the network", open.length]] as const).map(([label, n]) => (
-          <div key={label} className="flex flex-col-reverse justify-end bg-panel px-4 py-3 sm:px-5">
+          <div key={label} className="flex flex-col-reverse justify-end bg-base px-4 py-3 sm:px-5">
             <dt className="text-sm text-soft">{label}</dt><dd className="font-display text-xl font-semibold">{n}</dd>
           </div>
         ))}

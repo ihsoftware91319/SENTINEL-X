@@ -24,7 +24,7 @@ export interface Count { label: string; value: number | undefined; of?: number; 
 export function Posture({ state, headline, detail, counts }: { state: Check["state"]; headline: string; detail: string; counts: Count[] }) {
   const [tone, Icon] = STATE[state];
   return (
-    <section aria-label="Security posture" className="mb-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+    <section aria-label="Security posture" className="mb-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-5 px-4 sm:px-5">
       <div className="min-w-0">
         <p className={cx("flex items-center gap-2 text-sm", tone)}><Icon size={16} aria-hidden /> {POSTURE[state]}</p>
         <p className="font-display text-3xl leading-tight font-semibold sm:text-4xl">{headline}</p>
@@ -72,7 +72,7 @@ export function LiveMap({ devices, rows, events, now }: { devices: Device[]; row
     : program ? `${programTitle(program)}: ${plural(program.peers.length, "address", "addresses")}, ${plural(program.connections, "connection")}.`
     : null;
   return (
-    <section aria-label="Live map" className="frame min-w-0 border border-line bg-base">
+    <section aria-label="Live map" className="min-w-0">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pt-3 text-sm">
         {computers.length > 1 ? (
           <div role="group" aria-label="Computer on the map" className="flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ export function LiveMap({ devices, rows, events, now }: { devices: Device[]; row
 export function NodeCard({ device: d, rows, now }: { device: Device; rows: Coverage[]; now: number }) {
   const checks = nodeChecks(d, rows, now);
   return (
-    <li className="frame min-w-0 border border-line bg-panel p-4 sm:p-5">
+    <li className="min-w-0 p-4 sm:p-5">
       <div className="flex items-center gap-4">
         <NodeMark node={{ device: d, checks }} />
         <div className="min-w-0 flex-1">

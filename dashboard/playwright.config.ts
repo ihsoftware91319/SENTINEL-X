@@ -5,5 +5,6 @@ export default defineConfig({
   timeout: 60_000,
   workers: 1,
   reporter: "list",
-  use: { trace: "retain-on-failure" },
+  // The island needs WebGL, which a computer without a graphics card draws in software.
+  use: { trace: "retain-on-failure", launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] } },
 });
