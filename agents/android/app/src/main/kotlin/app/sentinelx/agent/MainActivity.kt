@@ -10,11 +10,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
@@ -219,21 +216,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun forget() = work { reporter.forget() }
 }
 
-/** The master plan's colours. */
-private val Colors = darkColorScheme(
-    primary = Color(0xFF18B8D5), onPrimary = Color(0xFF090D14), background = Color(0xFF090D14), surface = Color(0xFF090D14),
-    onSurface = Color(0xFFE4EDF5), onBackground = Color(0xFFE4EDF5), surfaceContainer = Color(0xFF151E2B),
-    onSurfaceVariant = Color(0xFFA6B3C2), outline = Color(0xFF8292A5), outlineVariant = Color(0xFF1C2938),
-    error = Color(0xFFF06470), tertiary = Color(0xFFE7AD52), secondary = Color(0xFF37C98A),
-)
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         setContent {
-            MaterialTheme(Colors) {
+            Look {
                 Surface(Modifier.fillMaxSize()) { App() }
             }
         }

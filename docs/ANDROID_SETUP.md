@@ -86,7 +86,8 @@ accepts only the same computer, so nobody else can take its place.
 ## Please check on your phone
 
 - [ ] The app opens and the first check finishes
-- [ ] The Apps tab shows the right store for your apps. If apps from the phone's own store are called unknown, that is a mistake to report.
+- [ ] The island turns smoothly under your finger, and the flight to a landmark does not stutter
+- [ ] Apps shows the right store for your apps. If apps from the phone's own store are called unknown, that is a mistake to report.
 - [ ] A notification appears for something important
 - [ ] No gap is shown after a night with the screen off
 - [ ] It enrolls, and the dashboard shows where the device key is held

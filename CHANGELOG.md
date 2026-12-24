@@ -2,7 +2,8 @@
 
 ## 0.12.0 (unreleased)
 
-A new look: SENTINEL X is an island city in 3D. Update with `bash scripts/setup.sh`. The agent stays as it is.
+A new look: SENTINEL X is an island city in 3D. Update with `bash scripts/setup.sh`, and
+install the new app. The agent checks the same things as before.
 
 - The Command Center is a city on the sea. Its landmarks lead to every part of SENTINEL X, and each of your
   devices is an island beside it, with its programs as towers, its walls as shields and its connections as boats.
@@ -12,6 +13,10 @@ A new look: SENTINEL X is an island city in 3D. Update with `bash scripts/setup.
 - Rewind, calm mode and sounds are round buttons on the picture.
 - A computer that draws it slowly gets fewer pixels first, and then a picture that stands still. Without 3D
   in the browser, the earlier flat drawing appears. Both show the same facts.
+- Phone app: the same city, which you turn with a finger. Safety, Guard, Apps, Laptop and Phone are its landmarks.
+  The first screen lists what is open, who probably has the phone, and when the laptop was last reached.
+- The city on the phone is a set of pictures drawn beforehand, because a cheap phone is too slow for live 3D.
+  Its shield is whole, cracked or broken by what the last check found, and missing before the first check.
 
 ## 0.11.0 (unreleased)
 

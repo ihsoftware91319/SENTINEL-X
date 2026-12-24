@@ -7,12 +7,14 @@ import android.app.NotificationManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +22,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -67,6 +71,7 @@ abstract class ScreenTest {
 
 private fun ScreenTest.shot(name: String) {
     System.getenv("SCREENSHOT_DIR")?.let { dir ->
+        Thread.sleep(500) // The pictures of the island are read on another thread.
         File(dir, "$name.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -99,6 +104,10 @@ class SafetyScreenTest : ScreenTest() {
         waitFor("Torch has no icon but may use sensitive data")
         waitFor("No screen lock is set")
         waitFor("Last check just now")
+        waitFor("The anti-theft guard is off")
+        shot("android-island")
+        compose.onNodeWithText("Safety").performClick()
+        waitFor("Looked at: ")
         shot("android-safety")
         val shown = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
         assertEquals(1, shown.size)
@@ -117,6 +126,9 @@ class SafetyScreenTest : ScreenTest() {
             .assertTextContains("No screen lock is set", substring = true)
         compose.onAllNodesWithText("Nothing found").assertCountEquals(0)
         shot("android-reviewed")
+        compose.onNodeWithText("Island").performClick()
+        waitFor("The anti-theft guard is off")
+        shot("android-island-calm")
         compose.onNodeWithText("Apps").performClick()
         waitFor("1 app, 1 not from a known store")
         waitFor("SENTINEL X does not judge or count itself. It did not come from a known store either")
@@ -132,7 +144,12 @@ class GuardScreenTest : ScreenTest() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         shadowOf(app.getSystemService(SensorManager::class.java)).addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
         ActivityScenario.launch(MainActivity::class.java)
-        compose.onNodeWithText("Guard").performClick()
+        // The name on the picture is only for touch, so it is tapped by its place.
+        waitFor("The anti-theft guard is off")
+        compose.onRoot().performTouchInput {
+            val spot = Turntable.place(Stop.GUARD, Stop.GUARD.top, Turntable.HOME)
+            click(Offset(spot.x * width, spot.y * width * Turntable.RATIO - 12.dp.toPx()))
+        }
         waitFor("Anti-theft is off")
         shot("android-guard-off")
         assertFalse(WatchState(app).on)
