@@ -21,6 +21,7 @@
 | Password guessing against the computer | Rule on failed sign-ins | Yes, with made-up lists | Slow guessing, and Windows not recording failures |
 | Malware that starts with Windows | Rules on folders and commands | Yes, with made-up lists | Malware in a normal folder with a plain command |
 | Ransomware on the computer | Warning after about ten files, on the computer itself | Yes, with made-up files, never with real ransomware | The first files, and the limits in the security model. Keep a backup that is not plugged in. |
+| A program listens or watches secretly | Notice of a first or odd use, from Windows' record | Yes, with made-up entries | Programs that bypass or erase the record, and websites inside the browser |
 | Names of private files reach the backend or the online AI | Rules get neutral labels and counts only | Yes | Labels show that you watch, say, Documents |
 | A compromised device hides or floods events | At most 500 open events per device | Yes | A device can always leave things out |
 | A threat database is hostile or broken | Fixed addresses, no redirects, size limit, strict reading | Yes, with stand-ins | It can still lie about an address |

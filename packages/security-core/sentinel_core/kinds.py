@@ -21,6 +21,7 @@ class InventoryKind(StrEnum):
     SECURITY_LOG = "security_log"
     DEFENDER = "defender"
     FIREWALL = "firewall"
+    PRIVACY = "privacy"
 
 
 class ThreatLevel(StrEnum):

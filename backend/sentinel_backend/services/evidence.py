@@ -187,6 +187,8 @@ def _said(value: Any) -> str:
 
 def _change(c: DeviceChange, name: str) -> str:
     thing = _THING.get(c.kind, c.kind)
+    if c.kind == InventoryKind.PRIVACY:
+        thing = f"{(c.after or c.before or {}).get('resource', 'privacy')} access"
     text = f"On {name}, {thing} {c.change}: {clean(c.name)}."
     if c.before and c.after:
         # Only what differs. The same command twice would look like a change of the command.
@@ -210,6 +212,10 @@ _LISTED = {
     InventoryKind.SERVICES: ("Service", ("name", "display_name", "state", "start_type", "path")),
     InventoryKind.STARTUP: ("Startup item", ("name", "source", "command", "enabled")),
     InventoryKind.SOFTWARE: ("Installed program", ("name", "version", "publisher")),
+    InventoryKind.PRIVACY: (
+        "Camera, microphone or location access",
+        ("name", "resource", "access", "in_use", "last_start", "last_stop", "path"),
+    ),
 }
 
 # --- Selecting -----------------------------------------------------------------------------
@@ -218,6 +224,7 @@ _READS = {
     "processes": "running programs", "connections": "network connections", "services": "services",
     "startup": "startup items", "security_log": "sign-ins and accounts",
     "defender": "what Microsoft Defender detected",
+    "privacy": "camera, microphone and location use",
 }  # fmt: skip
 
 
@@ -454,8 +461,10 @@ def _add_named(ev: Evidence, db: Session, device_id: str, name: str, words: list
     ):
         label, fields = _LISTED[InventoryKind(row.kind)]
         hits = 0
-        for item in row.items:
+        # The latest use first, because the question is about that. Other lists keep their order.
+        for item in sorted(row.items, key=lambda i: i.get("last_start") or "", reverse=True):
             own = str(item.get("name") or item.get("process") or "").lower()
+            own += f" {item.get('resource', '')}"
             shown = str(item.get("display_name") or "").lower()
             if not any(w in own or w in shown or w == item.get("remote_address") for w in words):
                 continue

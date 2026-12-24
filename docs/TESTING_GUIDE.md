@@ -15,7 +15,7 @@ cd dashboard && npx playwright install chromium
 | `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq |
 | `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
-| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning, and plays a program that uses the microphone. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
 
@@ -29,6 +29,22 @@ run on an emulated phone, here Android 9:
 ```bash
 bash scripts/test-emulator.sh 28
 ```
+
+## Report for 0.11.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 402 passed, 1 skipped (Windows only) | 403 passed |
+| Agent | 159 passed, 29 skipped (Windows only) | 188 passed |
+| Dashboard unit | 50 passed | 50 passed |
+| End to end | 1 scenario passed | runs in CI |
+
+The record of camera, microphone and location use was made up: in memory on Linux, and as real registry keys in a key of
+our own on Windows Server. The layout follows published descriptions, because Microsoft does not document it.
+
+The machine's own record was readable on Windows Server and held no use.
+
+Not tested: Windows 10 or 11, a real camera or microphone, and a real call.
 
 ## Report for 0.10.0
 

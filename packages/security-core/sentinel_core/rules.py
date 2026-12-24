@@ -10,7 +10,7 @@ import re
 from collections import defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .kinds import EvidenceClass, InventoryKind, ThreatLevel
@@ -69,6 +69,8 @@ PROTECTION = "protection"
 # Not a list that is sent either: counts from the files the owner chose to watch. The names of the
 # files are left out here, because what a rule says also reaches the dashboard.
 FILES = "files"
+# The one rule that is only unusual and still shows a notification.
+FIRST_USE = "privacy.first_use"
 
 
 def rule(id: str, name: str, *kinds: str) -> Callable[[Check], Check]:
@@ -771,6 +773,71 @@ def _kept(lists: Lists) -> Iterator[Finding]:
                 ("New files", i["added"] or None),
             ),
             (i["key"], i["day"]),
+        )  # fmt: skip
+
+
+# --- Camera, microphone and location ------------------------------------------------------
+
+# Windows remembers a use for years. Without a limit, an old event that was purged would come back.
+RECENT_USE = timedelta(days=30)
+_SETTINGS = "Settings, Privacy, {}"
+
+
+def _uses(lists: Lists, field: str) -> Iterator[tuple[Item, datetime, str]]:
+    """Programs whose time in `field` is recent: item, that time, and why the program is odd."""
+    for i in lists.items:
+        if i["entry"] == "switch" or not i[field]:
+            continue
+        at = datetime.fromisoformat(i[field])
+        if at < datetime.now(UTC) - RECENT_USE:
+            continue
+        path = plain(i["path"])
+        odd = ""
+        if folder := drop_folder(path):
+            odd = f"It runs from {folder}, a folder that any program can write to."
+        elif i["name"].lower() in _SCRIPT_TOOLS:
+            odd = "This is a script or system tool, which has no use for it by itself."
+        yield i, at, odd
+
+
+@rule(
+    "privacy.odd_program",
+    "A script tool, or a program in a temporary, download or public folder, used the camera, "
+    "microphone or location",
+    InventoryKind.PRIVACY,
+)
+def _odd_program(lists: Lists) -> Iterator[Finding]:
+    for i, at, odd in _uses(lists, "last_start"):
+        if not odd:
+            continue
+        what = i["resource"]
+        yield Finding(
+            UNUSUAL if what == "location" else SUSPICIOUS, INFERRED,
+            f"An unusual program used your {what}: {i['name']}",
+            f"{odd} Spying programs do this. So does a program you downloaded and run without "
+            "installing it.",
+            "If you did not start it yourself, close it, scan the file with Microsoft Defender and "
+            f"turn off access under {_SETTINGS.format(what.capitalize())}.",
+            known(("File", i["path"]), ("Program", i["name"])), (i["key"],),
+            first_at=at, last_at=at, subjects=about(file=i["path"]),
+        )  # fmt: skip
+
+
+@rule(FIRST_USE, "A first use of the camera or microphone by a program", InventoryKind.PRIVACY)
+def _first_use(lists: Lists) -> Iterator[Finding]:
+    for i, at, odd in _uses(lists, "first_use_at"):
+        what = i["resource"]
+        # Location is asked for by many parts of Windows. The list shows it, without an event.
+        if odd or what == "location":
+            continue
+        yield Finding(
+            UNUSUAL, OBSERVED, f"{i['name']} used your {what} for the first time",
+            "Windows recorded this use, and SENTINEL X had not seen one by this program before. "
+            "That is normal for a program you have just started to use for calls or recordings.",
+            "If you expected it, mark it as expected. If not, close the program, turn off access "
+            f"under {_SETTINGS.format(what.capitalize())} and find out what installed it.",
+            known(("Program", i["name"]), ("File", i["path"])), (i["key"],),
+            first_at=at, last_at=at, subjects=about(file=i["path"]),
         )  # fmt: skip
 
 

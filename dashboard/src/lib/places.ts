@@ -21,7 +21,7 @@ export const SPOTS: Spot[] = [
     room("wearable", "Smartwatch Integration", "What your watch can add")] },
   { id: "apps", name: "Programs", about: "The blocks of the city. What is installed, what runs and what starts by itself.", rooms: [
     room("windows", "Windows Security", "Programs, services, startup items and changes"), room("android", "Android Security", "The security of your phones"),
-    room("apps", "Application Security", "What the apps on your phone may do")] },
+    room("apps", "Application Security", "What the apps on your phone may do"), room("privacy", "Privacy Guard", "Who used the camera, the microphone and the location")] },
   { id: "threats", name: "Threats", about: "The watchtower. Fixed rules look for trouble and say what they saw.", rooms: [
     room("threats", "Threat Center", "Events to review, incidents and the rules"), room("forensics", "Digital Forensics", "Evidence, kept so that it can be checked later")] },
   { id: "analyst", name: "Analyst", about: "The observatory. It explains your records, and nothing changes before you agree.", rooms: [

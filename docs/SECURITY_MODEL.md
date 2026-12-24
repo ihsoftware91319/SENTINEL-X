@@ -19,6 +19,7 @@
 | Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
 | Checks without the backend | The agent judges, records and alerts by itself. A false or silent backend cannot stop that. |
 | Watched files | Off until you choose folders on the computer itself. Read only. Names and contents stay there; the backend gets counts and neutral labels. |
+| Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
@@ -46,6 +47,9 @@
   kinds of files that turn into noise. It misses ransomware that leaves the start of each file intact, damages
   fewer than ten files an hour, writes its output as text, only deletes files, or works outside the folders you chose. It
   does not see which program did it, nor what happened while the agent was not running.
+- **Privacy Guard knows what Windows recorded, not more.** Windows keeps only the latest use of each program. A
+  program with its own driver may stay out of the record, and one that runs as you can erase its entry. A website shows up
+  as the browser. Only the account the agent runs in is read.
 - **The names of affected and kept files are stored on the computer unencrypted,** in the agent's folder. The names of
   affected files go after 90 days, or when 2,000 newer ones exist.
 - **Files that exist only in the cloud are not opened,** because that would download them, so they are not judged.

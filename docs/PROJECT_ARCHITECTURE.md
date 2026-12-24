@@ -143,6 +143,20 @@ flowchart LR
 | No decoy files | They would clutter your folders, and the rule needs few files anyway |
 | It never stops a program or changes a file | It cannot tell which program did it, and a wrong guess would lose your work |
 
+## Privacy Guard
+
+`privacy.py` reads the registry key `CapabilityAccessManager\ConsentStore`, for the computer and for the account.
+
+| Decision | Reason |
+|---|---|
+| Read Windows' record instead of watching devices | Watching would need a driver or administrator rights |
+| A use without an end counts only while its program runs | Windows writes no end after a crash, and "in use" would stay forever |
+| Folders with a version number count as one | Many programs move to a new folder with each update |
+| The agent remembers which programs it has seen, in `history.db` | "For the first time" must also work without the backend |
+| Uses older than 30 days make no event | Windows keeps them for years, and purged events would come back |
+| Location makes no first-use event | Many parts of Windows ask for it |
+| It does not switch a permission off | Changes need an approval and an undo, and Windows has its own page for it |
+
 ## A phone that protects itself
 
 The Android app has the same parts: `Apps.kt` reads, `Rules.kt` judges, `History.kt` keeps events in

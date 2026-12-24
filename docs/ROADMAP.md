@@ -69,6 +69,11 @@
 - [x] File integrity: chosen files and folders, the hosts file and PowerShell's start script
 - [x] Ransomware and Files in the dashboard, without file or folder names
 
+## Done in 0.11.0
+
+- [x] Privacy Guard: who may use the camera, microphone and location, and when they last did, on the computer itself
+- [x] A notification for a first use of the camera or microphone, and for an odd program
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -86,6 +91,7 @@
 - [ ] See whether the Qube appears among the paired devices and whether connecting is noticed
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
   a false alarm
+- [ ] On the Windows 10 laptop: compare `sentinel-agent privacy` with Settings, Privacy, and see the notification of a first use
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -102,8 +108,9 @@ phase 7), so the order is:
    needs the watch test in [COMPATIBILITY.md](COMPATIBILITY.md) first. Until then any paired Bluetooth
    device can be chosen as a sign. Locking, location and remote actions are left out on purpose.
 5. **File integrity and ransomware warning.** Built in 0.10.0, still to be tried on the Windows 10 laptop.
-6. **Privacy guard, forensics timeline, reports, vault**
-7. **Design pass:** the screens that are still missing. Screens for a
+6. **Privacy Guard.** Built in 0.11.0 for computers, still to be tried on the Windows 10 laptop.
+7. **Forensics timeline, reports, vault**
+8. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan
@@ -114,7 +121,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | Section of the plan | State | What exists, and what is missing |
 |---|---|---|
 | 1. Core vision | Partly | The twelve goals are covered by the sections below |
-| 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start, file integrity. Missing: checks before you sign in |
+| 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start, file integrity, camera and microphone use. Missing: checks before you sign in |
 | 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm and owner presence. Missing: network, biometric lock |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
@@ -127,7 +134,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: reports, comparison over longer times |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
-| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity. Missing: the other eight. |
+| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard. Missing: the other seven. |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
 | 13. Colours | Replaced | The owner chose a new look on 2026-12-24. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). |
@@ -171,7 +178,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 14. Threat Center | Done | |
 | 15. Threat Investigation | Partly | Incidents with evidence and notes |
 | 16. Firewall Control | Done | |
-| 17. Privacy Guard | Not started | |
+| 17. Privacy Guard | Done | For computers. Android does not tell which other app uses the camera. Permissions are changed in Windows |
 | 18. Ransomware and File Integrity | Done | Folders are chosen on the computer, not here |
 | 19. Biometric Security Center | Not started | |
 | 20. Sensor Fusion Studio | Partly | Sensor list, and which sensors answered on the phone |

@@ -13,6 +13,21 @@ A new look: SENTINEL X is an island city in 3D. Update with `bash scripts/setup.
 - A computer that draws it slowly gets fewer pixels first, and then a picture that stands still. Without 3D
   in the browser, the earlier flat drawing appears. Both show the same facts.
 
+## 0.11.0 (unreleased)
+
+Privacy Guard for the computer. Update with `bash scripts/setup.sh`. The app stays as it is.
+
+- Agent: reads every minute which programs may use the camera, microphone and location, and when they last did,
+  from the record Windows keeps for its own Settings pages. No administrator rights needed.
+- A notification when a program uses the camera or microphone for the first time. What was in the record at the
+  first look is the starting point. An update of a program does not count as a new one.
+- A warning when a script tool, or a program in a temporary, download or public folder, uses them.
+- "In use now" is shown only while the program that began the use still runs, because Windows writes no end after
+  a crash.
+- `sentinel-agent privacy` shows the same on the computer, without the dashboard.
+- Dashboard: a new page, Privacy Guard. Changed permissions appear in the list of changes.
+- It only reads. It never uses the camera or microphone, and does not change a permission.
+
 ## 0.10.0 (unreleased)
 
 Ransomware early warning and file integrity for the computer. Update with `bash scripts/setup.sh`. The app stays as it is.

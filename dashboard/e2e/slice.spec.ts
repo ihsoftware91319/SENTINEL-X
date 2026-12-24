@@ -229,7 +229,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.goto(`${base}/manager`);
     await page.getByRole("button", { name: "Enroll a device" }).click();
     const code = /--code (\S+)/.exec(await page.locator("dialog code").first().innerText())![1]!;
-    windows = spawn(join(bin, "python"), [join(process.cwd(), "e2e", "windows.py"), base, code], { stdio: ["pipe", "ignore", "inherit"] });
+    windows = spawn(join(bin, "python"), [join(process.cwd(), "e2e", "windows.py"), base, code, join(dir, "game")], { stdio: ["pipe", "ignore", "inherit"] });
     await expect(page.getByText("Stand-in PC is enrolled")).toBeVisible();
     await page.getByRole("button", { name: "Done" }).click();
 
@@ -546,10 +546,10 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(23);
+    expect(await links.count()).toBe(24);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 23; n++) {
+    for (let n = 0; n < 24; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
@@ -603,9 +603,26 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     expect(await local("watch", "report")).toContain("Salary 3.pdf");
   });
 
+  await test.step("who used the camera and microphone, and an odd program that did", async () => {
+    await page.goto(`${base}/m/privacy`);
+    // On Windows this machine is a Windows computer too, and shown first.
+    await page.getByRole("button", { name: "Stand-in PC" }).click();
+    await expect(page.getByText("In use now").first()).toBeVisible();
+    const mic = page.getByRole("list", { name: "Microphone use on Stand-in PC" });
+    await expect(mic.getByRole("listitem").first()).toContainText("calls.exe");
+    await expect(mic).not.toContainText("free-game.exe");
+    writeFileSync(join(dir, "game"), "");
+    await expect(mic).toContainText("free-game.exe", { timeout: 30_000 });
+    await expect(page.getByText("An unusual program used your microphone: free-game.exe")).toBeVisible();
+    await expect(page.locator("dl", { hasText: "Desktop programs" })).toHaveCount(3);
+    await shot(page, "43-privacy");
+    await page.getByRole("button", { name: "E2E machine" }).click();
+    await expect(process.platform === "win32" ? page.getByRole("heading", { name: "Microphone" }) : page.getByText("This list exists only for Windows.")).toBeVisible();
+  });
+
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/automation", "/m/analyst"]) {
+    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/privacy", "/m/automation", "/m/analyst"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
@@ -615,6 +632,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       if (path === "/m/network") await shot(page, "28-mobile-radar");
       if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
       if (path === "/m/files") await shot(page, "42-mobile-files");
+      if (path === "/m/privacy") await shot(page, "44-mobile-privacy");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
       if (path === "/m/analyst") await shot(page, "27-mobile-analyst");
     }

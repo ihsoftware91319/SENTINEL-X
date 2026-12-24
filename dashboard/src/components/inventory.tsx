@@ -11,7 +11,7 @@ import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 
 const MAX_ROWS = 200;
 const KIND: Record<InventoryKind, string> = {
-  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts", defender: "Defender detections", firewall: "Firewall rules",
+  processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts", defender: "Defender detections", firewall: "Firewall rules", privacy: "Camera, microphone and location",
 };
 
 type Column = [title: string, cell: (i: Item, now: number) => ReactNode];
@@ -80,6 +80,10 @@ const COLUMNS: Record<InventoryKind, Column[]> = {
     // Windows adds this mask to a single address, where it means nothing more.
     ["Other side", (i) => (i.remote_addresses ? <span className="break-all">{String(i.remote_addresses).replaceAll("/255.255.255.255", "")}</span> : "Any")],
     ["Program", (i) => (i.program ? path(i.program) : i.service ? `Service ${i.service}` : "Any")],
+  ],
+  privacy: [
+    ["Program", (i) => i.name], ["Used", (i) => i.resource], ["Access", (i) => text(i.access)],
+    ["Latest use", (i, now) => (i.last_start === null ? "None recorded" : ago(String(i.last_start), now))], ["File", (i) => path(i.path)],
   ],
   software: [
     ["Program", (i) => i.name], ["Version", (i) => (i.version ? i.version : <span className="text-faint">Not stated</span>)],

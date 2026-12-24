@@ -61,9 +61,18 @@ timeout 120 "$adb" install "$out/release/app-release.apk"
 "$adb" logcat -c
 "$adb" shell am start -W -n "$app/.MainActivity"
 sleep 15
+# Android can answer "null root node" for a moment although the app is on the screen, and then writes no file.
+read_screen() {
+  for _ in 1 2 3 4 5; do
+    "$adb" shell "rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml >/dev/null; test -s /sdcard/screen.xml" && return
+    sleep 3
+  done
+  echo "the screen could not be read" >&2
+  return 1
+}
 # The emulated screen is small, so scroll and read it in parts.
 for _ in 1 2 3 4; do
-  "$adb" shell uiautomator dump /sdcard/screen.xml >/dev/null
+  read_screen
   "$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | sed -n 's/.* text="\([^"][^"]*\)".*/\1/p' | tee -a "$work/screen.txt"
   "$adb" shell input swipe 160 540 160 160 400
 done

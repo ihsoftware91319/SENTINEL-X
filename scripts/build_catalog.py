@@ -52,6 +52,11 @@ MODULES = [
         "Ransomware and Files",
         "Warns when files in folders you choose are made unreadable, or change when they should not.",
     ),
+    (
+        "privacy",
+        "Privacy Guard",
+        "Which programs may use the camera, microphone and location, and when they last did.",
+    ),
     ("forensics", "Digital Forensics", "Timelines and evidence."),
     ("vault", "Secure Vault", "Encrypted file storage."),
     ("analyst", "AI Analyst", "Local-first explanation of recorded evidence."),
@@ -198,6 +203,14 @@ F = [
     ("fim", "files", "File integrity monitoring", "NOW", "PARTIAL", "files.watch", None,
      ("Reports any change to files or folders you name, and to the Windows hosts file and PowerShell's start script. "
      "Tested on Linux and Windows Server, not yet on the laptop.")),
+    ("privacy-use", "privacy", "Camera, microphone and location use", "LIMITED", "PARTIAL", "privacy.usage", None,
+     ("Read every minute from the record Windows keeps, with the switches in Windows Settings. Windows keeps only the "
+     "latest use of each program, and may not see a program that brings its own driver. Only for the account the agent "
+     "runs in. Tested with made-up entries on Windows Server, not yet on the laptop.")),
+    ("privacy-warn", "privacy", "Notice of a first or odd use", "LIMITED", "PARTIAL", "privacy.usage", None,
+     ("A notification when a program uses the camera or microphone for the first time, or when a script tool or a "
+     "program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. "
+     "Not yet seen on the laptop.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PLANNED", None, None, ""),
     ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,

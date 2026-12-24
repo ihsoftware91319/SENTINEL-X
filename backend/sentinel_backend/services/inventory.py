@@ -18,6 +18,7 @@ WATCHED: dict[str, tuple[str, ...]] = {
     InventoryKind.SERVICES: ("start_type", "path", "account"),
     InventoryKind.STARTUP: ("command", "user", "enabled"),
     InventoryKind.SOFTWARE: ("name", "version", "publisher"),
+    InventoryKind.PRIVACY: ("access",),
 }
 
 

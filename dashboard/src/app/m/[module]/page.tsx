@@ -2,7 +2,7 @@ import { ModuleView } from "./view";
 
 const PAGES = [
   "android", "windows", "network", "threats", "biometric", "sensors", "presence", "wearable",
-  "antitheft", "apps", "firewall", "files", "forensics", "vault", "analyst", "automation", "reports",
+  "antitheft", "apps", "firewall", "files", "privacy", "forensics", "vault", "analyst", "automation", "reports",
 ];
 
 export const dynamicParams = false;

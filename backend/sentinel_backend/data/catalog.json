@@ -71,6 +71,11 @@
    "summary": "Warns when files in folders you choose are made unreadable, or change when they should not."
   },
   {
+   "id": "privacy",
+   "name": "Privacy Guard",
+   "summary": "Which programs may use the camera, microphone and location, and when they last did."
+  },
+  {
    "id": "forensics",
    "name": "Digital Forensics",
    "summary": "Timelines and evidence."
@@ -730,6 +735,30 @@
     "android": null
    },
    "note": "Reports any change to files or folders you name, and to the Windows hosts file and PowerShell's start script. Tested on Linux and Windows Server, not yet on the laptop."
+  },
+  {
+   "id": "privacy-use",
+   "module": "privacy",
+   "name": "Camera, microphone and location use",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "privacy.usage",
+    "android": null
+   },
+   "note": "Read every minute from the record Windows keeps, with the switches in Windows Settings. Windows keeps only the latest use of each program, and may not see a program that brings its own driver. Only for the account the agent runs in. Tested with made-up entries on Windows Server, not yet on the laptop."
+  },
+  {
+   "id": "privacy-warn",
+   "module": "privacy",
+   "name": "Notice of a first or odd use",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "privacy.usage",
+    "android": null
+   },
+   "note": "A notification when a program uses the camera or microphone for the first time, or when a script tool or a program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. Not yet seen on the laptop."
   },
   {
    "id": "timeline",

@@ -3,4 +3,4 @@
 Only the standard library is used, and nothing here reads a disk, a database or the network.
 """
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
