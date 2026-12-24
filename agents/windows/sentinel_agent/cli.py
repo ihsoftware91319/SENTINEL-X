@@ -17,13 +17,14 @@ from pathlib import Path
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from . import __version__, alerts, autostart, watch
+from . import __version__, alerts, autostart, privacy, watch
 from .capabilities import ProbeError, detect
 from .client import Client, ServerError, check_server_url
 from .firewall import Refused, remove_all
 from .guard import Guard
 from .history import History
 from .instance import Instance
+from .inventory import report
 from .runner import Revoked, run
 from .store import KEY_STORAGE, Enrollment, Store
 from .telemetry import host_facts
@@ -302,6 +303,29 @@ def change_watched(store: Store, args: argparse.Namespace) -> int:
     return show_watched(store)
 
 
+def show_privacy() -> int:
+    """Read right now, so it needs neither the dashboard nor a running agent."""
+    body = report("privacy")
+    if body["status"] not in ("AVAILABLE", "LIMITED"):
+        return fail(body["detail"])
+    says = {"allowed": "on", "denied": "OFF", "ask": "asks first", None: "not stated"}
+    for resource in privacy.RESOURCES:
+        mine = [i for i in body["items"] if i["resource"] == resource]
+        print(f"{resource.capitalize()}")
+        for i in (i for i in mine if i["entry"] == "switch"):
+            print(f"  {i['name']}: {says[i['access']]}")
+        used = sorted((i for i in mine if i["last_start"]), key=lambda i: i["last_start"])
+        for i in reversed(used):
+            when = "IN USE NOW" if i["in_use"] else local(i["last_start"])
+            where = f" ({printable(i['path'])})" if i["path"] else ""
+            off = ", access is off" if i["access"] == "denied" else ""
+            print(f"  {when}  {printable(i['name'])}{where}{off}")
+        if not used:
+            print("  No use is recorded.")
+    print(body["detail"])
+    return 0
+
+
 def log_to_file(folder: Path) -> None:
     """In the background there is no window to write to."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -339,6 +363,7 @@ def main() -> int:
     p.add_argument(
         "--unchanging", action="store_true", help="with add: report every change to this path"
     )
+    sub.add_parser("privacy", help="show who used the camera, microphone and location, and when")
     sub.add_parser("test-alert", help="show a test notification")
     sub.add_parser("probe", help="print what this computer supports, without contacting a server")
     sub.add_parser("status", help="show whether the agent runs, and what it is linked to")
@@ -374,6 +399,8 @@ def main() -> int:
                 return change_autostart(store, args.choice)
             case "watch":
                 return change_watched(store, args)
+            case "privacy":
+                return show_privacy()
             case "test-alert":
                 if sys.platform != "win32":
                     return fail("Notifications are shown only on Windows.")

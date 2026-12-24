@@ -47,7 +47,7 @@ def test_agent_end_to_end(owner, agent):
     # Whatever this machine really runs must pass the server's own rules.
     for kind in inventory.COLLECTORS:
         inv = owner.get(f"{API}/devices/{device_id}/inventory/{kind}").json()
-        if kind in ("security_log", "defender"):
+        if kind in ("security_log", "defender", "privacy"):
             continue  # Can be empty, and may need administrator rights.
         windows_only = inventory.COLLECTORS[kind].windows_only and sys.platform != "win32"
         assert bool(inv["items"]) != windows_only, inv["detail"]
@@ -56,7 +56,7 @@ def test_agent_end_to_end(owner, agent):
     # because a build machine may really have an open port or a disabled service.
     for e in owner.get(f"{API}/events").json()["items"]:
         warnings.warn(f"{e['level']}: {e['title']} {e['facts']} {e['seen']}", stacklevel=1)
-    for kind in ("security_log", "defender"):
+    for kind in ("security_log", "defender", "privacy"):
         log = owner.get(f"{API}/devices/{device_id}/inventory/{kind}").json()
         warnings.warn(f"{kind}: {log['status']} {log['detail']}", stacklevel=1)
 
@@ -227,3 +227,43 @@ def test_a_warning_about_files_arrives_without_their_names(owner, agent, state, 
     for private in ("Divorce", "lawyer", tmp_path.name):
         assert not any(private in t for t in texts)
         assert private.encode() not in stored
+
+
+def test_a_first_use_of_the_microphone_is_one_event_for_both(owner, agent, state, monkeypatch):
+    """The computer and the backend judge the same list. The owner must not be asked twice."""
+    from datetime import UTC, datetime
+
+    from sentinel_agent import guard, privacy
+    from sentinel_agent.history import History
+
+    from sentinel_backend.services import evidence
+
+    now = int((datetime.now(UTC) - datetime(1601, 1, 1, tzinfo=UTC)).total_seconds()) * 10**7
+    programs = []
+    consent = privacy.Consent(
+        {}, {"microphone": privacy.Record("Allow", "Allow", [], programs)}
+    )  # fmt: skip
+    monkeypatch.setattr(privacy, "read_consent", lambda: consent)
+    only = {"privacy": inventory.Collector(privacy.privacy, 0)}
+    monkeypatch.setattr(guard, "COLLECTORS", only)
+    monkeypatch.setitem(inventory.COLLECTORS, "privacy", only["privacy"])
+    watching = guard.Guard(History(), lambda *_: None)
+
+    def look():
+        runner.run(agent, 30, threading.Event(), once=True, guard=watching)
+        found = owner.get(f"{API}/events").json()["items"]
+        return [e["title"] for e in found if e["rule"].startswith("privacy.")]
+
+    assert look() == []
+    path = "C:#Program Files#Zoom#Zoom.exe"
+    programs.append(privacy.Entry(path, None, now - 10**9, now))
+    assert look() == ["Zoom.exe used your microphone for the first time"] == look()
+    changes = owner.get(f"{API}/devices/{agent.device_id}/changes").json()["items"]
+    assert [(c["kind"], c["change"], c["name"]) for c in changes] == [
+        ("privacy", "added", "Zoom.exe")
+    ]
+    with state.db.read() as db:
+        read = evidence.about_question(db, state.settings, "Who used my microphone?")
+    texts = [r.text for r in read.records]
+    assert any("microphone access added: Zoom.exe" in t for t in texts)
+    assert any("Zoom.exe" in t and "last start" in t for t in texts)

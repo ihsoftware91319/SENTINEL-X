@@ -8,9 +8,18 @@ import os
 import re
 import sys
 import threading
+from datetime import UTC, datetime, timedelta
 
 from cryptography.hazmat.primitives.asymmetric import ec
-from sentinel_agent import __version__, capabilities, firewall, guard, inventory, runner
+from sentinel_agent import (
+    __version__,
+    capabilities,
+    firewall,
+    guard,
+    inventory,
+    privacy,
+    runner,
+)
 from sentinel_agent.client import Client
 
 rules = [
@@ -85,6 +94,49 @@ def connections():
     return inventory.Listing(items, f"{len(items)} open. Stand-in.")
 
 
+START = datetime.now(UTC)
+REAL_PATHS = {
+    "browser": "C:#Program Files#Example#Browser#browser.exe",
+    "calls": "C:#Users#sam#AppData#Roaming#Calls#bin#calls.exe",
+    "game": "C:#Users#sam#Downloads#free-game.exe",
+}
+
+
+def consent():
+    """What Windows would have recorded. The game listens once the test asks for it, by making a file."""
+
+    def ticks(at):
+        return int((at - datetime(1601, 1, 1, tzinfo=UTC)).total_seconds() * 10**7)
+
+    def entry(name, minutes=None, seconds=60, access=None):
+        if minutes is None:
+            return privacy.Entry(name, access, None, None)
+        at = START - timedelta(minutes=minutes)
+        stop = ticks(at + timedelta(seconds=seconds)) if seconds else 0
+        return privacy.Entry(name, access, ticks(at), stop)
+
+    p, store = REAL_PATHS, "_8wekyb3d8bbwe"
+    listening = [entry(p["game"], 0, 20)] if os.path.exists(sys.argv[3]) else []
+    return privacy.Consent(
+        {r: privacy.Record("Allow") for r in privacy.RESOURCES},
+        {
+            "camera": privacy.Record(
+                "Allow", "Allow",
+                [entry("Example.Camera" + store, 4000, 45, "Allow"),
+                 entry("Example.Scanner" + store, None, access="Deny")],
+                [entry(p["calls"], 1500, 1900), entry(p["browser"], 9000, 300)],
+            ),
+            "microphone": privacy.Record(
+                "Allow", "Allow", [entry("Example.Recorder" + store, None, access="Allow")],
+                [entry(p["calls"], 12, None), entry(p["browser"], 190, 900), *listening],
+            ),
+            "location": privacy.Record(
+                "Deny", "Deny", [entry("Example.Weather" + store, 30000, 2, "Deny")], []
+            ),
+        },
+    )  # fmt: skip
+
+
 def detect():
     return [
         {"key": "firewall.manage", "status": "AVAILABLE", "detail": "Stand-in.",
@@ -99,12 +151,21 @@ firewall.is_elevated = lambda: True
 runner.detect = detect
 guard.WINDOWS = False  # The real state of this machine is not part of the test.
 inventory.COLLECTORS["connections"] = inventory.Collector(connections, 60)
-guard.COLLECTORS = {k: inventory.COLLECTORS[k] for k in ("firewall", "connections")}
+guard.COLLECTORS = {
+    k: inventory.COLLECTORS[k] for k in ("firewall", "connections", "privacy")
+}
 if sys.platform != "win32":
     inventory.COLLECTORS["firewall"] = inventory.Collector(firewall.firewall, 900)
     guard.COLLECTORS["firewall"] = inventory.COLLECTORS["firewall"]
 
-server, code = sys.argv[1:]
+privacy.read_consent = consent
+privacy.running = lambda: [
+    ("calls.exe", REAL_PATHS["calls"].replace("#", "\\").lower(), 0)
+]
+inventory.COLLECTORS["privacy"] = inventory.Collector(privacy.privacy, 5)
+guard.COLLECTORS["privacy"] = inventory.COLLECTORS["privacy"]
+
+server, code = sys.argv[1:3]
 assert re.match(r"http://127\.0\.0\.1:", server), "only for the test backend"
 key = ec.generate_private_key(ec.SECP256R1())
 client = Client(server, key)

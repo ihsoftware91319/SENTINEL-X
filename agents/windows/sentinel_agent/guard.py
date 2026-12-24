@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sentinel_core.events import gather
-from sentinel_core.rules import PROTECTION, RULES, Lists
+from sentinel_core.rules import FIRST_USE, PROTECTION, RULES, Lists
 
 from . import alerts
 from .capabilities import PROBES, WINDOWS, ProbeError
@@ -32,6 +32,9 @@ def words(events: list[Event]) -> tuple[str, str]:
     if urgent := next((e for e in events if e.rule == "files.scrambled"), None):
         now = "If you are not encrypting files yourself, turn Wi-Fi off and unplug backup drives."
         return "SENTINEL X: act now", f"{urgent.title}\n{now}"
+    if len(events) == 1 and events[0].rule == FIRST_USE:
+        ask = "If that was you, all is well. If not, run: sentinel-agent privacy"
+        return "SENTINEL X Privacy Guard", f"{events[0].title}\n{ask}"
     if len(events) == 1:
         kind = "known malicious" if events[0].level == "malicious" else "suspicious"
         return f"SENTINEL X found something {kind}", f"{events[0].title}\n{more}"
@@ -105,6 +108,8 @@ class Guard:
         if kind in JUDGED:
             self.history.checked(kind, body["status"], body["detail"], now)
         if body["status"] in ("AVAILABLE", "LIMITED"):
+            if kind == "privacy":
+                self.history.note_first_uses(body["items"])
             if kind == "processes":
                 self._processes = body["items"]
             self._judge(kind, body["items"], now)

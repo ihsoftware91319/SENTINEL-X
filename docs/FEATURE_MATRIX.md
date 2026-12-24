@@ -128,6 +128,13 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Ransomware early warning | Implement with limitations | Partly working | Off until you choose folders on the computer. Warns within seconds to a few minutes, after about ten files became unreadable. It cannot stop the program or restore files, and does not see which program did it. Tested with made-up files on Linux and Windows Server, never with real ransomware and not yet on the laptop. |
 | File integrity monitoring | Implement now | Partly working | Reports any change to files or folders you name, and to the Windows hosts file and PowerShell's start script. Tested on Linux and Windows Server, not yet on the laptop. |
 
+## Privacy Guard
+
+| Feature | Plan | Build state | Notes |
+|---|---|---|---|
+| Camera, microphone and location use | Implement with limitations | Partly working | Read every minute from the record Windows keeps, with the switches in Windows Settings. Windows keeps only the latest use of each program, and may not see a program that brings its own driver. Only for the account the agent runs in. Tested with made-up entries on Windows Server, not yet on the laptop. |
+| Notice of a first or odd use | Implement with limitations | Partly working | A notification when a program uses the camera or microphone for the first time, or when a script tool or a program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. Not yet seen on the laptop. |
+
 ## Digital Forensics
 
 | Feature | Plan | Build state | Notes |

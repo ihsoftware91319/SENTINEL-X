@@ -22,6 +22,7 @@ from .capabilities import ProbeError, is_elevated, powershell
 from .defender import defender
 from .firewall import firewall
 from .listing import Item, Listing, text
+from .privacy import privacy
 from .security_log import security_log
 
 log = logging.getLogger("sentinel.inventory")
@@ -240,6 +241,7 @@ COLLECTORS: dict[str, Collector] = {
     "security_log": Collector(security_log, 300, windows_only=True),
     "defender": Collector(defender, 300, windows_only=True),
     "firewall": Collector(firewall, 900, windows_only=True),
+    "privacy": Collector(privacy, 60, windows_only=True),
 }
 
 

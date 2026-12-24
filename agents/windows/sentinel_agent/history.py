@@ -16,6 +16,7 @@ from typing import Any
 
 from sentinel_core.events import LEVELS, MAX_OPEN_PER_DEVICE, Found, join, merge
 from sentinel_core.kinds import EventState, ThreatLevel
+from sentinel_core.rules import FIRST_USE
 
 log = logging.getLogger("sentinel.history")
 
@@ -211,13 +212,34 @@ class History:
                 "(SELECT incident_id FROM events WHERE incident_id IS NOT NULL)"
             )
 
+    def note_first_uses(self, items: list[dict[str, Any]]) -> None:
+        """Mark programs that use the camera, microphone or location for the first time since this
+        computer is watched. The first list is the starting point, so nothing in it is marked."""
+        stored = self._meta("privacy")
+        known: dict[str, str | None] = json.loads(stored) if stored else {}
+        before = len(known)
+        for i in items:
+            if i["last_start"] and i["key"] not in known:
+                known[i["key"]] = i["last_start"] if stored else None
+            i["first_use_at"] = known.get(i["key"])
+        if stored is None or len(known) != before:
+            with self._db:
+                self._db.execute(
+                    "INSERT OR REPLACE INTO meta VALUES ('privacy', ?)", (json.dumps(known),)
+                )
+
     # --- Alerts -----------------------------------------------------------------------------
 
     def to_alert(self) -> list[Event]:
-        """Open, not alerted yet, and more than merely unusual. The most serious first."""
+        """Open, not alerted yet, and more than merely unusual. The most serious first.
+
+        A first use of the camera or microphone is the exception: it is rarely serious, but the
+        owner knows best right then whether it was theirs.
+        """
         rows = self._all(
-            "state = ? AND alerted_at IS NULL AND level != ?", EventState.OPEN, ThreatLevel.UNUSUAL
-        )
+            "state = ? AND alerted_at IS NULL AND (level != ? OR rule = ?)",
+            EventState.OPEN, ThreatLevel.UNUSUAL, FIRST_USE,
+        )  # fmt: skip
         return sorted(rows, key=lambda e: LEVELS.index(ThreatLevel(e.level)))
 
     def alerted(self, events: Iterable[Event], now: datetime) -> None:
@@ -236,7 +258,7 @@ class History:
         with self._db:
             self._db.execute("UPDATE events SET sent = 0")
             self._db.execute("DELETE FROM verdicts")
-            self._db.execute("DELETE FROM meta")
+            self._db.execute("DELETE FROM meta WHERE key IN ('device', 'issued')")
             self._db.execute("INSERT INTO meta VALUES ('device', ?)", (device_id,))
 
     def _meta(self, key: str) -> str | None:

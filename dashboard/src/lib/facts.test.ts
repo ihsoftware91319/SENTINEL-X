@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource, watchReport } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource, watchReport, resourceUse } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -80,6 +80,18 @@ it("reads which folders are watched, and does not guess for an older agent", () 
   const report = watchReport(device({ capabilities: [cap("files.watch", { on: true, watched: [row, { files: 1 }, { label: "Folder 4", files: "x" }], looked_at: null })] }));
   expect(report?.watched).toEqual([row, { label: "Folder 4", files: null, problem: null, unchanging: false }]);
   expect(report?.lookedAt).toBeNull();
+});
+
+it("sorts who used the microphone, with the use going on first", () => {
+  const item = (over: Partial<Item>): Item => ({ key: "k", resource: "microphone", entry: "desktop", name: "x.exe", path: null, access: null, last_start: null, last_stop: null, in_use: false, ...over });
+  const use = resourceUse([
+    item({ key: "microphone|switch|desktop", entry: "switch", access: "denied" }), item({ name: "never.exe" }),
+    item({ name: "new.exe", last_start: "2026-12-24T10:00:00Z" }), item({ name: "live.exe", last_start: "2026-12-24T09:00:00Z", in_use: true }),
+    item({ resource: "camera", name: "other.exe", last_start: "2026-12-24T11:00:00Z" }),
+  ], "microphone");
+  expect(use.used.map((u) => u.name)).toEqual(["live.exe", "new.exe"]);
+  expect(use.unused.map((u) => u.name)).toEqual(["never.exe"]);
+  expect(use.switches).toEqual([{ label: "Desktop programs", access: "denied" }]);
 });
 
 it("names devices whose protection was not checked", () => {
