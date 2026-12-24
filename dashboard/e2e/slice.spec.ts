@@ -588,6 +588,8 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("who used the camera and microphone, and an odd program that did", async () => {
     await page.goto(`${base}/m/privacy`);
+    // On Windows this machine is a Windows computer too, and shown first.
+    await page.getByRole("button", { name: "Stand-in PC" }).click();
     await expect(page.getByText("In use now").first()).toBeVisible();
     const mic = page.getByRole("list", { name: "Microphone use on Stand-in PC" });
     await expect(mic.getByRole("listitem").first()).toContainText("calls.exe");
@@ -598,7 +600,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.locator("dl", { hasText: "Desktop programs" })).toHaveCount(3);
     await shot(page, "43-privacy");
     await page.getByRole("button", { name: "E2E machine" }).click();
-    if (process.platform !== "win32") await expect(page.getByText("This list exists only for Windows.")).toBeVisible();
+    await expect(process.platform === "win32" ? page.getByRole("heading", { name: "Microphone" }) : page.getByText("This list exists only for Windows.")).toBeVisible();
   });
 
   await test.step("deep link and mobile layout", async () => {

@@ -34,13 +34,15 @@ bash scripts/test-emulator.sh 28
 
 | Suite | Linux | Windows Server |
 |---|---|---|
-| Backend | 402 passed, 1 skipped (Windows only) | runs in CI |
-| Agent | 159 passed, 29 skipped (Windows only) | runs in CI |
-| Dashboard unit | 50 passed | runs in CI |
+| Backend | 402 passed, 1 skipped (Windows only) | 403 passed |
+| Agent | 159 passed, 29 skipped (Windows only) | 188 passed |
+| Dashboard unit | 50 passed | 50 passed |
 | End to end | 1 scenario passed | runs in CI |
 
 The record of camera, microphone and location use was made up: in memory on Linux, and as real registry keys in a key of
 our own on Windows Server. The layout follows published descriptions, because Microsoft does not document it.
+
+The machine's own record was readable on Windows Server and held no use.
 
 Not tested: Windows 10 or 11, a real camera or microphone, and a real call.
 
