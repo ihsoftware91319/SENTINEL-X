@@ -179,6 +179,8 @@ private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, go: (Stop
             Line(it.title, if (it.level == Level.SUSPICIOUS.key) "Look at this first" else "Unusual", if (it.level == Level.SUSPICIOUS.key) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary) { go(Stop.SAFETY) }
         }
         if (open.size > 4) Line("${open.size - 4} more", null) { go(Stop.SAFETY) }
+        val remaining = if (checked == null) 0 else ui.events.count { it.stillTrue(checked) }
+        if (remaining > 0) Line("$remaining reviewed, but still true", null) { go(Stop.SAFETY) }
         val watch = ui.watch
         Line(
             if (!watch.on) "The anti-theft guard is off" else watch.estimate?.holder?.text ?: "The anti-theft guard is on",

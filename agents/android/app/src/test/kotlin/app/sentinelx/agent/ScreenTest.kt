@@ -128,6 +128,7 @@ class SafetyScreenTest : ScreenTest() {
         shot("android-reviewed")
         compose.onNodeWithText("Island").performClick()
         waitFor("The anti-theft guard is off")
+        waitFor("3 reviewed, but still true")
         shot("android-island-calm")
         compose.onNodeWithText("Apps").performClick()
         waitFor("1 app, 1 not from a known store")
