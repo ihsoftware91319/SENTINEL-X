@@ -33,7 +33,7 @@ export function Timeline({ histories, events, now, at, setAt, days, setDays, pla
     setPlaying(!playing);
   };
   return (
-    <section aria-label="Rewind" className="border-line bg-base/90 px-4 py-3 max-lg:border-t sm:px-5">
+    <section aria-label="Rewind" className="px-4 py-3 sm:px-5">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button className="px-3" onClick={play} disabled={empty} aria-label={playing ? "Pause" : "Play the past"}>{playing ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}</Button>
         <p className={cx("font-mono text-xl tabular-nums", at === null ? "text-ink" : "text-accent-bright")}>{at === null ? "Now" : stamp(at, days > 1)}</p>

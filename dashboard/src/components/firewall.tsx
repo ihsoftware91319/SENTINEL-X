@@ -12,7 +12,7 @@ const PROFILES = ["Domain", "Private", "Public"] as const;
 const ABOUT: Record<(typeof PROFILES)[number], string> = {
   Domain: "Networks managed by an organisation", Private: "Networks you marked as private, such as home", Public: "All others, such as cafés",
 };
-const picked = (on: boolean) => (on ? "border-accent! bg-raised" : "");
+const picked = (on: boolean) => (on ? "bg-accent! text-accent-ink!" : "");
 
 function State({ device, owner }: { device: Device; owner: boolean }) {
   const profiles = device.capabilities.find((c) => c.key === "firewall.read");
@@ -88,7 +88,7 @@ export function FirewallModule({ devices }: { devices: Device[] }) {
   return (
     <div className="space-y-5">
       {computers.length > 1 && (
-        <div role="group" aria-label="Computer" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Computer" className="flex flex-wrap gap-2 px-4 sm:px-5">
           {computers.map((d) => <Button key={d.id} aria-pressed={d === device} className={picked(d === device)} onClick={() => setChosen(d.id)}>{d.name}</Button>)}
         </div>
       )}

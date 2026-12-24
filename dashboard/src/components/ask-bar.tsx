@@ -169,13 +169,13 @@ export function AskBar({ pages }: { pages: Known["pages"] }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-keyshortcuts="Control+K"
-        className="flex min-h-10 min-w-0 items-center gap-3 rounded-md border border-line bg-panel px-3 text-sm text-soft transition-colors hover:border-accent hover:text-ink lg:w-full lg:max-w-md">
+        className="flex min-h-10 min-w-0 items-center gap-3 rounded-full bg-base/75 px-4 text-ink transition-colors hover:bg-base">
         <Search size={16} className="shrink-0 text-accent" aria-hidden /><span className="truncate">Ask<span className="hidden sm:inline"> or find anything</span></span>
-        <kbd className="ml-auto hidden font-mono text-xs text-faint lg:block">Ctrl K</kbd>
+        <kbd className="hidden font-mono text-xs text-soft lg:block">Ctrl K</kbd>
       </button>
       {open && (
         <dialog ref={dialog} aria-label="Ask or find anything" onClose={(e) => { if (e.target === e.currentTarget) setOpen(false); }} onClick={(e) => { if (e.target === dialog.current) close(); }}
-          className="mx-auto mt-[10dvh] w-[min(42rem,calc(100vw-2rem))] border border-line bg-panel p-0 text-ink shadow-[0_16px_48px_rgb(0_0_0/0.5)]">
+          className="mx-auto mt-[10dvh] w-[min(42rem,calc(100vw-2rem))] rounded-lg bg-panel p-0 text-ink shadow-[0_24px_80px_rgb(0_0_0/0.45)]">
           <Bar pages={pages} close={close} go={go} />
         </dialog>
       )}

@@ -56,9 +56,9 @@ function View() {
           <p className="mt-3 text-sm text-faint">Key fingerprint <span className="font-mono break-all">{d.key_fingerprint}</span></p>
         </Panel>
 
-        <div role="group" aria-label="Time range" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Time range" className="flex flex-wrap gap-2 px-4 sm:px-5">
           {RANGES.map(([m, label]) => (
-            <Button key={m} aria-pressed={m === minutes} className={m === minutes ? "border-accent! bg-raised" : ""} onClick={() => setMinutes(m)}>{label}</Button>
+            <Button key={m} aria-pressed={m === minutes} className={m === minutes ? "bg-accent! text-accent-ink!" : ""} onClick={() => setMinutes(m)}>{label}</Button>
           ))}
         </div>
         <ErrorNote error={history.error} />

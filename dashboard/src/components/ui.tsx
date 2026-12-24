@@ -9,9 +9,9 @@ export const cx = (...parts: (string | false | null | undefined)[]) => parts.fil
 
 const BUTTON = {
   primary: "bg-accent text-accent-ink hover:bg-accent-bright font-medium",
-  secondary: "border border-edge text-ink hover:bg-raised",
-  danger: "border border-bad text-bad hover:bg-bad/10",
-  quiet: "text-soft hover:text-ink hover:bg-raised",
+  secondary: "bg-raised text-ink hover:bg-ink/20",
+  danger: "bg-bad/15 text-bad hover:bg-bad/25",
+  quiet: "text-soft hover:text-ink hover:bg-ink/10",
 };
 
 export function Button({
@@ -24,7 +24,7 @@ export function Button({
       disabled={rest.disabled || busy}
       aria-busy={busy || undefined}
       className={cx(
-        "inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-sm transition-colors",
+        "inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-5 text-[1rem]/5 transition-colors",
         "disabled:cursor-not-allowed disabled:opacity-55", BUTTON[kind], className,
       )}
     >
@@ -42,7 +42,7 @@ export function Field({ label, hint, ...rest }: InputHTMLAttributes<HTMLInputEle
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
         {...rest}
-        className="block min-h-10 w-full rounded-md border border-edge bg-base px-3 text-ink"
+        className="block min-h-12 w-full rounded-md border border-edge bg-panel px-4 text-ink"
       />
       {hint && <p id={`${id}-hint`} className="mt-2 text-sm text-faint">{hint}</p>}
     </div>
@@ -62,12 +62,12 @@ export function ErrorNote({ error }: { error: unknown }) {
 export function Panel({ title, action, children, flush }: { title: string; action?: ReactNode; children: ReactNode; flush?: boolean }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="frame min-w-0 rounded-lg border border-line bg-panel">
-      <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-4 py-2 sm:px-5">
-        <h2 id={id} className="font-medium">{title}</h2>
+    <section aria-labelledby={id} className="min-w-0 pt-4">
+      <header className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 pb-2 sm:px-5">
+        <h2 id={id} className="text-lg leading-snug font-medium">{title}</h2>
         {action}
       </header>
-      <div className={flush ? "" : "p-4 sm:p-5"}>{children}</div>
+      <div className={flush ? "" : "px-4 py-2 sm:px-5"}>{children}</div>
     </section>
   );
 }
@@ -86,10 +86,10 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
 
 export function PageHeader({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 px-4 sm:px-5">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {children && <div className="mt-1 max-w-[70ch] text-soft">{children}</div>}
+        <h1 className="text-3xl leading-tight font-semibold sm:text-5xl">{title}</h1>
+        {children && <div className="mt-3 max-w-[60ch] text-lg text-ink">{children}</div>}
       </div>
       {action}
     </div>
@@ -160,15 +160,15 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-labelledby={id}
       onClose={onClose}
-      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-lg border border-line bg-panel p-0 text-ink shadow-[0_16px_48px_rgb(0_0_0/0.5)]"
+      className="m-auto w-[min(34rem,calc(100vw-2rem))] rounded-lg bg-panel p-0 text-ink shadow-[0_24px_80px_rgb(0_0_0/0.45)]"
     >
-      <header className="flex items-center justify-between gap-4 border-b border-line py-3 pr-3 pl-5">
-        <h2 id={id} className="font-medium">{title}</h2>
+      <header className="flex items-center justify-between gap-4 pt-4 pr-3 pl-6">
+        <h2 id={id} className="text-lg font-medium">{title}</h2>
         <Button kind="quiet" aria-label="Close" className="px-3" onClick={() => ref.current?.close()}>
           <X size={18} aria-hidden />
         </Button>
       </header>
-      <div className="p-5">{children}</div>
+      <div className="p-6 pt-4">{children}</div>
     </dialog>
   );
 }

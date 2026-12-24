@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Coverage, Device, Item, SecurityEvent } from "./api";
 import { find, reply, type Known } from "./ask";
 import { situation } from "./facts";
+import { moduleHref, spotOf, SPOTS } from "./places";
 import { radar } from "./radar";
 import { MAX_SHIPS, memoryOf, outside, parsePlace, placeHref, shipOf, space, walls, type Place } from "./space";
 
@@ -46,10 +47,11 @@ it("keeps devices, programs and marks apart, and counts what is not drawn", () =
 });
 
 it("keeps the place in the address, and steps out one level at a time", () => {
-  const places: Place[] = [{}, { device: "pc" }, { device: "pc", program: "a & b.exe" }, { device: "pc", event: 7 }, { device: "pc", wall: 2 }];
+  const places: Place[] = [{}, { device: "pc" }, { device: "pc", program: "a & b.exe" }, { device: "pc", event: 7 }, { device: "pc", wall: 2 }, { spot: "threats" }];
   for (const p of places) expect(parsePlace(new URLSearchParams(placeHref(p).slice(2)))).toEqual({ program: undefined, event: undefined, wall: undefined, device: undefined, ...p });
   expect(outside({ device: "pc", event: 7 })).toEqual({ device: "pc" });
   expect(outside({ device: "pc" })).toEqual({});
+  expect(parsePlace(new URLSearchParams("spot=nowhere"))).toEqual({});
   expect(parsePlace(new URLSearchParams("device=pc&event=x1"))).toMatchObject({ event: undefined });
 });
 
@@ -98,4 +100,12 @@ it("never answers from a list that has not arrived, and never calls silence safe
   expect(reply("am I safe?", calm)!.text).toContain("does not prove");
   expect(reply("why is the sky blue", known())).toBeNull();
   expect(reply("a(b", known())).toBeNull();
+});
+
+it("gives every page of the menu one landmark", () => {
+  const all = SPOTS.flatMap((s) => s.rooms.map((r) => moduleHref(r.id)));
+  expect(new Set(all).size).toBe(all.length);
+  for (const s of SPOTS) for (const r of s.rooms) expect(spotOf(`${moduleHref(r.id)}/`)).toBe(s);
+  expect(spotOf("/devices/view")?.id).toBe("devices");
+  expect(spotOf("/")).toBeUndefined();
 });

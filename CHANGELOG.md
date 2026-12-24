@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.0 (unreleased)
+
+A new look: SENTINEL X is an island city in 3D. Update with `bash scripts/setup.sh`. The agent stays as it is.
+
+- The Command Center is a city on the sea. Its landmarks lead to every part of SENTINEL X, and each of your
+  devices is an island beside it, with its programs as towers, its walls as shields and its connections as boats.
+- The sidebar, the top bar, the boxes and the dark blue and cyan are gone from every page. A line at the
+  bottom leads to the landmarks, and "All rooms" lists every page by name.
+- Something open and serious turns the evening red. An earlier moment is shown at night.
+- Rewind, calm mode and sounds are round buttons on the picture.
+- A computer that draws it slowly gets fewer pixels first, and then a picture that stands still. Without 3D
+  in the browser, the earlier flat drawing appears. Both show the same facts.
+
 ## 0.10.0 (unreleased)
 
 Ransomware early warning and file integrity for the computer. Update with `bash scripts/setup.sh`. The app stays as it is.

@@ -1,8 +1,9 @@
 import type { Coverage, Device, Item, SecurityEvent } from "./api";
 import { nodeChecks, type Check } from "./facts";
+import { SPOTS } from "./places";
 import type { Program } from "./radar";
 
-/** Geometry of the fly-through screen: devices around the backend, walls around a device, programs inside. */
+/** What the main screen shows: devices, walls around a device, programs inside. Drawn by world.ts, or by scene.ts where 3D is missing. */
 
 export interface Wall { name: string; state: Check["state"]; checks: Check[]; r: number }
 export interface Ship { id: string; name: string; program: Program; angle: number; size: number; tone: "plain" | "warn" | "bad"; ends: End[] }
@@ -16,7 +17,7 @@ export interface Body {
 export interface Space { bodies: Body[]; hub: boolean; edge: number; past: boolean }
 
 /** Where the camera is. Kept in the address of the page, so Back flies out again. */
-export interface Place { device?: string; program?: string; event?: number; wall?: number }
+export interface Place { device?: string; program?: string; event?: number; wall?: number; spot?: string }
 
 export const WALL_R = [1, 0.86, 0.72] as const;
 export const SHIP_R = 0.47;
@@ -112,13 +113,13 @@ export const shipOf = (body: Body, event: number): Ship | undefined => body.ship
 
 export function parsePlace(query: URLSearchParams): Place {
   const device = query.get("device") ?? undefined;
-  if (!device) return {};
+  if (!device) { const spot = SPOTS.find((s) => s.id === query.get("spot")); return spot ? { spot: spot.id } : {}; }
   const number = (key: string) => { const v = query.get(key); return v !== null && /^\d{1,9}$/.test(v) ? Number(v) : undefined; };
   return { device, program: query.get("program") ?? undefined, event: number("event"), wall: number("wall") };
 }
 
 export function placeHref(p: Place): string {
-  if (!p.device) return "/";
+  if (!p.device) return p.spot ? `/?spot=${p.spot}` : "/";
   const query = new URLSearchParams({ device: p.device });
   if (p.event !== undefined) query.set("event", String(p.event));
   else if (p.program !== undefined) query.set("program", p.program);

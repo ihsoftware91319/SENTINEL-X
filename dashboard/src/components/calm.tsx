@@ -30,7 +30,7 @@ export function Calm({ headline, waiting, checked, leave }: { headline: string; 
     <button type="button" autoFocus onClick={leave} aria-label="Leave calm mode" className="absolute inset-0 cursor-none text-left outline-none">
       <span className="absolute bottom-10 left-10 block max-sm:bottom-6 max-sm:left-6">
         <span className="block font-display text-6xl font-semibold tabular-nums max-sm:text-4xl">{new Date(now).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
-        <span className="mt-2 block text-lg text-soft">{waiting === 0 ? headline : `Nothing new. ${waiting} ${waiting === 1 ? "thing was" : "things were"} already waiting for you.`}</span>
+        <span className="mt-2 block text-lg">{waiting === 0 ? headline : `Nothing new. ${waiting} ${waiting === 1 ? "thing was" : "things were"} already waiting for you.`}</span>
         <span className="block text-sm text-faint">Last answer {ago(new Date(checked).toISOString(), now).toLowerCase()}. Press any key or touch the screen to go back.</span>
       </span>
     </button>

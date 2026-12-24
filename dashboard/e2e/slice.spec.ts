@@ -75,7 +75,7 @@ const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
 };
 
-test.setTimeout(360_000);
+test.setTimeout(600_000);
 
 test("owner sets up, enrolls this machine, watches it, then revokes it", async ({ page }) => {
   const problems: string[] = [];
@@ -348,10 +348,9 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(panel.getByRole("list", { name: "Connected programs" }).getByRole("button")).toHaveCount(7);
     await page.waitForTimeout(1500);
     await shot(page, "30-fly-device");
-    // The camera has settled in the room that the panel and the slider leave, and the outermost wall stands above the middle of the picture.
-    const box = (await page.locator("canvas").boundingBox())!, middle = { x: box.x + (box.width - 400) / 2, y: box.y + (box.height + 40 - 160) / 2 };
-    const radius = Math.min(box.width - 400, box.height - 200) / 2.72;
-    await page.mouse.click(middle.x + radius * Math.SQRT1_2, middle.y - radius * Math.SQRT1_2);
+    // The words are part of the picture, so the click goes through them to the canvas.
+    const word = (await page.locator('[data-pin="w:Firewall"]').boundingBox())!;
+    await page.mouse.click(word.x + word.width / 2, word.y + word.height / 2);
     await expect(panel.getByRole("heading", { name: "Firewall" })).toBeVisible();
     await page.keyboard.press("Escape");
     await panel.getByRole("button", { name: /^browser\.exe/ }).click();
@@ -371,6 +370,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     }) as { read: [string, string][] };
     const minute = String(Math.ceil(Date.parse(history.read[0]![0]) / 60_000) * 60_000);
     // That minute can be chosen once the next one has begun, which is up to two minutes after the first report.
+    await page.getByRole("button", { name: "Rewind", exact: true }).click();
     await expect(async () => {
       await page.getByRole("slider", { name: "Moment" }).fill(minute);
       await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible({ timeout: 1_000 });
@@ -544,14 +544,30 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   });
 
   await test.step("every navigation entry opens a page", async () => {
-    const links = page.getByRole("navigation", { name: "Main" }).getByRole("link");
-    expect(await links.count()).toBe(22);
-    for (const link of await links.all()) {
-      const name = (await link.innerText()).split("\n")[0]!;
+    const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
+    await menu.click();
+    expect(await links.count()).toBe(23);
+    await shot(page, "07-rooms");
+    await page.getByRole("button", { name: "Close" }).click();
+    for (let n = 0; n < 23; n++) {
+      await menu.click();
+      const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       if (["Smartwatch Integration", "Device Intelligence", "Settings"].includes(name)) await shot(page, `06-${name}`);
     }
+  });
+
+  await test.step("every landmark leads to its rooms", async () => {
+    await page.goto(base);
+    const line = page.getByRole("navigation", { name: "Island" }), panel = page.getByRole("complementary", { name: "Details" });
+    for (const name of ["Network", "Firewall", "Files", "You", "Programs", "Threats", "Analyst", "Devices"]) {
+      await line.getByRole("link", { name, exact: true }).click();
+      await expect(panel.getByRole("heading", { name, exact: true })).toBeVisible();
+      await expect(line.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "location");
+    }
+    await panel.getByRole("list", { name: "Rooms" }).getByRole("link", { name: /^Device Manager/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Device Manager" })).toBeVisible();
   });
 
   await test.step("the connection history can be stopped and deleted", async () => {
@@ -563,6 +579,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.getByRole("button", { name: "Delete it" }).click();
     await expect(page.getByText("Off. Nothing is stored.")).toBeVisible();
     await page.goto(base);
+    await page.getByRole("button", { name: "Rewind", exact: true }).click();
     await expect(page.getByText("The history is off. You can turn it on in Settings.")).toBeVisible();
   });
 

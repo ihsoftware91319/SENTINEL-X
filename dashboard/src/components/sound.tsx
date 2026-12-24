@@ -26,7 +26,7 @@ export function Chime() {
 export function SoundToggle({ compact }: { compact?: boolean }) {
   const on = useSound(), Icon = on ? Volume2 : VolumeX;
   return (
-    <Button className={compact ? "bg-base/80 px-3" : ""} aria-pressed={on} aria-label="Sounds" title={on ? "Sounds are on" : "Sounds are off"} onClick={() => setSound(!on)}>
+    <Button className={compact ? "size-12 bg-base/75! p-0!" : ""} aria-pressed={on} aria-label="Sounds" title={on ? "Sounds are on" : "Sounds are off"} onClick={() => setSound(!on)}>
       <Icon size={17} aria-hidden /> {!compact && (on ? "Turn sounds off" : "Turn sounds on")}
     </Button>
   );

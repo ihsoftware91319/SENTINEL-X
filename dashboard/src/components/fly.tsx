@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Coverage, Device, Item, SecurityEvent, User } from "@/lib/api";
 import { ago, bytes, PLATFORM_TEXT, PRESENCE_TEXT, type Finding, type Situation } from "@/lib/facts";
-import { Scene } from "@/lib/scene";
 import { deviceName, type Links } from "@/lib/scope";
-import { memoryOf, programId, UNKNOWN_PROGRAM, walls, type Place, type Space } from "@/lib/space";
+import { moduleHref, SPOTS, type Spot } from "@/lib/places";
+import { memoryOf, programId, UNKNOWN_PROGRAM, walls, type Place } from "@/lib/space";
 import type { Program } from "@/lib/radar";
 import { MeterRow } from "./charts";
 import { POSTURE, STATE } from "./command";
@@ -17,30 +17,6 @@ import { EventRow, LEVEL } from "./threats";
 import { Button, cx, ErrorNote, PresenceLabel } from "./ui";
 
 export type Go = (place: Place) => void;
-
-/** The picture. Everything in it is also in the panel, as text and buttons. */
-export function FlyCanvas({ space, place, go, bare }: { space: Space; place: Place; go: Go; bare: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), scene = useRef<Scene | null>(null);
-  const latest = useRef(go), refit = useRef(() => {});
-  useEffect(() => { latest.current = go; }, [go]);
-  useEffect(() => {
-    const around = box.current!;
-    const s = new Scene(canvas.current!, (p) => latest.current(p));
-    scene.current = s;
-    const fit = () => {
-      const { width, height } = around.getBoundingClientRect();
-      // From this width on, the panel lies over the right side of the picture.
-      if (width && height) s.resize(width, height, around.dataset.bare ? { right: 0, top: 20, bottom: window.innerWidth >= 700 ? 20 : 170 } : window.innerWidth >= 1024 ? { right: 400, top: 40, bottom: 160 } : { right: 0, top: 72, bottom: 44 });
-    };
-    refit.current = fit;
-    const watch = new ResizeObserver(fit);
-    watch.observe(around);
-    return () => { watch.disconnect(); s.destroy(); };
-  }, []);
-  useEffect(() => { refit.current(); }, [bare]);
-  useEffect(() => { scene.current?.set(space, place); }, [space, place]);
-  return <div ref={box} data-bare={bare || undefined} className="absolute inset-0"><canvas ref={canvas} aria-hidden className="block h-full w-full touch-none" /></div>;
-}
 
 const ROW = "flex min-h-10 w-full items-center gap-3 border-t border-line py-2 text-left transition-colors hover:text-accent-bright";
 const LINK = "text-accent underline underline-offset-4";
@@ -56,7 +32,7 @@ function Row({ icon, title, detail, onClick }: { icon?: ReactNode; title: string
     </li>
   );
 }
-const Heading = ({ children }: { children: ReactNode }) => <h2 tabIndex={-1} className="text-xl leading-snug font-semibold break-words outline-none">{children}</h2>;
+const Heading = ({ children }: { children: ReactNode }) => <h2 tabIndex={-1} className="text-2xl leading-tight font-semibold break-words outline-none lg:text-3xl">{children}</h2>;
 const Part = ({ children }: { children: ReactNode }) => <h3 className="mt-5 mb-1 text-sm text-faint">{children}</h3>;
 
 export const eventIcon = (e: SecurityEvent) => { const [, tone, Icon] = LEVEL[e.level]; return <Icon size={17} className={cx("shrink-0", tone)} aria-hidden />; };
@@ -108,8 +84,8 @@ function Home({ go, devices, events, situation: s, now, problem }: PanelProps) {
   return (
     <>
       <p className={cx("flex items-center gap-2 text-sm", tone)}><Icon size={16} aria-hidden /> {POSTURE[s.posture]}</p>
-      <h2 tabIndex={-1} className="mt-1 text-3xl leading-tight font-semibold outline-none">{s.headline}</h2>
-      <p className="mt-1 text-soft">{reporting} of {devices.length} {devices.length === 1 ? "device" : "devices"} reporting</p>
+      <h2 tabIndex={-1} className="mt-2 text-3xl leading-[1.08] font-semibold outline-none lg:text-[2.75rem]">{s.headline}</h2>
+      <p className="mt-3 text-lg">{reporting} of {devices.length} {devices.length === 1 ? "device" : "devices"} reporting</p>
       <div className="mt-2"><ErrorNote error={problem} /></div>
       {(events.length > 0 || s.issues.length > 0 || s.decisions > 0) && (
         <>
@@ -127,6 +103,7 @@ function Home({ go, devices, events, situation: s, now, problem }: PanelProps) {
       {s.skipped.map(({ device, missing }) => <p key={device.id} className="mt-3 text-sm text-soft">{deviceName(device)}: {missing} not checked</p>)}
       <Part>Your devices</Part>
       <ul aria-label="Your devices">{devices.map((d) => <Row key={d.id} title={deviceName(d)} detail={`${PRESENCE_TEXT[d.presence]}${d.presence === "online" ? "" : `, ${ago(d.last_seen_at, now).toLowerCase()}`}`} onClick={() => go({ device: d.id })} />)}</ul>
+      <p className="mt-4 text-sm text-faint">The city in the middle is SENTINEL X, and its shield shows the worst state of your devices. Each device is an island. <span className="max-lg:hidden">Drag to look around, scroll to come closer, Esc to go back.</span><span className="lg:hidden">Drag to look around, pinch to come closer.</span></p>
     </>
   );
 }
@@ -212,8 +189,42 @@ function ProgramView({ device: d, program: p, events, processes, links, now, go 
   );
 }
 
+/** What is known right now at each landmark. Nothing is said where nothing is measured. */
+function known(id: string, { devices, links, rows, situation: s, now }: PanelProps): { text: string; href: string }[] {
+  switch (id) {
+    case "network": return links.filter((l) => l.programs?.length).map((l) => ({ text: `${plural(l.programs!.length, "program")} on ${deviceName(l.device)} connected to ${plural(new Set(l.programs!.flatMap((p) => p.peers.map((x) => x.address))).size, "address", "addresses")}`, href: "/m/network" }));
+    case "firewall": return devices.filter((d) => d.platform !== "android").map((d) => ({ text: `${deviceName(d)}: ${walls(d, rows, now)[0]!.checks.map((c) => c.text).join(", ")}`, href: "/m/firewall" }));
+    case "threats": return [{ text: s.events ? `${plural(s.events, "event")} to review` : "No event waits for you", href: "/m/threats" }, ...(s.incidents ? [{ text: plural(s.incidents, "open incident"), href: "/m/threats" }] : [])];
+    case "analyst": return [{ text: s.decisions ? `${plural(s.decisions, "change waits", "changes wait")} for your decision` : "No change waits for your decision", href: "/m/automation" }];
+    case "devices": return devices.map((d) => ({ text: `${deviceName(d)}: ${PRESENCE_TEXT[d.presence]}`, href: `/devices/view?id=${d.id}` }));
+    default: return [];
+  }
+}
+
+/** A landmark: what it is for, what is known there, and the pages in it. */
+function SpotView({ spot, ...props }: PanelProps & { spot: Spot }) {
+  const facts = known(spot.id, props);
+  return (
+    <>
+      <Heading>{spot.name}</Heading>
+      <p className="mt-3 text-lg">{spot.about}</p>
+      {facts.length > 0 && <ul aria-label="Right now" className="mt-4">{facts.map((f) => <li key={f.text} className="border-t border-line"><Link href={f.href} className="block py-2.5 break-words transition-colors hover:text-accent-bright">{f.text}</Link></li>)}</ul>}
+      <ul aria-label="Rooms" className="mt-6 space-y-2">
+        {spot.rooms.map((r) => (
+          <li key={r.id}>
+            <Link href={moduleHref(r.id)} className="flex items-center gap-3 rounded-lg bg-ink/10 px-5 py-3.5 transition-colors hover:bg-accent hover:text-accent-ink">
+              <span className="min-w-0 flex-1"><span className="block text-lg font-medium">{r.title}</span><span className="block text-sm opacity-85">{r.about}</span></span>
+              <ChevronRight size={18} className="shrink-0" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /** What the camera looks at, in words. */
-export function FlyPanel(props: PanelProps) {
+export function FlyPanel({ children, ...props }: PanelProps & { children?: ReactNode }) {
   const { place, devices, events, links, user, now } = props;
   const box = useRef<HTMLDivElement>(null), last = useRef(place);
   useEffect(() => {
@@ -229,13 +240,16 @@ export function FlyPanel(props: PanelProps) {
   const device = devices.find((d) => d.id === place.device), mine = events.filter((e) => e.device_id === place.device);
   const event = mine.find((e) => e.id === place.event);
   const program = links.find((l) => l.device.id === place.device)?.programs?.find((p) => programId(p) === place.program);
+  const spot = device ? undefined : SPOTS.find((s) => s.id === place.spot);
   return (
-    <aside aria-label="Details" className="frame border-line bg-panel max-lg:border-t lg:absolute lg:top-5 lg:right-5 lg:w-88 lg:border">
-      <div ref={box} className="p-4 sm:p-5 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-        {props.replay && event ? <ReplayView title={event.title} replay={props.replay} /> : props.past !== null ? <Past {...props} past={props.past} /> : !device ? <Home {...props} /> : event ? (
+    <aside aria-label="Details" className="relative lg:shade-side lg:absolute lg:inset-y-0 lg:left-0 lg:w-[31rem]">
+      <div ref={box} className="flex flex-col px-5 pt-4 pb-32 lg:h-full lg:overflow-y-auto lg:pt-28 lg:pr-20 lg:pb-32 lg:pl-10 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
+        <div className="lg:my-auto">
+        {children}
+        {props.replay && event ? <ReplayView title={event.title} replay={props.replay} /> : props.past !== null ? <Past {...props} past={props.past} /> : spot ? <SpotView {...props} spot={spot} /> : !device ? <Home {...props} /> : event ? (
           <>
             <h2 tabIndex={-1} className="sr-only">Security event</h2>
-            <ul className="-mx-4 -my-4 sm:-mx-5"><EventRow e={event} device={device} owner={user?.role === "owner"} now={now} /></ul>
+            <ul className="-mx-4 sm:-mx-5"><EventRow e={event} device={device} owner={user?.role === "owner"} now={now} /></ul>
             {props.offer && <Button className="mt-4 w-full" onClick={props.offer}><History size={16} aria-hidden /> Replay it step by step</Button>}
           </>
         ) : program ? <ProgramView {...props} device={device} program={program} /> : (
@@ -245,6 +259,7 @@ export function FlyPanel(props: PanelProps) {
             <Inside {...props} device={device} wall={place.wall} events={mine} />
           </>
         )}
+        </div>
       </div>
     </aside>
   );
@@ -253,11 +268,12 @@ export function FlyPanel(props: PanelProps) {
 export function Trail({ place, devices, events, go }: { place: Place; devices: Device[]; events: SecurityEvent[]; go: Go }) {
   const device = devices.find((d) => d.id === place.device);
   const deep = !device ? null : place.event !== undefined ? (events.find((e) => e.id === place.event) ? "Event" : null) : place.program !== undefined ? (place.program === UNKNOWN_PROGRAM ? "Program not known" : place.program) : place.wall !== undefined ? "Wall" : null;
-  const step = "min-h-9 rounded-md px-2 text-soft transition-colors hover:text-ink";
+  const step = "min-h-9 rounded-md px-2 text-accent transition-colors hover:text-accent-bright";
+  if (!device) return null;
   return (
-    <nav aria-label="Where you are" className="flex w-fit flex-wrap items-center rounded-md bg-base/80 text-sm">
-      {device ? <button type="button" className={step} onClick={() => go({})}>All devices</button> : <span className="px-2 leading-9">All devices</span>}
-      {device && <><ChevronRight size={14} className="text-faint" aria-hidden />{deep ? <button type="button" className={step} onClick={() => go({ device: device.id })}>{deviceName(device)}</button> : <span aria-current="location" className="px-2 leading-9">{deviceName(device)}</span>}</>}
+    <nav aria-label="Where you are" className="mb-3 -ml-2 flex w-fit flex-wrap items-center">
+      <button type="button" className={step} onClick={() => go({})}>Whole island</button>
+      <><ChevronRight size={14} className="text-faint" aria-hidden />{deep ? <button type="button" className={step} onClick={() => go({ device: device.id })}>{deviceName(device)}</button> : <span aria-current="location" className="px-2 leading-9">{deviceName(device)}</span>}</>
       {deep && <><ChevronRight size={14} className="text-faint" aria-hidden /><span aria-current="location" className="max-w-60 truncate px-2 leading-9">{deep}</span></>}
     </nav>
   );
