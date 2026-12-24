@@ -346,10 +346,18 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await panel.getByRole("list", { name: "Your devices" }).getByRole("button", { name: /^Stand-in PC/ }).click();
     await expect(panel.getByRole("list", { name: "Walls" }).getByRole("button")).toHaveCount(3);
     await expect(panel.getByRole("list", { name: "Connected programs" }).getByRole("button")).toHaveCount(7);
-    await page.waitForTimeout(1500);
+    // The words are part of the picture, so the click goes through them to the canvas. A slow computer is still flying after
+    // a second, so wait until the word stays where it is.
+    const place = async () => (await page.locator('[data-pin="w:Firewall"]').boundingBox())!;
+    let word = await place();
+    await expect(async () => {
+      const before = word;
+      await page.waitForTimeout(700);
+      word = await place();
+      expect(Math.hypot(word.x - before.x, word.y - before.y)).toBeLessThan(3);
+    }).toPass({ timeout: 30_000 });
     await shot(page, "30-fly-device");
-    // The words are part of the picture, so the click goes through them to the canvas.
-    const word = (await page.locator('[data-pin="w:Firewall"]').boundingBox())!;
+    word = await place();
     await page.mouse.click(word.x + word.width / 2, word.y + word.height / 2);
     await expect(panel.getByRole("heading", { name: "Firewall" })).toBeVisible();
     await page.keyboard.press("Escape");
