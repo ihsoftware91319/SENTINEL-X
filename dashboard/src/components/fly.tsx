@@ -243,7 +243,7 @@ export function FlyPanel({ children, ...props }: PanelProps & { children?: React
   const spot = device ? undefined : SPOTS.find((s) => s.id === place.spot);
   return (
     <aside aria-label="Details" className="relative lg:shade-side lg:absolute lg:inset-y-0 lg:left-0 lg:w-[31rem]">
-      <div ref={box} className="flex flex-col px-5 pt-4 pb-32 lg:h-full lg:overflow-y-auto lg:pt-28 lg:pr-20 lg:pb-32 lg:pl-10 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
+      <div ref={box} className="flex flex-col px-5 pt-4 pb-32 lg:mt-20 lg:h-[calc(100%-5rem)] lg:overflow-y-auto lg:pt-4 lg:pr-20 lg:pb-32 lg:pl-10 [scrollbar-width:thin] [scrollbar-color:var(--color-line)_transparent]">
         <div className="lg:my-auto">
         {children}
         {props.replay && event ? <ReplayView title={event.title} replay={props.replay} /> : props.past !== null ? <Past {...props} past={props.past} /> : spot ? <SpotView {...props} spot={spot} /> : !device ? <Home {...props} /> : event ? (
