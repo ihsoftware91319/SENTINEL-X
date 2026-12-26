@@ -58,6 +58,7 @@ def verify_audit(_: Owner, state: State) -> AuditVerification:
 @router.get("/system", tags=["system"])
 def system(_: Owner, state: State) -> SystemOut:
     s = state.settings
+    address = state.door.address if state.door else None
     url = state.db.engine.url
     path = Path(url.database) if url.get_backend_name() == "sqlite" and url.database else None
     # Recent writes live in the -wal file until SQLite folds them into the main one.
@@ -67,8 +68,9 @@ def system(_: Owner, state: State) -> SystemOut:
         listen=f"{'https' if s.tls_enabled else 'http'}://{s.host}:{s.port}",
         tls=s.tls_enabled,
         tls_fingerprint=s.tls_fingerprint,
-        phone_address=f"{s.phone_host}:{s.phone_port}" if s.phone_host else None,
-        phone_fingerprint=fingerprint_of(s.phone_cert) if s.phone_host else None,
+        phone_address=f"{address}:{s.phone_port}" if address else None,
+        phone_fingerprint=fingerprint_of(s.phone_cert) if address else None,
+        phone_problem=state.door.problem if state.door else None,
         database=url.get_backend_name(),
         database_bytes=sum(p.stat().st_size for p in files if p.exists()) if files else None,
         data_dir=str(s.data_dir),

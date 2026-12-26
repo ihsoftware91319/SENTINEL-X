@@ -365,6 +365,18 @@
    "note": "Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal rights, so sign-ins and firewall changes still need the agent in an administrator window. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
   },
   {
+   "id": "icon",
+   "module": "windows",
+   "name": "One-click start",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "An icon starts, opens, stops and updates SENTINEL X, and it starts when you sign in. Off until you run: bash scripts/icon.sh. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11."
+  },
+  {
    "id": "connections",
    "module": "network",
    "name": "Live connections by application",

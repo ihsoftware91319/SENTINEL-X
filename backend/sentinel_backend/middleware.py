@@ -43,6 +43,10 @@ class AgentsOnly:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["path"].startswith("/api/v1/agent/"):
+            # The app checks the name a browser used. Here every request is signed instead, and this
+            # computer's address can change while it runs.
+            headers = [(k, v) for k, v in scope["headers"] if k != b"host"]
+            scope = {**scope, "headers": [*headers, (b"host", b"127.0.0.1")]}
             return await self.app(scope, receive, send)
         if scope["type"] == "http":
             response = JSONResponse(

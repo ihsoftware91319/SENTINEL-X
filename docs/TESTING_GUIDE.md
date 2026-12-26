@@ -12,7 +12,7 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq, the timeline, reports and evidence files |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq, the timeline, reports and evidence files, the start without a window, the door for phones when the address changes |
 | `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change, the computer's own report |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting, the places on the timeline |
 | `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning, and plays a program that uses the microphone. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
@@ -29,6 +29,21 @@ run on an emulated phone, here Android 9:
 ```bash
 bash scripts/test-emulator.sh 28
 ```
+
+## Report for 0.15.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 428 passed, 3 skipped (Windows only) | runs in CI, with real shortcuts |
+| Agent | 163 passed, 29 skipped (Windows only) | runs in CI |
+| Dashboard unit | 59 passed | runs in CI |
+| End to end | 1 scenario passed | runs in CI |
+| Update from the Start menu, against a stand-in for GitHub | passed | runs in CI |
+| Android, simulated 9, 10, 14 and 16 | 169 passed, one of them against the real backend | |
+| Android, emulated 9 and 10 | runs in CI. The phone finds a computer whose address changed. | |
+
+Changing addresses were tried with two addresses of one computer. Not tested: Windows 10 or 11, a restart, sleep, a real
+router that gives another address, Windows Firewall, and a real phone.
 
 ## Report for 0.14.0
 

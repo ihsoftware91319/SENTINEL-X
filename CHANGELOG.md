@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0 (unreleased)
+
+One click instead of Git Bash. Update the computer with `bash scripts/setup.sh`, then run `bash scripts/icon.sh` once, at
+home. Install the new app on the phone.
+
+- An icon on the desktop and in the Start menu opens SENTINEL X, and starts it first if needed. No window stays open.
+- It starts by itself when you sign in to Windows. Task Manager lists it under Startup, and `icon.sh off` undoes everything.
+- "Update SENTINEL X" in the Start menu gets and installs the newest version. "Stop SENTINEL X" stops the server.
+- The door for phones follows the computer's address. Before, it stayed at the address from the start, so a late or
+  changed Wi-Fi connection kept phones out until the next start.
+- Started by the icon, the door opens only on networks that are private in Windows, or where you ran `icon.sh`.
+- The phone finds the laptop by itself when the router gave it another address. It accepts only the certificate that you
+  confirmed when enrolling.
+- Settings shows the address for phones, or why they cannot connect.
+- Only one server runs at a time.
+
 ## 0.14.0 (unreleased)
 
 Look back in time, and keep it on paper. Update the computer with `bash scripts/setup.sh`. The phone app stays at 0.13.0.

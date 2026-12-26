@@ -183,7 +183,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: ServerException) {
                 e.message
             } catch (e: IOException) {
-                "Cannot reach the computer. Check that it is on, that SENTINEL X was started there with --phone, and that both are on the same Wi-Fi. (${e.javaClass.simpleName})"
+                "Cannot reach the computer. Check that it is on, that SENTINEL X runs there, and that both are on the same Wi-Fi. (${e.javaClass.simpleName})"
             } catch (e: Exception) {
                 "Something went wrong: ${e.javaClass.simpleName}"
             }
@@ -211,7 +211,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         reporter.report()
     }
 
-    fun report(quiet: Boolean = false) = work(quiet) { reporter.report() }
+    fun report(quiet: Boolean = false) = work(quiet) { reporter.report(eager = true) }
+
+    fun find() = work {
+        reporter.find()
+        reporter.report()
+    }
 
     fun forget() = work { reporter.forget() }
 }

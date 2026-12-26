@@ -1,7 +1,8 @@
 """Called by setup.sh: names what still runs from this folder, because that blocks an update.
 
 Windows does not let anyone replace a program that is running. The agent that starts by itself is
-left alone: it does not run from the files that are replaced, and restarts after the update.
+left alone: it does not run from the files that are replaced, and restarts after the update. The
+server without a window is stopped here, and setup.sh starts it again at the end.
 """
 
 import os
@@ -54,6 +55,16 @@ def program(process: psutil.Process) -> str | None:
     return None
 
 
+def pause() -> int:
+    """Stops the server that the icon started. Versions before 0.15.0 do not have one."""
+    try:
+        from sentinel_backend import desktop
+    except (ImportError, SystemExit):
+        return 0
+    sys.argv = [sys.argv[0], "pause"]
+    return desktop.main()
+
+
 def main() -> int:
     found = set()
     for process in psutil.process_iter():
@@ -63,7 +74,7 @@ def main() -> int:
             continue
     found.discard(None)
     if not found:
-        return 0
+        return pause()
     print(
         "STOPPED: SENTINEL X is still running, so it cannot be updated. Nothing was changed.\n"
     )

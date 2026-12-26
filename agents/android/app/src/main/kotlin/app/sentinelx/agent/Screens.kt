@@ -435,7 +435,7 @@ private fun Connect(ui: UiState, model: MainViewModel) {
     var address by rememberSaveable { mutableStateOf("") }
     Heading("Connect to your laptop")
     Soft("This is optional. The phone checks itself without it. Connected, its findings also show in the dashboard.")
-    Soft("The laptop must run SENTINEL X with --phone, and both must be on the same Wi-Fi. The address looks like 192.168.1.10:8766.")
+    Soft("SENTINEL X must run on the laptop, and both must be on the same Wi-Fi. Its dashboard shows the address under Enroll a device. It looks like 192.168.1.10:8766.")
     AddressField(address) { address = it }
     Button({ model.connect(address) }, enabled = !ui.busy && address.isNotBlank()) {
         Text(if (ui.busy) "Connecting…" else "Connect")
@@ -475,11 +475,15 @@ private fun Enrolled(ui: UiState, enrollment: Enrollment, model: MainViewModel) 
     if (!ui.revoked) {
         if (ui.waiting > 0) Soft("${ui.waiting} ${if (ui.waiting == 1) "finding waits" else "findings wait"} here and will be sent once.")
         Button({ model.report() }, enabled = !ui.busy) { Text(if (ui.busy) "Reporting…" else "Report now") }
+        if (last?.error != null) {
+            Soft("If the laptop has a new address, the app finds it by itself on the Wi-Fi where it was last reached. On another Wi-Fi of yours, search here. Each device on it is asked once whether it is your laptop.")
+            TextButton({ model.find() }, enabled = !ui.busy) { Text(if (ui.busy) "Searching…" else "Search this Wi-Fi for the laptop") }
+        }
         var moving by rememberSaveable { mutableStateOf(false) }
         var address by rememberSaveable { mutableStateOf("") }
-        if (!moving) TextButton({ moving = true }) { Text("The laptop has a new address") }
+        if (!moving) TextButton({ moving = true }) { Text("Enter a new address") }
         else {
-            Soft("The laptop shows its address when it starts. The app accepts only the same laptop.")
+            Soft("The dashboard shows the address under Settings. The app accepts only the same laptop.")
             AddressField(address) { address = it }
             Button({ moving = false; model.move(address) }, enabled = !ui.busy && address.isNotBlank()) { Text("Use this address") }
         }

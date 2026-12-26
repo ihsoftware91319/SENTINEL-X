@@ -5,11 +5,9 @@ exception is firewall.manage, which also lists the changes this version can make
 Probes only read. None of them changes a setting.
 """
 
-import json
 import logging
 import os
 import shutil
-import subprocess
 import sys
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -18,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import psutil
+from sentinel_core.local import ProbeError, powershell
 
 from .store import KEY_STORAGE
 
@@ -35,47 +34,12 @@ class Result:
     data: dict[str, Any] = field(default_factory=dict)
 
 
-class ProbeError(Exception):
-    """The probe itself could not run, so nothing is known about the capability."""
-
-
 def is_elevated() -> bool:
     if WINDOWS:
         import ctypes
 
         return bool(ctypes.windll.shell32.IsUserAnAdmin())
     return os.geteuid() == 0
-
-
-def powershell(script: str, argument: Any = None) -> Any:
-    """Run one of this package's fixed scripts and parse its JSON.
-
-    Scripts are never put together from outside input. Values travel as JSON in an environment
-    variable, so PowerShell cannot take them for code.
-    """
-    exe = Path(os.environ.get("SystemRoot", r"C:\Windows")).joinpath(
-        "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
-    )
-    prefix = (
-        "$ErrorActionPreference='Stop';[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false);"
-    )
-    try:
-        run = subprocess.run(
-            [str(exe), "-NoProfile", "-NonInteractive", "-Command", prefix + script],
-            capture_output=True,
-            timeout=45,
-            env={**os.environ, "SENTINEL_ARGUMENT": json.dumps(argument)},
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ProbeError(type(exc).__name__) from exc
-    if run.returncode != 0:
-        lines = run.stderr.decode("utf-8", "replace").strip().splitlines()
-        raise ProbeError(lines[0][:200] if lines else f"exit code {run.returncode}")
-    try:
-        return json.loads(run.stdout.decode("utf-8") or "null")
-    except ValueError as exc:
-        raise ProbeError("unreadable output") from exc
 
 
 PROBES: dict[str, Callable[[], Result]] = {}

@@ -8,6 +8,7 @@ import java.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -46,6 +47,20 @@ class ClientTest {
         }
     }
 
+    @Test
+    fun searchesByItselfOnlyWhereTheLaptopWas() {
+        val home = neighbours("192.168.1.20", 24).first
+        val hour = 3_600_000L
+        assertTrue(maySearch("192.168.1.10", home, eager = false, searchedAt = 0, now = 9 * hour))
+        assertFalse(maySearch("192.168.1.10", home, eager = false, searchedAt = 9 * hour - 1, now = 9 * hour))
+        assertTrue("the owner waits", maySearch("192.168.1.10", home, eager = true, searchedAt = 9 * hour - 1, now = 9 * hour))
+        assertTrue("the clock was set back", maySearch("192.168.1.10", home, eager = false, searchedAt = 99 * hour, now = 9 * hour))
+        assertFalse("another network", maySearch("192.168.0.10", home, eager = true, searchedAt = 0, now = 9 * hour))
+        assertFalse("no Wi-Fi", maySearch("192.168.1.10", emptyList(), eager = true, searchedAt = 0, now = 9 * hour))
+        assertFalse(maySearch(null, home, eager = true, searchedAt = 0, now = 9 * hour))
+        assertEquals(null, findComputer(emptyList(), 1, "x"))
+    }
+
     /** Runs only when scripts/test-android.sh has started a real backend. */
     @Test
     fun contractWithRealBackend() {
@@ -53,6 +68,14 @@ class ClientTest {
         assumeTrue("no backend was started", url.isNotEmpty())
         val pin = System.getenv("SENTINEL_TEST_PIN").orEmpty()
         assertEquals(pin, fetchFingerprint(url))
+
+        // The laptop has moved. Somebody else has the same door open and never says a word.
+        val port = java.net.URI.create(url).port
+        java.net.ServerSocket(port, 5, java.net.InetAddress.getByName("127.0.0.2")).use {
+            val near = listOf("127.0.0.2", "127.0.0.3", "127.0.0.1")
+            assertEquals("https://127.0.0.1:$port", findComputer(near, port, pin))
+            assertEquals("another certificate", null, findComputer(listOf("127.0.0.1", "127.0.0.3"), port, "0".repeat(64)))
+        }
 
         val signer = SoftwareSigner()
         val request = JSONObject().put("code", System.getenv("SENTINEL_TEST_CODE")).put("name", "Kotlin client")

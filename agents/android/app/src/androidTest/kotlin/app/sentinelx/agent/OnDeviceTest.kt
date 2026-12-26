@@ -71,6 +71,17 @@ class OnDeviceTest {
             assertEquals(0, history.waitingCount())
         }
         assertNull(reporter.state.lastReport?.error)
+
+        // 5. The router gave the computer another address: the phone finds it, but only on the network where it was.
+        val moved = reporter.state.enrollment!!.copy(server = server.replace("10.0.2.2", "10.0.2.77"))
+        reporter.state.enrollment = moved
+        assertThrows(IOException::class.java) { Reporter(context) { neighbours("192.168.7.5", 24).first }.report(eager = true) }
+        assertEquals(moved, reporter.state.enrollment)
+        Reporter(context) { neighbours("10.0.2.15", 24).first }.report()
+        assertEquals(server, reporter.state.enrollment!!.server)
+        assertNull(reporter.state.lastReport?.error)
+        wifiNeighbours() // Android must allow the question.
+
         assertEquals("nothing twice on the phone", found, history.events().size)
     }
 

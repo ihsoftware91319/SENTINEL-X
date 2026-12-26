@@ -22,4 +22,6 @@ echo "Step 2 of 2: building the dashboard. This can take a few minutes."
   || { echo "NOT FINISHED: the dashboard could not be built. The reason is above. Run this again." >&2; exit 1; }
 echo
 if [[ "$BIN" == */Scripts ]]; then "$BIN/sentinel-agent" autostart resume || echo; fi
-echo "Ready. Start SENTINEL X with: bash scripts/start.sh"
+"$BIN/python" -P -m sentinel_backend.desktop resume || echo "ATTENTION: SENTINEL X is not running. The reason is above." >&2
+echo "Ready. Start SENTINEL X with its icon, or with: bash scripts/start.sh"
+if [[ "$BIN" == */Scripts ]]; then echo "No icon yet? This makes one: bash scripts/icon.sh"; fi

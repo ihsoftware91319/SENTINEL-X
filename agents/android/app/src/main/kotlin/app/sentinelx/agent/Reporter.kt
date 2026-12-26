@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import java.io.IOException
+import java.net.URI
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import java.util.concurrent.TimeUnit
@@ -16,7 +17,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** Enrolls and reports. Blocking: call it from a background thread. */
-class Reporter(private val context: Context) {
+class Reporter(private val context: Context, private val near: () -> List<String> = ::wifiNeighbours) {
     val state = LocalState(context)
     private val history get() = History.of(context)
 
@@ -43,21 +44,44 @@ class Reporter(private val context: Context) {
         state.enrollment = enrollment.copy(server = server)
     }
 
-    /** Sends capabilities, one reading and what waits. Remembers the outcome for the screen. */
+    /** Looks for the laptop on this Wi-Fi, whichever it is. Only when the owner asks. */
+    fun find() {
+        val enrollment = state.enrollment ?: return
+        requireNotNull(search(enrollment, near())) {
+            "The laptop was not found on this Wi-Fi. Check that it is on, that SENTINEL X runs there, and that both are on the same Wi-Fi."
+        }
+    }
+
+    private fun search(enrollment: Enrollment, addresses: List<String>): Enrollment? {
+        state.searchedAt = System.currentTimeMillis()
+        val port = URI.create(enrollment.server).port.takeIf { it > 0 } ?: 443
+        val server = findComputer(addresses, port, enrollment.pin) ?: return null
+        return enrollment.copy(server = server).also { state.enrollment = it }
+    }
+
+    /** The same laptop at a new address, or null. */
+    private fun follow(enrollment: Enrollment, eager: Boolean): Enrollment? {
+        val addresses = near()
+        val host = URI.create(enrollment.server).host
+        return if (maySearch(host, addresses, eager, state.searchedAt, System.currentTimeMillis())) search(enrollment, addresses) else null
+    }
+
+    /**
+     * Sends capabilities, one reading and what waits. Remembers the outcome for the screen. If the laptop does not answer, it is
+     * looked for once. `eager` is for an owner who is waiting at the screen.
+     */
     @Synchronized
-    fun report() {
+    fun report(eager: Boolean = false) {
         val enrollment = state.enrollment ?: return
         try {
             val signer = KeystoreSigner.load() ?: throw IOException("The device key is missing. Forget this phone and enroll it again.")
-            val client = SentinelClient(enrollment.server, enrollment.pin, signer, enrollment.deviceId)
-            val probes = Probes(context, signer.storage, history.checked())
-            val capabilities = JSONArray().apply { probes.detect().forEach { put(it.toJson()) } }
-            client.send(
-                "PUT", "capabilities",
-                JSONObject().put("agent_version", BuildConfig.VERSION_NAME).put("os_version", osVersion).put("capabilities", capabilities),
-            )
-            client.send("POST", "heartbeat", probes.reading())
-            catchUp(client, history, enrollment.deviceId)
+            try {
+                send(enrollment, signer)
+            } catch (e: IOException) {
+                // Whoever refuses has the right certificate, so the address is right.
+                if (e is ServerException) throw e
+                send(follow(enrollment, eager) ?: throw e, signer)
+            }
             state.lastReport = LastReport(System.currentTimeMillis(), null)
             WatchState(context).run { if (on) change { it.copy(laptopAt = System.currentTimeMillis()) } }
         } catch (e: IOException) {
@@ -66,6 +90,18 @@ class Reporter(private val context: Context) {
             state.lastReport = LastReport(System.currentTimeMillis(), e.message ?: e.javaClass.simpleName)
             throw e
         }
+    }
+
+    private fun send(enrollment: Enrollment, signer: KeystoreSigner) {
+        val client = SentinelClient(enrollment.server, enrollment.pin, signer, enrollment.deviceId)
+        val probes = Probes(context, signer.storage, history.checked())
+        val capabilities = JSONArray().apply { probes.detect().forEach { put(it.toJson()) } }
+        client.send(
+            "PUT", "capabilities",
+            JSONObject().put("agent_version", BuildConfig.VERSION_NAME).put("os_version", osVersion).put("capabilities", capabilities),
+        )
+        client.send("POST", "heartbeat", probes.reading())
+        catchUp(client, history, enrollment.deviceId)
     }
 
     /** Clears the enrollment first, so a broken keystore cannot keep the phone reporting. */
