@@ -143,7 +143,7 @@ export function Forensics() {
   const chip = (on: boolean) => cx("px-4", on ? "bg-ink! text-(--color-base)!" : "opacity-80");
   const visible = shown.slice(0, limit);
   return (
-    <div className="relative overflow-x-clip lg:h-dvh lg:overflow-hidden">
+    <div className="relative overflow-x-clip lg:h-dvh lg:overflow-clip">
       <div className="relative h-[52dvh] min-h-72 overflow-hidden lg:absolute lg:inset-0 lg:h-auto">
         {w && <Voyage wake={w} at={at} chosen={current && !closed ? current.id : null} inset={inset} sail={sail} pick={(m) => choose(m.entries[0]!, true)} />}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-base to-transparent lg:hidden" />

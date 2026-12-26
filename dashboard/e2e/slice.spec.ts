@@ -480,6 +480,8 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     // The slider and the picture move together. Everything here happened just now, so the start of the period is empty.
     await page.getByRole("slider", { name: "Moment" }).press("Home");
     await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible();
+    // Following an entry moves the list only, never the page under it.
+    expect((await page.getByRole("complementary", { name: "Records" }).boundingBox())!.y).toBe(0);
     await page.getByRole("button", { name: "Back to now" }).click();
     await expect(page.getByRole("slider", { name: "Moment" })).toHaveAttribute("aria-valuetext", "Now");
     await page.getByRole("button", { name: "24 hours" }).click();
