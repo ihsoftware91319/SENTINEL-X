@@ -79,6 +79,11 @@
 - [x] The dashboard as an island city in 3D, without sidebar and boxes
 - [x] The same city in the phone app, as pictures drawn beforehand
 
+## Done in 0.13.0 (phone app only)
+
+- [x] A look around each time the app opens: Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras
+- [x] The devices on your own Wi-Fi, after you confirm that it is yours
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -94,6 +99,7 @@
 - [ ] Turn the island on the Windows 10 laptop and on the Infinix, and note where it stutters
 - [ ] On the Infinix: run the sensor test, guard the phone for a night, and note the battery used
 - [ ] On the Infinix: move the guarded phone with the screen off, and hear the alarm
+- [ ] On the Infinix: compare the look around with what you know is there, such as a real camera, headphones and the TV
 - [ ] See whether the Qube appears among the paired devices and whether connecting is noticed
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
   a false alarm

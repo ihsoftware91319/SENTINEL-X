@@ -30,6 +30,19 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.13.0 (phone app)
+
+| Suite | Linux |
+|---|---|
+| Android, simulated 9, 10, 14 and 16 | 168 passed, one of them against the real backend |
+| Android, emulated 9 and 10 | runs in CI |
+
+The network questions were tried against stand-ins on this computer: a camera that answers to ONVIF and RTSP, a TV, and
+20,000 broken packets. The emulated phone has a Wi-Fi and a router of its own, and no Bluetooth.
+
+Not tested: any real phone, a real camera, TV or tracking tag, Bluetooth of any kind, how well the search for a tag
+leads to it, and how smooth the picture is on the Infinix.
+
 ## Report for 0.12.0
 
 | Suite | Linux | Windows Server |

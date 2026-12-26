@@ -24,7 +24,7 @@ class IslandTest {
 
     @Test
     fun namesStandOnTheirLandmarks() {
-        Stop.entries.drop(1).forEach { stop ->
+        Stop.landmarks.forEach { stop ->
             val front = Turntable.place(stop, stop.top, Turntable.angle(stop))
             assertEquals(0.5f, front.x, 0.02f)
             assertTrue(front.y in 0.3f..0.8f)

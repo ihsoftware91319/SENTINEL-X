@@ -48,6 +48,13 @@ timeout 120 "$adb" install -r -g "$out/androidTest/debug/app-debug-androidTest.a
 timeout 300 "$adb" shell am instrument -w -e server "https://10.0.2.2:$SENTINEL_PHONE_PORT" -e pin "$(as_owner pin)" -e code "$(as_owner code)" \
   -e class "$app.OnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/result.txt"
 grep -q "^OK (1 test)" "$work/result.txt"
+say "The look around, with the Wi-Fi of the emulated phone"
+look() { for right in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do "$adb" shell pm grant "$app" "android.permission.$right"; done; }
+look
+"$adb" shell settings put secure location_mode 3 || true
+"$adb" shell settings put secure location_providers_allowed +gps,+network || true
+timeout 180 "$adb" shell am instrument -w -r -e class "$app.AroundOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/around.txt"
+grep -q "^OK (1 test)" "$work/around.txt"
 say "The guard, with a locked and dark phone that is then moved"
 timeout 400 "$adb" shell am instrument -w -e console "$(cat "$HOME/.emulator_console_auth_token")" \
   -e class "$app.GuardOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/guard.txt"
@@ -58,6 +65,7 @@ as_owner report
 say "The release build, as it is installed on a phone"
 "$adb" uninstall "$app" >/dev/null
 timeout 120 "$adb" install "$out/release/app-release.apk"
+look
 "$adb" logcat -c
 "$adb" shell am start -W -n "$app/.MainActivity"
 sleep 15
@@ -70,13 +78,25 @@ read_screen() {
   echo "the screen could not be read" >&2
   return 1
 }
+words() { "$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | sed -n 's/.* text="\([^"][^"]*\)".*/\1/p'; }
+mkdir -p "agents/android/app/build/screens"
+# The first screen looks around by itself. It says how much it found, and what the check of the phone found.
+read_screen
+words | tee "$work/around-screen.txt"
+"$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api-around.png"
+grep -qE "signals? around you|Looking around" "$work/around-screen.txt"
+grep -q "On this phone: " "$work/around-screen.txt"
+# Then to the island, by where its name stands on the screen.
+spot=$("$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | sed -n 's/.* text="Island".* bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | head -1)
+read -r left top right bottom <<<"$spot"
+"$adb" shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
+sleep 4
 # The emulated screen is small, so scroll and read it in parts.
 for _ in 1 2 3 4; do
   read_screen
-  "$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | sed -n 's/.* text="\([^"][^"]*\)".*/\1/p' | tee -a "$work/screen.txt"
+  words | tee -a "$work/screen.txt"
   "$adb" shell input swipe 160 540 160 160 400
 done
-mkdir -p "agents/android/app/build/screens"
 "$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api.png"
 if "$adb" logcat -d | grep -A15 "FATAL EXCEPTION"; then exit 1; fi
 grep -q "things to look at" "$work/screen.txt"
