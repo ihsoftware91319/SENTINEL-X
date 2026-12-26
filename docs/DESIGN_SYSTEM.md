@@ -44,6 +44,14 @@ The island adds terracotta, teal, sand and gold. They are in `src/lib/city.ts` a
 - **Rewind:** the strip that the round button opens is the slider's track. Its height is the number of connected
   addresses, a gap means that nothing was reported, and a red or yellow line is an open event. In the
   past it is night, nothing moves, and shields are dotted, because their state is not kept.
+- **Voyage:** the timeline of Digital Forensics, drawn by `src/lib/voyage.ts` from `src/lib/wake.ts`. The city is now, and the
+  way out to sea leads back in time, where it gets darker. Each device has a lane. A red or amber pillar with ▲ is a finding, a
+  blue buoy with ◆ a change, a cream flag a decision, a lantern an access. Blue `#6fc3ff` means "changed" only there. Gates are
+  midnights, or full hours, or Mondays. Fog is a time without reports, dashes are a time of which that is not known. The strip
+  and the list hold the same records, and stay without WebGL.
+- **Report:** a page of cream paper (`packages/security-core/sentinel_core/report.css`), written by one renderer for the dashboard
+  and the agent. Each day is an island: a floor for each change or decision, a light for each finding, fog for silence. It opens
+  with what needs you, as a sentence and never as a score, and ends with what it cannot know.
 - **Replay:** one step per record, with its time. A change that only happened shortly before says that
   this proves no link.
 - **Calm:** the island alone, with the time and how fresh the data is. Silence must not look like

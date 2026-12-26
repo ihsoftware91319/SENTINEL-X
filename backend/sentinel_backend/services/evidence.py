@@ -228,7 +228,7 @@ _READS = {
 }  # fmt: skip
 
 
-def _gaps(db: Session, found: list[DeviceOut]) -> list[str]:
+def gaps(db: Session, found: list[DeviceOut]) -> list[str]:
     """What the rules could not read. Without it, "nothing found" would sound like "safe"."""
     out = []
     kinds = [k for k in _READS if any(k in r.kinds for r in RULES)]
@@ -287,7 +287,7 @@ def _add_event(ev: Evidence, e: EventOut, name: str) -> None:
 
 def _finish(ev: Evidence, db: Session, found: list[DeviceOut]) -> Evidence:
     ev.platforms = {d.platform for d in found}
-    ev.gaps = _gaps(db, found)
+    ev.gaps = gaps(db, found)
     return ev
 
 

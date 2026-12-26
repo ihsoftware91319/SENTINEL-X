@@ -362,6 +362,8 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "device.deleted": ["Deleted a device and its data"],
   "device.capabilities_reported": ["Reported its capabilities"],
   "device.capabilities_changed": ["Capabilities changed"],
+  "report.saved": ["Saved a security report"],
+  "evidence.saved": ["Saved an evidence file"],
   "history.deleted": ["Deleted the connection history"],
 };
 

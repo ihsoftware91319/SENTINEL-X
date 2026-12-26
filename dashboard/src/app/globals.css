@@ -65,6 +65,7 @@
   .pin.wall.warn { color: var(--color-warn); }
   .pin.wall.bad { color: var(--color-bad); }
   .pin.wall.unknown { color: var(--color-soft); }
+  .pin.chosen { background: var(--color-accent); color: var(--color-accent-ink); }
   .pin.address { background: none; color: var(--color-ink); padding: 0; font: 400 13px var(--font-mono); }
   @media (max-width: 700px) { .pin { font-size: 13px; padding: 3px 10px; } .pin.isle { font-size: 14px; } .pin.tower, .pin.address { font-size: 11px; } }
 

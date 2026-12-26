@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleHelp, Eye, ShieldAlert, ShieldX, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { api, type Device, type EventPage, type EventState, type SecurityEvent, type ThreatLevel } from "@/lib/api";
 import { ago, cannotManage, coverage, dateTime, EVIDENCE_TEXT, phoneChecks } from "@/lib/facts";
@@ -72,6 +73,7 @@ export function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; d
               <Explain subject={{ subject: "event", subject_id: e.id }} title={e.title} />
             </div>
           )}
+          <p className="mt-2 text-sm"><Link href={`/m/forensics?entry=event-${e.id}`} className="text-accent underline underline-offset-4">What else happened around then</Link></p>
           {e.incident_id !== null && <p className="mt-2 text-sm text-faint">Part of an incident, listed under Incidents in the Threat Center.</p>}
           <ErrorNote error={review.error ?? follow.error} />
         </div>

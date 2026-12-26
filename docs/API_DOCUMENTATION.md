@@ -46,6 +46,11 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /analyst/answers/{id}/stop`, `DELETE /analyst/answers/{id}` | Stop or delete. Owner. |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |
+| `GET /timeline?start=&end=&device_id=` | Findings, changes, decisions and access, newest first, and the times without reports. At most 92 days. |
+| `GET /report?days=7&device_id=` | The security report as HTML, to look at |
+| `POST /report` | The same to keep: `days` is 1, 7, 30 or 90. Returns `name`, `content`, `sha256`. Owner. Audited with the fingerprint. |
+| `POST /evidence` | The stored records from `start` to `end` as JSON, in the same form. Owner. Audited with the fingerprint. |
+| `POST /files/check` | Whether a file with this `sha256` was saved here, and whether the audit log is intact. Owner. |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |

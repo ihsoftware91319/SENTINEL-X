@@ -142,7 +142,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Event timeline | Implement now | Not built yet |  |
+| Event timeline | Implement now | Partly working | Findings, changes, your decisions and sign-ins to the dashboard in one order, up to 90 days back, with the times in which a device was silent. A phone sends findings but no list of changes. Tested on Linux and Windows Server, not yet on the laptop. |
+| Evidence file | Implement now | Partly working | The stored records of a period as one file, with a fingerprint in the audit log, so that a later change to the file is noticed. It does not prove that a device told the truth. Not yet tried on the laptop. |
 
 ## Secure Vault
 
@@ -168,7 +169,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Exportable reports | Implement now | Not built yet |  |
+| Security report | Implement now | Partly working | One file that opens in any browser without a network, or prints to PDF. Fixed rules write it, without AI and without a score. Tested on Linux and Windows Server, not yet on the laptop. |
+| A computer's own report | Implement now | Partly working | Written by the agent from its own records, without the dashboard. It has no changes of programs and services, because only the dashboard compares those. Not yet tried on the laptop. |
 
 ## Device Manager
 

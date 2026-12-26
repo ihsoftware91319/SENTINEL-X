@@ -25,6 +25,7 @@
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
 | Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
 | AI analyst | Optional. Runs on this computer only, gets numbered records, returns text that is checked. No tools, no commands, no route to an action. |
+| Saved reports and evidence | One file without scripts that may load nothing. Its SHA-256 goes into the audit log, and a check reads the file in the browser only. |
 | API keys | Encrypted with `server.key`, never shown again, never logged |
 | Input | Strict schemas, unknown fields rejected, 512 KB body limit |
 
@@ -117,6 +118,9 @@
   proven safe either, and addresses found while a service is paused may not be checked.
 - **Incidents are an inference.** Sharing a file, address or account suggests that events are related.
   It does not prove it.
+- **Reports and evidence files are not encrypted** and name programs, accounts and addresses. Once saved, they are ordinary
+  files. The fingerprint shows a later change. It does not show who made it, and it is no legal proof.
+- **A computer's own report has no fingerprint in the audit log,** because it is written without the dashboard.
 - **A backup holds `server.key` next to the database,** so whoever has it can read the API keys.
 
 ## Never collected

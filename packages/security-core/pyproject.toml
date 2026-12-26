@@ -6,13 +6,16 @@ build-backend = "setuptools.build_meta"
 # would then look for a stranger's package of this name. scripts/setup.sh installs all three.
 [project]
 name = "sentinel-core"
-version = "0.12.0"
-description = "SENTINEL X detection rules, shared by the backend and the agent"
+version = "0.14.0"
+description = "SENTINEL X detection rules and reports, shared by the backend and the agent"
 requires-python = ">=3.11"
 dependencies = []
 
 [tool.setuptools.packages.find]
 include = ["sentinel_core*"]
+
+[tool.setuptools.package-data]
+sentinel_core = ["report.css", "fonts/*"]
 
 [tool.ruff]
 line-length = 100
