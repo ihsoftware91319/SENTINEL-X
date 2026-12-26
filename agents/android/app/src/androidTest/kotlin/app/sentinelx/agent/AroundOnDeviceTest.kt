@@ -28,6 +28,7 @@ class AroundOnDeviceTest {
     fun hearsTheWifiAndFindsTheRouterOnlyAfterAYes() = runBlocking {
         // Android lets only an app on the screen search and know what is near. Opening it starts a look around of its own.
         ActivityScenario.launch(MainActivity::class.java)
+        repeat(30) { if (scanner.net() == null) delay(1_000) }
         delay(3_000)
         val senses = scanner.senses()
         say("$senses")

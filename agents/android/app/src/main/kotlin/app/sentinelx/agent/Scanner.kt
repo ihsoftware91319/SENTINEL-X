@@ -93,7 +93,8 @@ class AroundModel(app: Application) : AndroidViewModel(app) {
                     if (state.value.net?.mine == true) launch { step(Via.HOME) { scanner.home(::show) } }
                 }
             } finally {
-                state.update { it.copy(scanning = false, at = System.currentTimeMillis()) }
+                // The phone may have joined its Wi-Fi only during the scan.
+                state.update { it.copy(scanning = false, at = System.currentTimeMillis(), net = it.net ?: scanner.net()) }
             }
         }
     }
@@ -323,8 +324,16 @@ class Scanner(private val context: Context) {
     suspend fun home(found: (List<Thing>) -> Unit): String? {
         // Asked again, because the phone may have changed to another network since the owner's answer.
         if (net()?.mine != true) return "The Wi-Fi changed, so its devices were not looked at."
-        val network = wifiNetwork() ?: return "The Wi-Fi connection was lost, so its devices were not looked at."
-        val link = connections.getLinkProperties(network) ?: return "Android did not say which network this is."
+        // Just after the phone wakes up it is on the Wi-Fi before it has an address there.
+        var network = wifiNetwork()
+        var link = network?.let(connections::getLinkProperties)
+        for (wait in 1..10) {
+            if (link?.linkAddresses.orEmpty().any { it.address is Inet4Address }) break
+            delay(800)
+            network = wifiNetwork()
+            link = network?.let(connections::getLinkProperties)
+        }
+        if (network == null || link == null) return "The Wi-Fi connection was lost, so its devices were not looked at."
         val own = link.linkAddresses.firstOrNull { it.address is Inet4Address } ?: return "This Wi-Fi gives no ordinary address, so its devices cannot be looked at."
         val (addresses, cut) = neighbours(own.address.hostAddress.orEmpty(), own.prefixLength)
         if (addresses.isEmpty()) return "This does not look like a home network, so its devices were not looked at."
