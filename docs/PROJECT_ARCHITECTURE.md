@@ -277,6 +277,20 @@ The online AI, added because a laptop needs minutes for an answer:
 | Groq | It has a free plan and its terms forbid training on what is sent. Google's free plan uses what is sent to improve its products and lets people read it. |
 | Plain HTTP requests without the company's library | One dependency less, and exactly what is sent can be shown |
 
+## Looking back
+
+`backend/services/timeline.py` reads four tables that existed before: findings, changes, the audit log and the times of reports. It
+stores nothing of its own, so the timeline cannot disagree with the other pages.
+
+| Decision | Reason |
+|---|---|
+| One renderer, `sentinel_core/report.py`, for the dashboard and the agent | Both reports look and speak alike, and the agent needs no server |
+| The report is one HTML file with its fonts inside and a policy that forbids scripts and every request | It opens without a network and without SENTINEL X, and a program's name cannot run anything |
+| The dashboard shows that same file in a frame without scripts | What is saved and printed is what was seen |
+| Fixed sentences, no AI | A report that is kept as evidence must not contain guesses |
+| The audit log holds the SHA-256 of each saved file, not the file | A change is noticed later without keeping a copy |
+| A silence is reported as a silence | A computer that is off looks the same as one that was silenced |
+
 ## Planned boundaries
 
 - **Other engines** read stored events and write findings. They have no network or shell access.

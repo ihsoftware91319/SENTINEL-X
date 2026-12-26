@@ -3,6 +3,7 @@
 import argparse
 import json
 import logging
+import os
 import signal
 import socket
 import sqlite3
@@ -17,7 +18,7 @@ from pathlib import Path
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from . import __version__, alerts, autostart, privacy, watch
+from . import __version__, alerts, autostart, local_report, privacy, watch
 from .capabilities import ProbeError, detect
 from .client import Client, ServerError, check_server_url
 from .firewall import Refused, remove_all
@@ -175,6 +176,20 @@ def show_events(store: Store, everything: bool) -> int:
         print("Not or only partly checked:")
         for kind, _, detail, at in gaps:
             print(f"  {kind.replace('_', ' ')} ({local(at)}): {detail}")
+    return 0
+
+
+def write_report(store: Store, args: argparse.Namespace) -> int:
+    if not (store.dir / HISTORY).exists():
+        return fail("Nothing has been checked yet. Start with: sentinel-agent run")
+    history = History(store.dir / HISTORY)
+    try:
+        path = local_report.write(store.dir, history, args.days, args.out)
+    finally:
+        history.close()
+    print(f"Saved: {path}\nIt names programs and accounts, so think before you share it.")
+    if sys.platform == "win32" and not args.no_open:
+        os.startfile(path)  # noqa: S606  # Always the file written above.
     return 0
 
 
@@ -351,6 +366,10 @@ def main() -> int:
     p.add_argument("--dir", type=Path, help=argparse.SUPPRESS)
     p = sub.add_parser("events", help="show what was found on this computer, without the dashboard")
     p.add_argument("--all", action="store_true", help="include what you already reviewed")
+    p = sub.add_parser("report", help="write a security report, without the dashboard")
+    p.add_argument("--days", type=int, choices=[1, 7, 30, 90], default=7)
+    p.add_argument("--out", type=Path, help="where to save it; otherwise in the agent's folder")
+    p.add_argument("--no-open", action="store_true", help="only save it")
     p = sub.add_parser("autostart", help="start by itself when you sign in to Windows")
     p.add_argument("choice", choices=["on", "off", "status", "resume"], nargs="?", default="status")
     p = sub.add_parser("watch", help="warn when files in your folders are made unreadable")
@@ -395,6 +414,8 @@ def main() -> int:
                 return show_status(store)
             case "events":
                 return show_events(store, args.all)
+            case "report":
+                return write_report(store, args)
             case "autostart":
                 return change_autostart(store, args.choice)
             case "watch":

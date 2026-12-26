@@ -84,6 +84,12 @@
 - [x] A look around each time the app opens: Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras
 - [x] The devices on your own Wi-Fi, after you confirm that it is yours
 
+## Done in 0.14.0 (computer only)
+
+- [x] Timeline of findings, changes, decisions and access, with the times without reports
+- [x] Evidence file, and a check whether a saved file was changed
+- [x] Security report in the dashboard, and one that a computer writes by itself
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -104,6 +110,7 @@
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
   a false alarm
 - [ ] On the Windows 10 laptop: compare `sentinel-agent privacy` with Settings, Privacy, and see the notification of a first use
+- [ ] On the Windows 10 laptop: sail through the timeline, save a report, print it, and run `sentinel-agent report`
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -121,7 +128,7 @@ phase 7), so the order is:
    device can be chosen as a sign. Locking, location and remote actions are left out on purpose.
 5. **File integrity and ransomware warning.** Built in 0.10.0, still to be tried on the Windows 10 laptop.
 6. **Privacy Guard.** Built in 0.11.0 for computers, still to be tried on the Windows 10 laptop.
-7. **Forensics timeline, reports, vault**
+7. **Forensics timeline and reports.** Built in 0.14.0, still to be tried on the Windows 10 laptop. **The vault** is not started.
 8. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
@@ -141,12 +148,12 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Missing: network (C), biometric workflows (D), and the gyroscope, light and compass in E |
-| 6. Windows application | Partly | 9 of 12 modules, and the AI analyst in the dashboard. Missing: local reports. Incident response is limited to firewall changes. |
+| 6. Windows application | Partly | 10 of 12 modules, and the AI analyst in the dashboard. Incident response is limited to firewall changes. |
 | 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
-| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: reports, comparison over longer times |
+| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: written reports, comparison over longer times |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
-| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard. Missing: the other seven. |
+| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports. Missing: the others. |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
 | 13. Colours | Replaced | The owner chose a new look on 2026-12-24. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). |
@@ -201,8 +208,8 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 25. AI Investigation Workspace | Not started | |
 | 26. Automation Center | Partly | Policies and approvals |
 | 27. Approval Center | Done | Part of the Automation Center |
-| 28. Digital Forensics Timeline | Not started | |
-| 29. Security Reports | Not started | |
+| 28. Digital Forensics Timeline | Done | Up to 90 days. A phone sends findings, but no list of changes |
+| 29. Security Reports | Done | On the screen, as a file, on paper, and from the computer itself |
 | 30. Audit Logs | Done | |
 | 31. Integrations Hub | Partly | Threat databases, inside the Threat Center |
 | 32. Device Enrollment | Done | A dialog |

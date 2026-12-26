@@ -12,9 +12,9 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq |
-| `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change |
-| `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq, the timeline, reports and evidence files |
+| `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change, the computer's own report |
+| `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting, the places on the timeline |
 | `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning, and plays a program that uses the microphone. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
@@ -29,6 +29,18 @@ run on an emulated phone, here Android 9:
 ```bash
 bash scripts/test-emulator.sh 28
 ```
+
+## Report for 0.14.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 416 passed, 1 skipped (Windows only) | runs in CI |
+| Agent | 163 passed, 29 skipped (Windows only) | runs in CI |
+| Dashboard unit | 59 passed | runs in CI |
+| End to end | 1 scenario passed | runs in CI |
+
+The browser drew the voyage in software, without a graphics card. Not tested: the Windows 10 laptop, how smooth the voyage is
+there, real paper, and a timeline of 90 real days.
 
 ## Report for 0.13.0 (phone app)
 

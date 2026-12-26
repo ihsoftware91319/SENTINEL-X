@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
 import { useCatalog, useLive, useMe } from "@/lib/hooks";
-import { moduleHref, PAGES, spotOf, SPOTS } from "@/lib/places";
+import { moduleHref, PAGES, spotOf, SPOTS, type Spot } from "@/lib/places";
 import { placeHref } from "@/lib/space";
 import { AskBar } from "./ask-bar";
 import { Chime } from "./sound";
@@ -83,6 +83,14 @@ function Horizon() {
   );
 }
 
+/** The pages of one landmark next to each other. */
+export function SpotRooms({ spot, path }: { spot: Spot; path: string }) {
+  return spot.rooms.length > 1 && spot.rooms.map((r) => {
+    const href = moduleHref(r.id), on = path === href || path.startsWith(`${href}/`);
+    return <Link key={r.id} href={href} aria-current={on ? "page" : undefined} className={cx("flex min-h-10 items-center rounded-full px-4 transition-colors", on ? "bg-ink font-medium text-(--color-base)" : "bg-base/60 hover:bg-base")}>{r.title}</Link>;
+  });
+}
+
 /** Where a page is: its landmark, and the other pages in it. */
 function Landmark({ path }: { path: string }) {
   const spot = spotOf(path);
@@ -93,10 +101,7 @@ function Landmark({ path }: { path: string }) {
       <div aria-hidden className="landmark absolute inset-x-0 top-0 -z-10 h-[26rem] bg-cover bg-[70%_center]" style={{ backgroundImage: `linear-gradient(90deg, rgb(6 47 60 / 0.92) 0, rgb(6 47 60 / 0.72) 45%, rgb(6 47 60 / 0.1)), url(/island/${spot.id}.webp)` }} />
       <nav aria-label={spot.name} className="mb-5 flex items-center gap-1 overflow-x-auto px-1 [scrollbar-width:none] *:shrink-0 sm:px-2">
         <Link href={placeHref({ spot: spot.id })} className="flex min-h-10 items-center rounded-full px-3 text-accent hover:bg-base/50">{spot.name}</Link>
-        {spot.rooms.length > 1 && spot.rooms.map((r) => {
-          const href = moduleHref(r.id), on = clean === href || clean.startsWith(`${href}/`);
-          return <Link key={r.id} href={href} aria-current={on ? "page" : undefined} className={cx("flex min-h-10 items-center rounded-full px-4 transition-colors", on ? "bg-ink font-medium text-(--color-base)" : "bg-base/60 hover:bg-base")}>{r.title}</Link>;
-        })}
+        <SpotRooms spot={spot} path={clean} />
       </nav>
     </>
   );
@@ -116,6 +121,8 @@ function SignedIn({ children }: { children: ReactNode }) {
   const path = usePathname();
   const client = useQueryClient();
   const live = useLive(me.isSuccess);
+  // These two draw their own picture over the whole window.
+  const full = ["", "/m/forensics"].includes(path.replace(/\/$/, ""));
   const signedOut = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => {
     if (signedOut) router.replace("/login");
@@ -157,7 +164,7 @@ function SignedIn({ children }: { children: ReactNode }) {
           <span className="max-w-32 truncate max-lg:hidden" aria-hidden>{me.data.username}</span> <LogOut size={17} aria-hidden />
         </Button>
       </header>
-      {path === "/" ? <main id="main">{children}</main> : (
+      {full ? <main id="main">{children}</main> : (
         <main id="main" className="relative isolate mx-auto min-h-dvh max-w-[90rem] overflow-x-clip px-1 pt-24 pb-36 sm:px-6 sm:pt-36">
           <Landmark path={path} />{children}
         </main>

@@ -173,6 +173,29 @@ export interface Catalog {
   features: Feature[];
 }
 
+export type TimelineKind = "found" | "changed" | "decided" | "system";
+export interface TimelineEntry {
+  /** The record it comes from, such as event-12 or audit-40. */
+  id: string; kind: TimelineKind; at: string;
+  /** For changes: it happened after this and no later than `at`. */
+  since: string | null;
+  /** For findings: seen again until then. */
+  until: string | null;
+  title: string; detail: string; device_id: string | null; level: ThreatLevel | null;
+  /** Null for what SENTINEL X wrote about itself in its audit log. */
+  evidence: Evidence | null; event_id: number | null; state: EventState | null;
+}
+export interface Timeline {
+  start: string; end: string;
+  /** Newest first. */
+  entries: TimelineEntry[]; truncated: boolean;
+  silences: { device_id: string; start: string; end: string }[];
+  /** Before this, nobody knows whether a device was silent. */
+  silences_from: string;
+}
+export interface SavedFile { name: string; content: string; sha256: string }
+export interface FileCheck { known: boolean; kind: "report" | "evidence" | null; made_at: string | null; start: string | null; end: string | null; log_intact: boolean }
+
 export interface AuditEntry {
   seq: number;
   at: string;

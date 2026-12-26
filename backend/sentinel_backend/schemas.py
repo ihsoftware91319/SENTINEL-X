@@ -13,6 +13,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from sentinel_core.report import EntryKind
 from sentinel_core.rules import public_address
 
 from .models import (
@@ -850,6 +851,86 @@ class AnalystOut(Out):
     smaller: str
     minutes: int
     online: OnlineOut
+
+
+class TimelineEntry(Out):
+    """One recorded thing. The id says which record it is, such as event-12 or audit-40."""
+
+    id: str
+    kind: EntryKind
+    at: datetime
+    # Only for changes: it happened after this and no later than `at`.
+    since: datetime | None = None
+    # Only for findings: seen again until then.
+    until: datetime | None = None
+    title: str
+    detail: str
+    device_id: str | None = None
+    level: ThreatLevel | None = None
+    # Null for what SENTINEL X wrote about itself in its audit log.
+    evidence: EvidenceClass | None = None
+    event_id: int | None = None
+    state: EventState | None = None
+
+
+class SilenceOut(Out):
+    device_id: str
+    start: datetime
+    end: datetime
+
+
+class TimelineOut(Out):
+    start: datetime
+    end: datetime
+    # Newest first.
+    entries: list[TimelineEntry]
+    truncated: bool
+    silences: list[SilenceOut]
+    # Reports are kept for some days only. Before this, nobody knows whether a device was silent.
+    silences_from: datetime
+
+
+class PeriodIn(In):
+    start: AwareDatetime
+    end: AwareDatetime
+    device_id: Annotated[str, Field(max_length=36)] | None = None
+
+    @model_validator(mode="after")
+    def _in_order(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError("The end must be after the start")
+        return self
+
+
+class ReportIn(In):
+    days: Literal[1, 7, 30, 90]
+    device_id: Annotated[str, Field(max_length=36)] | None = None
+
+
+class ReportOut(Out):
+    html: str
+
+
+class SavedFileOut(Out):
+    """A file for the owner. Only its fingerprint is kept, in the audit log."""
+
+    name: str
+    content: str
+    sha256: str
+
+
+class FileCheckIn(In):
+    sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+
+
+class FileCheckOut(Out):
+    known: bool
+    kind: Literal["report", "evidence"] | None = None
+    made_at: datetime | None = None
+    start: datetime | None = None
+    end: datetime | None = None
+    # False when the audit log itself was tampered with. Then its word counts for nothing.
+    log_intact: bool
 
 
 class AuditOut(Out):

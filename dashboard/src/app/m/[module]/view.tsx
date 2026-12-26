@@ -10,7 +10,9 @@ import { FirewallModule } from "@/components/firewall";
 import { InventoryModule } from "@/components/inventory";
 import { ThreatCenter } from "@/components/threats";
 import { PhoneGuard } from "@/components/phone-guard";
+import { Forensics } from "@/components/forensics";
 import { PrivacyGuard } from "@/components/privacy-guard";
+import { Reports } from "@/components/reports";
 import { SensorTable } from "@/components/sensor-table";
 import { sensors } from "@/lib/facts";
 import { useCatalog, useDevices } from "@/lib/hooks";
@@ -39,6 +41,12 @@ function Support({ feature, devices }: { feature: Feature; devices: Device[] }) 
 }
 
 export function ModuleView({ id }: { id: string }) {
+  // The timeline fills the whole window, like the Command Center.
+  if (id === "forensics") return <Suspense fallback={<Loading />}><Forensics /></Suspense>;
+  return <PlainModule id={id} />;
+}
+
+function PlainModule({ id }: { id: string }) {
   const catalog = useCatalog();
   const devices = useDevices();
   if (catalog.isPending) return <Loading />;
@@ -58,6 +66,7 @@ export function ModuleView({ id }: { id: string }) {
       {id === "privacy" && devices.data && <div className="mb-5"><PrivacyGuard devices={active} /></div>}
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
       {(id === "presence" || id === "antitheft") && devices.data && <div className="mb-5"><PhoneGuard devices={active} view={id} /></div>}
+      {id === "reports" && devices.data && <div className="mb-5"><Reports devices={active} /></div>}
       {id === "analyst" && <div className="mb-5"><AnalystModule /></div>}
       {listed.map((d) => (
         <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>

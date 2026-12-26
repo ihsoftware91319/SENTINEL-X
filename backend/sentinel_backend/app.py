@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, errors
-from .api import actions, agent, analyst, auth, devices, events, incidents, intel, system
+from .api import actions, agent, analyst, auth, devices, events, incidents, intel, system, timeline
 from .config import Settings
 from .db import Database
 from .errors import ApiError
@@ -63,6 +63,8 @@ class Dashboard:
                 # Chart and motion libraries position elements with inline styles.
                 "style-src 'self' 'unsafe-inline'",
                 "img-src 'self' data:",
+                # A security report is one file, so it brings its fonts along.
+                "font-src 'self' data:",
                 "object-src 'none'",
                 "base-uri 'none'",
                 "form-action 'self'",
@@ -134,7 +136,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.sentinel = state
     errors.install(app)
-    for module in (auth, devices, agent, events, incidents, intel, actions, analyst, system):
+    for module in (
+        auth,
+        devices,
+        agent,
+        events,
+        incidents,
+        intel,
+        actions,
+        analyst,
+        timeline,
+        system,
+    ):
         app.include_router(module.router, prefix="/api/v1")
 
     root = find_dashboard(settings)

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0 (unreleased)
+
+Look back in time, and keep it on paper. Update the computer with `bash scripts/setup.sh`. The phone app stays at 0.13.0.
+
+- Digital Forensics is a voyage: the city is now, and each device has a lane of light that leads out to sea. Pillars of
+  light are findings, blue buoys changes, flags your decisions, lanterns sign-ins and other access. Drag the water, use
+  the strip below it, or let it play. The list beside it has the same records in words, with search and filters.
+- Fog lies where a device was silent. Where nobody knows any more, the lane is broken into dashes.
+- "What else happened around then" leads there from every finding in the Threat Center.
+- An evidence file with the stored records of a period. The audit log remembers its fingerprint, and "Check a saved file"
+  says whether a letter was changed since.
+- Reports: a security report of a day, a week, a month or three, on the screen, to print, or to save as one file. It
+  opens in any browser without a network. Fixed rules write it, without AI and without a score.
+- `sentinel-agent report` writes the computer's own report, without the dashboard.
+
 ## 0.13.0 (unreleased)
 
 The phone app looks around. Install the new app. The computer needs no update and stays at 0.12.0.

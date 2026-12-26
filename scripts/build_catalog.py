@@ -57,11 +57,11 @@ MODULES = [
         "Privacy Guard",
         "Which programs may use the camera, microphone and location, and when they last did.",
     ),
-    ("forensics", "Digital Forensics", "Timelines and evidence."),
+    ("forensics", "Digital Forensics", "What happened, when, and the evidence for it."),
     ("vault", "Secure Vault", "Encrypted file storage."),
     ("analyst", "AI Analyst", "Local-first explanation of recorded evidence."),
     ("automation", "Automation Center", "Policies, approvals and actions."),
-    ("reports", "Reports", "Exportable summaries."),
+    ("reports", "Reports", "A security report to read, print or keep."),
     ("manager", "Device Manager", "Enroll, rename, revoke and delete devices."),
     ("settings", "Settings", "Account, sessions, system and audit log."),
 ]
@@ -220,7 +220,13 @@ F = [
      ("A notification when a program uses the camera or microphone for the first time, or when a script tool or a "
      "program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. "
      "Not yet seen on the laptop.")),
-    ("timeline", "forensics", "Event timeline", "NOW", "PLANNED", None, None, ""),
+    ("timeline", "forensics", "Event timeline", "NOW", "PARTIAL", "system.info", "system.info",
+     ("Findings, changes, your decisions and sign-ins to the dashboard in one order, up to 90 days back, with the times "
+     "in which a device was silent. A phone sends findings but no list of changes. Tested on Linux and Windows Server, "
+     "not yet on the laptop.")),
+    ("evidence", "forensics", "Evidence file", "NOW", "PARTIAL", None, None,
+     ("The stored records of a period as one file, with a fingerprint in the audit log, so that a later change to the "
+     "file is noticed. It does not prove that a device told the truth. Not yet tried on the laptop.")),
     ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,
      ("Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. "
@@ -233,7 +239,12 @@ F = [
      "So far the only changes are to the firewall. AI output never triggers an action.")),
     ("wipe", "automation", "Remote wipe", "LIMITED", "PLANNED", None, "security.config",
      "Always needs approval. Recent Android versions limit it to managed devices."),
-    ("reports-export", "reports", "Exportable reports", "NOW", "PLANNED", None, None, ""),
+    ("reports-export", "reports", "Security report", "NOW", "PARTIAL", None, None,
+     ("One file that opens in any browser without a network, or prints to PDF. Fixed rules write it, without AI and "
+     "without a score. Tested on Linux and Windows Server, not yet on the laptop.")),
+    ("reports-local", "reports", "A computer's own report", "NOW", "PARTIAL", "system.info", None,
+     ("Written by the agent from its own records, without the dashboard. It has no changes of programs and services, "
+     "because only the dashboard compares those. Not yet tried on the laptop.")),
     ("enroll", "manager", "Secure enrollment", "NOW", "WORKING", "identity.key", "identity.key",
      "One-time code plus a private key that never leaves the device."),
     ("revoke", "manager", "Rename, revoke and delete", "NOW", "WORKING", None, None, ""),

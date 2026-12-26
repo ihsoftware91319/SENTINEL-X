@@ -51,6 +51,7 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 | `run` | Check this computer until stopped, and report if it is enrolled |
 | `status` | Show whether it runs, its last check and what still waits for the dashboard |
 | `events`, `events --all` | Show what was found on this computer, without the dashboard |
+| `report` | Write a security report of the last 7 days and open it, without the dashboard. `--days 1`, `30` or `90`, `--out FILE`, `--no-open` |
 | `test-alert` | Show a test notification |
 | `watch on`, `off`, `status` | Warn when files on the Desktop, in Documents or Pictures are made unreadable |
 | `watch add PATH`, `watch remove PATH` | Watch another folder, or stop. With `--unchanging`, report every change to it. |

@@ -4,10 +4,11 @@
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -187,18 +188,20 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     const event = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: false }) });
     await event.getByRole("button", { name: /^Follow as an incident/ }).click();
     await expect(event).toContainText("Part of an incident");
-    await page.getByRole("button", { name: "Incidents (1)" }).click();
-    await expect(page.getByText("You started this incident.")).toBeVisible();
-    await page.getByLabel("Add a note").fill("Opened by the browser test");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByRole("list", { name: "Timeline" })).toContainText("Note by owner: Opened by the browser test");
+    // A real Windows machine can have incidents of its own, for example from what Defender found on it.
+    const mine = page.getByRole("listitem").filter({ hasText: "You started this incident." });
+    await page.getByRole("button", { name: /^Incidents \(\d+\)$/ }).click();
+    await expect(mine).toHaveCount(1);
+    await mine.getByLabel("Add a note").fill("Opened by the browser test");
+    await mine.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(mine.getByRole("list", { name: "Timeline" })).toContainText("Note by owner: Opened by the browser test");
     await shot(page, "16-incident");
-    await page.getByRole("button", { name: /^Close as expected/ }).click();
-    await expect(page.getByText("No open incidents")).toBeVisible();
+    await mine.getByRole("button", { name: /^Close as expected/ }).click();
+    await expect(mine).toHaveCount(0);
     await page.getByRole("button", { name: "Show closed" }).click();
-    await page.getByRole("button", { name: /^Open again/ }).click();
+    await mine.getByRole("button", { name: /^Open again/ }).click();
     await page.getByRole("button", { name: "Show open" }).click();
-    await expect(page.getByText("You started this incident.")).toBeVisible();
+    await expect(mine).toHaveCount(1);
   });
 
   await test.step("a threat database is off, refuses a wrong key, and answers with a right one", async () => {
@@ -459,6 +462,80 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(panel.getByRole("heading", { name: "Torch has no icon but may use sensitive data" })).toBeVisible();
   });
 
+  await test.step("the timeline shows what happened, and its evidence can be saved and checked", async () => {
+    await page.goto(`${base}/m/threats`);
+    await page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Torch has no icon but may use sensitive data" }) }).getByRole("link", { name: "What else happened around then" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Digital Forensics" })).toBeVisible();
+    const list = page.getByRole("list", { name: "Timeline" }), entry = (name: RegExp) => list.getByRole("button", { name });
+    await expect(entry(/^Torch has no icon/)).toHaveAttribute("aria-expanded", "true");
+    await expect(list).toContainText("Suspicious. To review.");
+    await expect(entry(/^Changed the firewall: Block 93\.184\.216\.34/)).toHaveCount(1);
+    await expect(entry(/^A device was enrolled: Stand-in phone/)).toHaveCount(1);
+    await page.waitForTimeout(1500);
+    await shot(page, "45-timeline");
+    await page.getByRole("button", { name: /^Found \d+/ }).click();
+    await expect(entry(/^Torch has no icon/)).toHaveCount(0);
+    await page.getByRole("button", { name: /^Found \d+/ }).click();
+    await page.getByLabel("Search the records").fill("torch");
+    await expect(list.getByRole("button")).toHaveCount(await entry(/Torch/).count());
+    await page.getByLabel("Search the records").fill("");
+    // The slider and the picture move together. Everything here happened just now, so the start of the period is empty.
+    await page.getByRole("slider", { name: "Moment" }).press("Home");
+    await expect(page.getByRole("button", { name: "Back to now" })).toBeVisible();
+    // Following an entry moves the list only, never the page under it.
+    expect((await page.getByRole("complementary", { name: "Records" }).boundingBox())!.y).toBe(0);
+    await page.getByRole("button", { name: "Back to now" }).click();
+    await expect(page.getByRole("slider", { name: "Moment" })).toHaveAttribute("aria-valuetext", "Now");
+    await page.getByRole("button", { name: "24 hours" }).click();
+    await expect(page.getByRole("button", { name: "24 hours" })).toHaveAttribute("aria-pressed", "true");
+
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save an evidence file" }).click();
+    const file = join(dir, "evidence.json");
+    await (await saved).saveAs(file);
+    const evidence = JSON.parse(readFileSync(file, "utf8")) as { format: string; devices: { name: string }[]; events: unknown[] };
+    expect(evidence.format).toBe("sentinel-x-evidence");
+    expect(evidence.devices.map((d) => d.name).sort()).toEqual(["E2E machine", "Stand-in PC", "Stand-in phone"]);
+    expect(evidence.events.length).toBeGreaterThan(1);
+    await page.getByLabel("Saved file").setInputFiles(file);
+    await expect(page.getByText(/Unchanged\. This evidence file was saved here/)).toBeVisible();
+    writeFileSync(file, readFileSync(file, "utf8").replace("Torch", "Porch"));
+    await page.getByLabel("Saved file").setInputFiles(file);
+    await expect(page.getByText(/Not known\. This file was changed/)).toBeVisible();
+  });
+
+  await test.step("the report on the screen is the file that is saved, and the computer writes its own", async () => {
+    await page.goto(`${base}/m/reports`);
+    const paper = page.frameLocator("iframe[title='Security report']");
+    await expect(paper.getByRole("heading", { level: 1 })).toContainText(/serious things? needs? you/);
+    await expect(paper.getByText("Torch has no icon but may use sensitive data").first()).toBeVisible();
+    // The whole page is shown, without a second scroll bar, in its own type.
+    await expect.poll(() => page.locator("iframe").evaluate((f: HTMLIFrameElement) => f.contentDocument!.documentElement.scrollHeight - f.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await page.locator("iframe").evaluate((f: HTMLIFrameElement) => f.contentDocument!.fonts.check("20px Unbounded"))).toBe(true);
+    await shot(page, "46-report");
+    await page.getByRole("button", { name: "Stand-in phone" }).click();
+    await expect(paper.getByText("93.184.216.34")).toHaveCount(0);
+    await page.getByRole("button", { name: "30 days" }).click();
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the report" }).click();
+    const file = join(dir, "report.html");
+    await (await saved).saveAs(file);
+    await page.getByLabel("Saved file").setInputFiles(file);
+    await expect(page.getByText(/Unchanged\. This report was saved here/)).toBeVisible();
+
+    const own = join(dir, "own.html");
+    await run(join(bin, "sentinel-agent"), ["report", "--no-open", "--out", own], { env: agentEnv() });
+    const alone = await page.context().newPage();
+    alone.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    for (const path of [file, own]) {
+      await alone.goto(pathToFileURL(path).href);
+      await expect(alone.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await alone.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+    await shot(alone, "47-own-report");
+    await alone.close();
+  });
+
   await test.step("the AI analyst explains an event, and what it made up is left out", async () => {
     await page.goto(`${base}/m/threats`);
     const explain = page.getByRole("button", { name: /^Explain with AI: Port \d+ is open/ }).first();
@@ -632,10 +709,12 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/privacy", "/m/automation", "/m/analyst"]) {
+    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/privacy", "/m/automation", "/m/analyst", "/m/forensics", "/m/reports"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
+      if (path === "/m/forensics") await expect(page.getByRole("slider", { name: "Moment" })).toBeVisible();
+      if (path === "/m/reports") await expect(page.getByTitle("Security report")).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(overflow, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
       if (path === "/") await shot(page, "07-mobile");
@@ -644,6 +723,8 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       if (path === "/m/files") await shot(page, "42-mobile-files");
       if (path === "/m/privacy") await shot(page, "44-mobile-privacy");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
+      if (path === "/m/forensics") await shot(page, "48-mobile-timeline");
+      if (path === "/m/reports") await shot(page, "49-mobile-report");
       if (path === "/m/analyst") await shot(page, "27-mobile-analyst");
     }
     await page.setViewportSize({ width: 1280, height: 800 });
