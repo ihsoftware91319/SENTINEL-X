@@ -87,6 +87,10 @@
   leave it out.
 - **Anti-theft is an alarm, not a lock.** Whoever switches the phone off or knows the PIN gets past it. The
   estimate of who has the phone is a sum of signs with points chosen by us, not measured.
+- **The look around misses cameras and can be fooled.** A camera that records to a card, uses mobile data, is off or is on
+  another network stays invisible. Names, makers and types are what devices claim, and any device can lie.
+- **The app trusts your word that a Wi-Fi is yours.** It remembers the transmitter and the name, which somebody could
+  imitate. It would then ask the devices on that network the same harmless questions.
 - **Rate limits reset** when the backend restarts.
 - **No second factor** for the dashboard yet.
 - **No signed updates** yet. Install only from a source you trust.
@@ -121,7 +125,12 @@ The list of apps on a phone stays there. Only an app that a rule points out is s
 
 With anti-theft on, the phone keeps only the latest time of each sign, such as the last unlock, and no history
 of them. The estimate goes to your computer with each report, which keeps the newest one. The phone's
-location is never read, nothing is scanned over Bluetooth, and the SIM's number is not read.
+location is never read, and the SIM's number is not read.
+
+What the look around finds is kept in the phone's memory until the app closes. It is not stored, not compared with earlier
+scans and not sent to your computer. Only which Wi-Fi you called yours is stored, on the phone. Devices nearby are listened to,
+never connected to. On your own Wi-Fi, the app asks who is there with the usual searches of phones and TVs, tries twelve doors
+of each device, and greets a video server without a password. It opens no picture.
 
 Of watched files, the first 4 KB of those that changed are read on the computer to see whether they turned into
 noise, and files you keep unchanged are read whole to compare them. Neither content nor names are sent.

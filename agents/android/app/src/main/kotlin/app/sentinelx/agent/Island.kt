@@ -60,8 +60,14 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The parts of the app. Each but the first is a landmark on the island. Top is how high it stands, for its name. */
-enum class Stop(val label: String, val top: Float) { ISLAND("Island", 0f), SAFETY("Safety", 6.8f), GUARD("Guard", 6.8f), APPS("Apps", 4.4f), LAPTOP("Laptop", 7.6f), PHONE("Phone", 4.4f) }
+/** The parts of the app. Those with a height are landmarks on the island. Top is how high one stands, for its name. */
+enum class Stop(val label: String, val top: Float) {
+    AROUND("Around", 0f), ISLAND("Island", 0f), SAFETY("Safety", 6.8f), GUARD("Guard", 6.8f), APPS("Apps", 4.4f), LAPTOP("Laptop", 7.6f), PHONE("Phone", 4.4f);
+
+    companion object {
+        val landmarks = entries.filter { it.top > 0 }
+    }
+}
 
 /** What the shield shows. No shield is drawn before the first check, because nothing is known then. */
 enum class Shield(val file: String) { WHOLE("whole"), CRACKED("cracked"), BROKEN("broken") }
@@ -85,7 +91,7 @@ internal object Turntable {
     fun frame(turn: Float) = Math.floorMod((turn / STEP).roundToInt(), FRAMES)
 
     /** Degrees around the island at which a landmark stands. */
-    fun angle(stop: Stop) = (stop.ordinal - 1) * 360f / (Stop.entries.size - 1)
+    fun angle(stop: Stop) = Stop.landmarks.indexOf(stop) * 360f / Stop.landmarks.size
     fun facing(stop: Stop) = if (stop == Stop.ISLAND) HOME else angle(stop) + 17f
 
     /** The same direction, by the shorter way round. */
@@ -192,7 +198,7 @@ fun Island(at: Stop, shield: Shield?, waiting: Int, go: (Stop) -> Unit) {
                 }
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to base.copy(alpha = 0.55f), 0.2f to Color.Transparent, 0.72f to Color.Transparent, 1f to base)))
-            if (near < 0.5f) Stop.entries.drop(1).forEach { stop ->
+            if (near < 0.5f) Stop.landmarks.forEach { stop ->
                 val hot = stop == Stop.SAFETY && waiting > 0
                 Text(
                     if (hot) "${stop.label}: $waiting" else stop.label,

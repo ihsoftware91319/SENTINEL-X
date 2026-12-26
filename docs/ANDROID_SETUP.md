@@ -19,6 +19,26 @@ with the real backend.
 
 It does not look inside apps and does not replace Google Play Protect. Keep that on.
 
+## Look around
+
+The first screen. Each time you open the app it searches for about 15 seconds.
+
+| Way | What it finds |
+|---|---|
+| Wi-Fi | Networks nearby, their protection, and names or makers that are typical of cameras |
+| Bluetooth | Headphones, watches, TVs and computers, and tracking tags such as AirTag, SmartTag and Tile |
+| Your own Wi-Fi | Every device that answers: cameras, TVs, printers, your laptop. Only after you say that the network is yours |
+
+| Limit | Why |
+|---|---|
+| An empty list does not prove that there is no camera | One that records to a card, uses mobile data or is on another network cannot be heard |
+| "Possible" means a guess | Names and makers can mislead. Tap a device to see the reasons. |
+| The direction in the picture means nothing | A phone cannot tell where a signal comes from |
+| It asks for your location | Android ties nearby names to it. The app does not read your position. |
+| Four Wi-Fi searches in two minutes | A limit of Android. The app says when it shows older results. |
+
+It connects to nobody's camera. Say that a Wi-Fi is yours only if it is, or if you have permission.
+
 ## Build and install
 
 With JDK 17 or newer and the Android SDK, and the phone connected with USB debugging on:
@@ -75,10 +95,11 @@ accepts only the same computer, so nobody else can take its place.
 
 | Topic | Behaviour |
 |---|---|
+| Look around | Each time you open the app, never in the background |
 | Checks | When you open the app, and about every 15 minutes otherwise |
 | Infinix battery saving | May delay or stop checks. The app shows when more than two hours were missed, and has a button for the battery settings. |
 | Away from home | Findings wait on the phone and are sent once when it is back |
-| Permissions | It may see which apps are installed. That is granted with the installation. From Android 13 on it asks for notifications. |
+| Permissions | It may see which apps are installed. That is granted with the installation. For the look around it asks for your location, and from Android 12 on for nearby devices. From Android 13 on it asks for notifications. |
 | What is sent | Findings, readings, what the phone supports and, with anti-theft on, the estimate with its signs. Not the list of apps, and not which Bluetooth device you chose. |
 | Total CPU use | Hidden by Android, so shown as "Not measured" |
 | Device key | Created in Android Keystore. The dashboard shows whether the phone used secure hardware. |
@@ -88,6 +109,7 @@ accepts only the same computer, so nobody else can take its place.
 - [ ] The app opens and the first check finishes
 - [ ] The island turns smoothly under your finger, and the flight to a landmark does not stutter
 - [ ] Apps shows the right store for your apps. If apps from the phone's own store are called unknown, that is a mistake to report.
+- [ ] Around finds your own Wi-Fi, your headphones and your laptop, and turns smoothly
 - [ ] A notification appears for something important
 - [ ] No gap is shown after a night with the screen off
 - [ ] It enrolls, and the dashboard shows where the device key is held

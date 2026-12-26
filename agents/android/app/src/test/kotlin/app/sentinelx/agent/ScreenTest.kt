@@ -6,7 +6,23 @@ import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.location.LocationManager
+import android.net.wifi.ScanResult
+import android.net.wifi.WifiManager
+import android.os.SystemClock
 import android.graphics.Bitmap
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertCountEquals
@@ -31,6 +47,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -101,9 +118,14 @@ class SafetyScreenTest : ScreenTest() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         install(app, "com.example.torch", "Torch", Manifest.permission.READ_SMS, launcher = false)
         ActivityScenario.launch(MainActivity::class.java)
+        // The scan is the first screen, and what the check found must not hide behind it.
+        waitFor("On this phone: 3 things to look at")
+        compose.onNodeWithText("Island").performClick()
         waitFor("Torch has no icon but may use sensitive data")
         waitFor("No screen lock is set")
         waitFor("Last check just now")
+        // What is still open was not reviewed.
+        compose.onAllNodesWithText("reviewed, but still true", substring = true).assertCountEquals(0)
         waitFor("The anti-theft guard is off")
         shot("android-island")
         compose.onNodeWithText("Safety").performClick()
@@ -137,6 +159,117 @@ class SafetyScreenTest : ScreenTest() {
     }
 }
 
+/** The first screen: it asks once, then looks around by itself each time, and touches the home network only after a yes. */
+class AroundScreenTest : ScreenTest() {
+    @Test
+    fun asksThenLooksAround() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val radio = app.getSystemService(WifiManager::class.java)
+        shadowOf(app.getSystemService(LocationManager::class.java)).setLocationEnabled(true)
+        @Suppress("DEPRECATION")
+        radio.isWifiEnabled = true
+        fun beacon(name: String, id: String, security: String) = ScanResult().apply {
+            @Suppress("DEPRECATION")
+            SSID = name
+            BSSID = id
+            capabilities = security
+            level = -55
+            frequency = 2437
+            timestamp = SystemClock.elapsedRealtime() * 1000
+        }
+        shadowOf(radio).setScanResults(listOf(beacon("Maple", "02:00:00:00:00:01", "[WPA2-PSK-CCMP][ESS]"), beacon("IPC-4F2A", "02:00:00:00:00:02", "[ESS]")))
+        @Suppress("DEPRECATION")
+        val connection = radio.connectionInfo
+        shadowOf(connection).setSSID("Maple")
+        shadowOf(connection).setBSSID("02:00:00:00:00:01")
+
+        val first = ActivityScenario.launch(MainActivity::class.java)
+        waitFor("Allow and look around")
+        compose.onNodeWithText("Allow and look around").assertIsDisplayed()
+        compose.onAllNodesWithText("IPC-4F2A").assertCountEquals(0)
+        shot("android-around-ask")
+        first.close()
+
+        shadowOf(app).grantPermissions(*Scanner.PERMISSIONS.toTypedArray())
+        ActivityScenario.launch(MainActivity::class.java)
+        waitFor("IPC-4F2A")
+        waitFor("1 possible camera")
+        waitFor("There may be more. A camera")
+        waitFor("Bluetooth is off, so no Bluetooth devices or tags were searched")
+        waitFor("Is \"Maple\" your own Wi-Fi?")
+        assertFalse(Scanner(app).net()!!.mine)
+        // The reasons are a tap away.
+        compose.onNodeWithText("IPC-4F2A").performScrollTo().performClick()
+        waitFor("Its Wi-Fi name looks like one that cameras use")
+        waitFor("signals around you")
+        compose.onNodeWithText("Yes, it is mine").performScrollTo().performClick()
+        waitFor("on your Wi-Fi")
+        waitFor("Maple is not mine")
+        assertTrue(Scanner(app).net()!!.mine)
+    }
+}
+
+/** The picture and the search, with made-up devices. */
+class AroundPictureTest : ScreenTest() {
+    @Test
+    fun showsAFullPlace() {
+        val owner = ActivityScenario.launch(ComponentActivity::class.java)
+        val things = networks(
+            listOf(
+                Beacon("Maple", "02:00:00:00:00:01", "[WPA2-PSK-CCMP]", -48, 5180), Beacon("Corner Cafe", "02:00:00:00:00:02", "[ESS]", -74, 2437),
+                Beacon("IPC-4F2A", "02:00:00:00:00:03", "[ESS]", -63, 2437), Beacon("Birch 2", "02:00:00:00:00:04", "[WPA2-PSK-CCMP]", -86, 2437),
+                Beacon(null, "02:00:00:00:00:05", "[WPA2-PSK-CCMP]", -80, 2437),
+            ),
+            "02:00:00:00:00:01",
+        ) + listOf(
+            Advert("T", -58, makers = mapOf(0x004C to byteArrayOf(0x12, 0x19, 0x10))), Advert("H", -52, "Desk headphones", major = 0x0400, type = 0x0404),
+            Advert("W", -70, "Fit band", services = setOf(0x180D)), Advert("P", -77, makers = mapOf(0x0075 to byteArrayOf())), Advert("U", -90), Advert("V", -84), Advert("L", -66, "Study laptop", major = 0x0100),
+        ).map { bluetooth(it) } + listOf(
+            Host("192.168.1.1", setOf(80, 443), gateway = true), Host("192.168.1.5", setOf(445), laptop = true),
+            Host("192.168.1.23", setOf(554, 80), setOf("Front door"), model = "C200", streams = true, onvif = true), Host("192.168.1.40", setOf(8009), setOf("Living room TV"), setOf("_googlecast")),
+            Host("192.168.1.61", setOf(23, 80)),
+        ).map(::home)
+        var view by mutableStateOf(AroundView(Senses(true, true, true, true), true, setOf(Via.WIFI), things, 0, HomeNet("Maple", "02:00:00:00:00:01", true)))
+        var chosen by mutableStateOf<String?>(null)
+        val searched = mutableListOf<Thing>()
+        owner.onActivity { activity ->
+            activity.setContent {
+                Look {
+                    Surface {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            if (view.search == null) Sea(view.things, view.scanning, chosen) { chosen = it.id }
+                            Column(Modifier.padding(22.dp, 4.dp), Arrangement.spacedBy(16.dp)) { Around(view, chosen, 0, AroundActions(search = { searched += it })) {} }
+                        }
+                    }
+                }
+            }
+        }
+        waitFor("Looking around… 17 found")
+        shot("android-around-scanning")
+        view = view.copy(scanning = false, done = Via.entries.toSet(), at = 1)
+        waitFor("17 signals around you")
+        waitFor("2 possible cameras")
+        compose.onNodeWithText("Front door").performScrollTo()
+        shot("android-around-cameras")
+        compose.onNodeWithText("AirTag").performScrollTo().performClick()
+        waitFor("away from its owner")
+        compose.onNodeWithText("Find it").performScrollTo().performClick()
+        assertEquals("AirTag", searched.single().name)
+        shot("android-around-tag")
+        waitFor("4 devices on your Wi-Fi")
+        compose.onNodeWithText("4 devices on your Wi-Fi").performScrollTo()
+        shot("android-around-home")
+        // A stranger's headphones are listed, but cannot be searched for.
+        compose.onNodeWithText("Desk headphones").performScrollTo().performClick()
+        compose.onAllNodesWithText("Find it").assertCountEquals(1)
+        chosen = "wifi:02:00:00:00:00:03"
+        waitFor("Its Wi-Fi name looks like one that cameras use")
+        view = view.copy(search = Search(searched.single(), -60, -57, System.currentTimeMillis()))
+        waitFor("Hot. It is close by")
+        shot("android-around-search")
+    }
+}
+
 /** Off at first, then on, estimating and offering the guard. */
 class GuardScreenTest : ScreenTest() {
     @Test
@@ -145,6 +278,7 @@ class GuardScreenTest : ScreenTest() {
         shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
         shadowOf(app.getSystemService(SensorManager::class.java)).addSensor(ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER))
         ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Island").performClick()
         // The name on the picture is only for touch, so it is tapped by its place.
         waitFor("The anti-theft guard is off")
         compose.onRoot().performTouchInput {

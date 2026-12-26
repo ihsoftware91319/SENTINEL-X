@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.0 (unreleased)
+
+The phone app looks around. Install the new app. The computer needs no update and stays at 0.12.0.
+
+- Around, the new first screen: each time you open the app it searches for Wi-Fi networks and Bluetooth devices near
+  you, and shows them as lights on the sea around a lighthouse, which is your phone. Drag to turn it, tap a light.
+- Possible cameras are listed first, each with the reason. The app also says why an empty list proves nothing.
+- Tracking tags such as AirTag, SmartTag and Tile are pointed out. "Find it" leads you to one by its signal.
+- Your own Wi-Fi: after you say that it is yours, the app asks each device on it who it is. It finds cameras, TVs, printers
+  and your laptop, and warns about open Telnet and Android debugging. It never signs in or opens a video.
+- Open networks, outdated protection and an open copy of a protected network's name are marked.
+- The Island screen counted findings that you had not reviewed yet as "reviewed, but still true". That is corrected.
+- Nothing of it is stored or sent. Android asks for the location permission, but the position is never read.
+
 ## 0.12.0 (unreleased)
 
 A new look: SENTINEL X is an island city in 3D. Update with `bash scripts/setup.sh`, and

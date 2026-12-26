@@ -234,7 +234,7 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
 
     private fun location() = when {
         !packages.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS) -> result(Status.HARDWARE_REQUIRED, "No GPS receiver was found.")
-        granted(Manifest.permission.ACCESS_FINE_LOCATION) -> result(Status.AVAILABLE, "GPS is present and allowed.")
+        granted(Manifest.permission.ACCESS_FINE_LOCATION) -> result(Status.AVAILABLE, "GPS is present. The permission is used only to look for devices around the phone. The position is not read.")
         else -> result(Status.PERMISSION_REQUIRED, "GPS is present. Location is not requested until you turn that feature on.")
     }
 

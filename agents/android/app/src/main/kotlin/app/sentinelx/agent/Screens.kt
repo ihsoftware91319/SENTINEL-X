@@ -15,12 +15,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +75,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -82,14 +87,17 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
 @Composable
-fun App(model: MainViewModel = viewModel()) {
+fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
     val ui by model.ui.collectAsStateWithLifecycle()
-    var at by rememberSaveable { mutableStateOf(Stop.ISLAND) }
+    val near by around.view.collectAsStateWithLifecycle()
+    var at by rememberSaveable { mutableStateOf(Stop.AROUND) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // Also when you come back from the settings, so that a repair is seen at once.
             model.check()
+            around.opened()
             while (true) {
                 delay(60_000)
                 if (model.ui.value.run { enrollment != null && !revoked }) model.report(quiet = true)
@@ -97,8 +105,10 @@ fun App(model: MainViewModel = viewModel()) {
         }
     }
     val scroll = rememberScrollState()
-    LaunchedEffect(at) { scroll.scrollTo(0) }
-    BackHandler(at != Stop.ISLAND) { at = Stop.ISLAND }
+    LaunchedEffect(at, near.search == null) { scroll.scrollTo(0) }
+    // The search uses the radio at full power, so it does not outlive a look away.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { around.stopSearch() }
+    BackHandler(at != Stop.AROUND || near.search != null) { if (at == Stop.AROUND) around.stopSearch() else at = Stop.AROUND }
     val open = ui.events.filter { it.open }
     val checked = ui.checked
     val shield = when {
@@ -107,16 +117,20 @@ fun App(model: MainViewModel = viewModel()) {
         open.isNotEmpty() || checked.missing.isNotEmpty() || ui.events.any { it.stillTrue(checked) } -> Shield.CRACKED
         else -> Shield.WHOLE
     }
+    val actions = remember { AroundActions(around::scan, around::opened, around::own, around::search, around::stopSearch) }
     val base = MaterialTheme.colorScheme.background
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-                Island(at, shield, open.size) { at = it }
+                if (at != Stop.AROUND) Island(at, shield, open.size) { at = it }
+                else if (near.search == null) Sea(near.things, near.scanning, chosen) { chosen = it.id }
+                else Spacer(Modifier.statusBarsPadding().height(56.dp))
                 Column(
                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(22.dp, 4.dp, 22.dp, 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     when (at) {
+                        Stop.AROUND -> Around(near, chosen, open.size, actions) { at = Stop.SAFETY }
                         Stop.ISLAND -> Home(ui, model, open) { at = it }
                         Stop.SAFETY -> Safety(ui, model)
                         Stop.GUARD -> GuardTab(ui, model)
@@ -147,14 +161,14 @@ fun App(model: MainViewModel = viewModel()) {
 private fun Horizon(at: Stop, go: (Stop) -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val lamp = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(6.dp, 2.dp, 6.dp, 6.dp).selectableGroup(),
-    ) {
-        Stop.entries.forEach { stop ->
+    // With very large text the stops do not fit, and then the line scrolls.
+    BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding().padding(6.dp, 2.dp, 6.dp, 6.dp)) {
+        val least = maxWidth / Stop.entries.size
+        Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup()) { Stop.entries.forEach { stop ->
             val here = stop == at
             Text(
                 stop.label,
-                Modifier.weight(1f).selectable(here, role = Role.Tab) { go(stop) }.drawBehind {
+                Modifier.widthIn(min = least).selectable(here, role = Role.Tab) { go(stop) }.drawBehind {
                     val y = 7.dp.toPx()
                     drawLine(ink.copy(alpha = 0.45f), Offset(0f, y), Offset(size.width, y), 2.dp.toPx())
                     drawCircle(if (here) lamp else ink, (if (here) 7 else 3).dp.toPx(), Offset(size.width / 2, y))
@@ -162,7 +176,7 @@ private fun Horizon(at: Stop, go: (Stop) -> Unit) {
                 style = MaterialTheme.typography.labelMedium, maxLines = 1, textAlign = TextAlign.Center, softWrap = false,
                 color = if (here) ink else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
+        } }
     }
 }
 
@@ -179,7 +193,7 @@ private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, go: (Stop
             Line(it.title, if (it.level == Level.SUSPICIOUS.key) "Look at this first" else "Unusual", if (it.level == Level.SUSPICIOUS.key) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary) { go(Stop.SAFETY) }
         }
         if (open.size > 4) Line("${open.size - 4} more", null) { go(Stop.SAFETY) }
-        val remaining = if (checked == null) 0 else ui.events.count { it.stillTrue(checked) }
+        val remaining = if (checked == null) 0 else ui.events.count { !it.open && it.stillTrue(checked) }
         if (remaining > 0) Line("$remaining reviewed, but still true", null) { go(Stop.SAFETY) }
         val watch = ui.watch
         Line(
@@ -244,7 +258,7 @@ internal fun moment(at: Long): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
 
 /** Opens a settings page, or the main settings on phones whose maker left that page out. */
-private fun Context.openSettings(action: String, app: String? = null) {
+internal fun Context.openSettings(action: String, app: String? = null) {
     try {
         startActivity(Intent(action, app?.let { Uri.fromParts("package", it, null) }))
     } catch (_: ActivityNotFoundException) {

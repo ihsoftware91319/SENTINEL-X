@@ -62,6 +62,10 @@ The island adds terracotta, teal, sand and gold. They are in `src/lib/city.ts` a
   build the scene with `cd dashboard && node pictures/render.mjs OUT phone` and save the results as WebP in
   `agents/android/app/src/main/assets/island/`. The camera's numbers are in `pictures/scene.ts` and in
   `Island.kt`, and must stay the same in both. The shield has the state of the phone's last check, and there is none before it.
+- **Around (phone app):** drawn live by `Sea.kt`, in the colours of the island. The lighthouse is the phone, and its light turns only
+  while it searches. A nearer light has a stronger signal; the outer line is for devices without one. The direction means
+  nothing, and the screen says so. Coral is a possible camera, gold a tag, teal your Wi-Fi, cream Bluetooth, lilac a
+  network. The list below has everything in words.
 - **Words:** say what happened and what to do next. "Not measured" and "Not checked" are answers.
 
 Every control works. A module that is not built says so and shows no data.

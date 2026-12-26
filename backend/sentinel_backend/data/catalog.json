@@ -557,6 +557,42 @@
    "note": "While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone."
   },
   {
+   "id": "around-look",
+   "module": "sensors",
+   "name": "Look around when the app opens",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason for each. Cameras without a radio or on another network stay invisible. The result stays on the phone. Not yet run on a real phone, and Bluetooth only with made-up devices."
+  },
+  {
+   "id": "around-home",
+   "module": "sensors",
+   "name": "Devices on your own Wi-Fi",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "The phone app asks each device who it is, only after you confirm that the network is yours. It never signs in or opens a video. Tested with stand-ins, not yet with a real camera or TV."
+  },
+  {
+   "id": "around-find",
+   "module": "sensors",
+   "name": "Search for a tag by its signal",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone."
+  },
+  {
    "id": "presence-score",
    "module": "presence",
    "name": "Owner confidence",

@@ -160,6 +160,15 @@ F = [
      ("While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being "
      "taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 "
      "and 10, not yet on a real phone.")),
+    ("around-look", "sensors", "Look around when the app opens", "LIMITED", "PARTIAL", None, None,
+     ("The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason "
+     "for each. Cameras without a radio or on another network stay invisible. The result stays on the phone. Not yet run "
+     "on a real phone, and Bluetooth only with made-up devices.")),
+    ("around-home", "sensors", "Devices on your own Wi-Fi", "LIMITED", "PARTIAL", None, None,
+     ("The phone app asks each device who it is, only after you confirm that the network is yours. It never signs in or "
+     "opens a video. Tested with stand-ins, not yet with a real camera or TV.")),
+    ("around-find", "sensors", "Search for a tag by its signal", "LIMITED", "PARTIAL", None, None,
+     "Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone."),
     ("presence-score", "presence", "Owner confidence", "LIMITED", "PARTIAL", None, "presence.estimate",
      ("An inference with every sign and its points shown. The points are a judgement, not measured. Never treated as "
      "identity. Off until you turn it on. Run on emulated Android 9 and 10, not yet on a real phone.")),
