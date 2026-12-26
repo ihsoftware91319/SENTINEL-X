@@ -201,7 +201,7 @@ class Scanner(private val context: Context) {
             context.unregisterReceiver(receiver)
         }
         found(heard(radio))
-        return if (fresh) null else "Android allows four Wi-Fi searches in two minutes. These networks are from the last few minutes, so some may be missing or gone."
+        return if (fresh) null else "Android did not run a new Wi-Fi search. It allows four in two minutes. These networks are from the last few minutes, so some may be missing or gone."
     }
 
     private fun heard(radio: WifiManager): List<Thing> = networks(

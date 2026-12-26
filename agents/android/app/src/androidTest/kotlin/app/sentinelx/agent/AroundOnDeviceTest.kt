@@ -2,10 +2,12 @@ package app.sentinelx.agent
 
 import android.content.Context
 import android.os.Bundle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +26,9 @@ class AroundOnDeviceTest {
 
     @Test
     fun hearsTheWifiAndFindsTheRouterOnlyAfterAYes() = runBlocking {
+        // Android lets only an app on the screen search and know what is near. Opening it starts a look around of its own.
+        ActivityScenario.launch(MainActivity::class.java)
+        delay(3_000)
         val senses = scanner.senses()
         say("$senses")
         assertTrue("allowed, with location and Wi-Fi on", senses.allowed && senses.location && senses.wifi)
