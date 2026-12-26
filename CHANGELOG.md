@@ -11,6 +11,7 @@ The phone app looks around. Install the new app. The computer needs no update an
 - Your own Wi-Fi: after you say that it is yours, the app asks each device on it who it is. It finds cameras, TVs, printers
   and your laptop, and warns about open Telnet and Android debugging. It never signs in or opens a video.
 - Open networks, outdated protection and an open copy of a protected network's name are marked.
+- The Island screen counted findings that you had not reviewed yet as "reviewed, but still true". That is corrected.
 - Nothing of it is stored or sent. Android asks for the location permission, but the position is never read.
 
 ## 0.12.0 (unreleased)

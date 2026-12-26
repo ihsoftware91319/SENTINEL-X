@@ -124,6 +124,8 @@ class SafetyScreenTest : ScreenTest() {
         waitFor("Torch has no icon but may use sensitive data")
         waitFor("No screen lock is set")
         waitFor("Last check just now")
+        // What is still open was not reviewed.
+        compose.onAllNodesWithText("reviewed, but still true", substring = true).assertCountEquals(0)
         waitFor("The anti-theft guard is off")
         shot("android-island")
         compose.onNodeWithText("Safety").performClick()
