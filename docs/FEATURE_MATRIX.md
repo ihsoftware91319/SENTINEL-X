@@ -46,6 +46,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Protection without the dashboard | Implement now | Partly working | The agent runs the detection rules itself, keeps events and incidents for 90 days, and sends what is new when the dashboard is back. Threat database matches still need the dashboard. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 | Alerts on the computer | Implement now | Partly working | A Windows notification for anything suspicious or worse. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 | Automatic start | Implement with limitations | Partly working | Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal rights, so sign-ins and firewall changes still need the agent in an administrator window. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
+| One-click start | Implement now | Partly working | An icon starts, opens, stops and updates SENTINEL X, and it starts when you sign in. Off until you run: bash scripts/icon.sh. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |
 
 ## Network Radar
 

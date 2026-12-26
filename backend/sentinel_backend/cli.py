@@ -1,6 +1,7 @@
 """sentinel-backend: run the server and do local administration."""
 
 import argparse
+import asyncio
 import contextlib
 import getpass
 import ipaddress
@@ -17,6 +18,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
+from fastapi import FastAPI
 from pydantic import ValidationError
 from sqlalchemy import delete, select
 
@@ -25,53 +27,114 @@ from .app import create_app
 from .config import Settings, home_only
 from .db import Database
 from .models import User, UserSession
+from .phone import Door
+from .running import Running
 from .security import ServerKey, hash_password, utcnow
 from .services import audit
 
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
 
-def serve(settings: Settings, phone_address: str | None = None) -> int:
-    """`phone_address` opens the door for phones. "auto" finds this computer's own address."""
-    if phone_address:
-        try:
-            found = phone.home_address() if phone_address == "auto" else phone_address
-            settings.phone_host = home_only(found)
-        except ValueError as exc:
-            print(f"Phones cannot connect: {exc}. Everything else works.", file=sys.stderr)
-    if settings.phone_host and not settings.phone_cert.exists():
-        settings.ensure_data_dir()
-        # Long, because a phone trusts exactly this certificate and must enroll again for a new one.
-        _create_cert(settings.phone_cert, settings.phone_key, [], timedelta(days=3650))
+
+FIRST_RUN = 4  # The exit code that the icon explains.
+
+
+def serve(settings: Settings, phone_address: str | None = None, background: bool = False) -> int:
+    """`phone_address` opens the door for phones. "auto" follows this computer's own address."""
+    running = Running(settings.data_dir)
+    if not running.take():
+        print(
+            "SENTINEL X is already running. Open it in the browser, or stop it first: "
+            "bash scripts/icon.sh stop",
+            file=sys.stderr,
+        )
+        return 3
+    try:
+        if background:
+            to_file(settings.data_dir / "server.log")
+        return _serve(settings, phone_address, running, background)
+    finally:
+        running.release()
+
+
+def _door(app: FastAPI, settings: Settings, wanted: str | None, background: bool) -> Door | None:
+    if fixed := wanted if wanted and wanted != "auto" else settings.phone_host:
+
+        def find() -> str:
+            # Loopback comes only from the settings, where it is checked. Tests use it.
+            return fixed if fixed == settings.phone_host else home_only(fixed)
+
+    elif wanted:
+        ask = background and sys.platform == "win32"
+        find = phone.AtHome(settings.data_dir) if ask else phone.home_address
+    else:
+        return None
+
+    def certificate() -> None:
+        if not settings.phone_cert.exists():
+            # Long, because a phone trusts exactly this one and must enroll again for a new one.
+            _create_cert(settings.phone_cert, settings.phone_key, [], timedelta(days=3650))
+
+    return Door(app, settings, find, certificate)
+
+
+def _serve(settings: Settings, wanted: str | None, running: Running, background: bool) -> int:
     app = create_app(settings)
-    main_server = uvicorn.Config(
-        app,
-        host=settings.host,
-        port=settings.port,
-        proxy_headers=False,
-        server_header=False,
-        ssl_certfile=settings.tls_cert,
-        ssl_keyfile=settings.tls_key,
-        ws="websockets-sansio",
-        # Without a limit, Ctrl+C waits for every open dashboard tab to disconnect.
-        timeout_graceful_shutdown=3,
+    state = app.state.sentinel
+    if background and state.setup_token:
+        # The token proves who sits at this computer, so it needs a window to appear in.
+        return FIRST_RUN
+    state.door = _door(app, settings, wanted, background)
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host=settings.host,
+            port=settings.port,
+            proxy_headers=False,
+            server_header=False,
+            ssl_certfile=settings.tls_cert,
+            ssl_keyfile=settings.tls_key,
+            ws="websockets-sansio",
+            # Nobody reads along in the background, and the file would only grow.
+            access_log=not background,
+            # Without a limit, Ctrl+C waits for every open dashboard tab to disconnect.
+            timeout_graceful_shutdown=3,
+        )
     )
-    server = uvicorn.Server(main_server)
-    door = None
-    if settings.phone_host:
+
+    async def beside() -> None:
+        while not server.started:  # noqa: ASYNC110 - uvicorn offers nothing to wait for
+            await asyncio.sleep(0.05)
+        scheme = "https" if settings.tls_enabled else "http"
+        url = f"{scheme}://{settings.host}:{settings.port}"
+        running.ready(url=url, background=background)
+        await running.until_asked()
+        server.should_exit = True
+
+    async def everything() -> None:
+        tasks = [asyncio.create_task(beside())]
+        if state.door:
+            tasks.append(asyncio.create_task(state.door.keep()))
         try:
-            door = phone.open_door(app, settings)
-        except OSError as exc:
-            print(f"Phones cannot connect: {exc}. Everything else works.", file=sys.stderr)
-            settings.phone_host = None
+            await server.serve()
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
     with contextlib.suppress(KeyboardInterrupt):
-        if door:
-            print(
-                f"\n  Phones on your home network: {settings.phone_host}:{settings.phone_port}\n",
-                flush=True,
-            )
-            phone.run(server, *door)
-        else:
-            server.run()
+        with asyncio.Runner(loop_factory=server.config.get_loop_factory()) as runner:
+            runner.run(everything())
     return 0 if server.started else 3
+
+
+def to_file(path: Path) -> None:
+    """Without a window, whatever would be printed goes into a file."""
+    if path.exists() and path.stat().st_size > 1_000_000:
+        path.replace(path.with_suffix(".old.log"))
+    out = path.open("a", encoding="utf-8", errors="replace", buffering=1)
+    sys.stdout = sys.stderr = out
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, stream=out, force=True)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 def _open(settings: Settings) -> tuple[Database, ServerKey]:
@@ -206,6 +269,8 @@ def main() -> int:
         "--phone", nargs="?", const="auto", metavar="ADDRESS",
         help="let enrolled phones on your home network connect, encrypted",
     )  # fmt: skip
+    # Used by the icon.
+    p.add_argument("--background", action="store_true", help=argparse.SUPPRESS)
     p = sub.add_parser("reset-password", help="recover an account from this machine")
     p.add_argument("username")
     sub.add_parser("verify-audit", help="check the audit log for tampering")
@@ -216,7 +281,7 @@ def main() -> int:
     sub.add_parser("openapi", help="print the OpenAPI document")
     args = parser.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     try:
         settings = Settings()
     except ValidationError as exc:
@@ -235,7 +300,7 @@ def main() -> int:
         case "openapi":
             return openapi(settings)
         case _:
-            return serve(settings, getattr(args, "phone", None))
+            return serve(settings, getattr(args, "phone", None), getattr(args, "background", False))
 
 
 if __name__ == "__main__":

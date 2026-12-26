@@ -54,7 +54,8 @@ class Settings(BaseSettings):
     tls_cert: Path | None = None
     tls_key: Path | None = None
 
-    # Set by `serve --phone`: a second, encrypted door on the home network, for agents only.
+    # A fixed address for the second, encrypted door on the home network, for agents only.
+    # `serve --phone` finds the address by itself.
     phone_host: str | None = None
     phone_port: int = Field(8766, ge=1, le=65535)
 
@@ -130,8 +131,6 @@ class Settings(BaseSettings):
         names = ["localhost", "127.0.0.1", "[::1]"]
         if self.host not in ("0.0.0.0", "::"):  # noqa: S104 - comparison, not a bind
             names.append(self.host)
-        if self.phone_host:
-            names.append(self.phone_host)
         return names + [h.strip() for h in self.allowed_hosts.split(",") if h.strip()]
 
     @cached_property

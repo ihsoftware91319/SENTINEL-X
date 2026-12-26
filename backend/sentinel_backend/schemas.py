@@ -965,6 +965,8 @@ class SystemOut(Out):
     # Where phones connect, and the certificate they must see there. Null when that is off.
     phone_address: str | None
     phone_fingerprint: str | None
+    # Why phones cannot connect although they should.
+    phone_problem: str | None
     database: str
     database_bytes: int | None
     data_dir: str

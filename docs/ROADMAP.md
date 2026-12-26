@@ -90,6 +90,12 @@
 - [x] Evidence file, and a check whether a saved file was changed
 - [x] Security report in the dashboard, and one that a computer writes by itself
 
+## Done in 0.15.0
+
+- [x] An icon that starts, opens, stops and updates SENTINEL X on Windows, and a start with Windows
+- [x] The door for phones follows the computer's address, and stays shut on unknown public networks
+- [x] The phone finds the laptop again by itself, by its certificate
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -111,6 +117,8 @@
   a false alarm
 - [ ] On the Windows 10 laptop: compare `sentinel-agent privacy` with Settings, Privacy, and see the notification of a first use
 - [ ] On the Windows 10 laptop: sail through the timeline, save a report, print it, and run `sentinel-agent report`
+- [ ] On the Windows 10 laptop: make the icon, restart, and see SENTINEL X open with one click and update from the Start menu
+- [ ] On the Infinix: change the laptop's address in the router, and see the phone report again by itself
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -128,8 +136,11 @@ phase 7), so the order is:
    device can be chosen as a sign. Locking, location and remote actions are left out on purpose.
 5. **File integrity and ransomware warning.** Built in 0.10.0, still to be tried on the Windows 10 laptop.
 6. **Privacy Guard.** Built in 0.11.0 for computers, still to be tried on the Windows 10 laptop.
-7. **Forensics timeline and reports.** Built in 0.14.0, still to be tried on the Windows 10 laptop. **The vault** is not started.
-8. **Design pass:** the screens that are still missing. Screens for a
+7. **Forensics timeline and reports.** Built in 0.14.0, still to be tried on the Windows 10 laptop.
+8. **One-click start.** Built in 0.15.0, still to be tried on the Windows 10 laptop. The owner moved it ahead of the vault
+   on 2026-12-26.
+9. **The vault.** Not started.
+10. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan
@@ -236,7 +247,7 @@ A screen that is not started has at most a page that says so. None shows made-up
 - Phones do not check apps in a work profile or a second space
 - The file watch does not see which program changed a file, and starts from new at each start of the agent
 - Program signatures are not checked, and Store apps are not listed
-- The backend does not start with Windows. The agent can.
+- A server that crashes stays off until the next click on the icon or sign-in
 - An agent that starts by itself has no administrator rights, so sign-ins are then not checked
 - Python dependencies are not locked to exact versions
 - PostgreSQL untested

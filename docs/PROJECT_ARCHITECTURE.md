@@ -184,6 +184,19 @@ decide without any Android calls, and `Watch.kt` feeds them.
 private addresses and serves only `/api/v1/agent/`. Turning the whole backend to the network would have
 exposed the dashboard's sign-in to every device at home.
 
+## Without a window
+
+`desktop.py` makes the shortcuts and starts the server. `running.py` holds a lock, so that only one server runs, and tells
+the others where it answers.
+
+| Decision | Reason |
+|---|---|
+| Shortcuts, not a Windows service or scheduled task | They need no administrator, and you can see and delete them |
+| The server is stopped through a file | Windows cannot send Ctrl+C to a program without a window |
+| The icon starts `python.exe`, not `pythonw.exe` | Windows Firewall allows each program by itself, and that one was allowed already |
+| The door checks the address every ten seconds | At sign-in the Wi-Fi often comes later, and a router can give another address |
+| The phone searches, the computer does not announce itself | Nothing new listens, and an announcement would tell every network that SENTINEL X is there |
+
 ## Threat databases and incidents
 
 `services/intel.py` and the optional online AI in `services/online.py` are the only code that connects to

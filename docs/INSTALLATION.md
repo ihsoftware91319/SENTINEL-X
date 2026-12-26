@@ -24,9 +24,32 @@ bash scripts/start.sh
 The first start prints a setup token. Open <http://127.0.0.1:8765>, enter it, and create the owner
 account. The token changes at each start until an owner exists.
 
+On Windows, this makes an icon, so that you need no Git Bash from then on. Run it once, at home:
+
+```bash
+bash scripts/icon.sh
+```
+
+## The icon (Windows)
+
+| Shortcut | What it does |
+|---|---|
+| **SENTINEL X**, on the desktop and in the Start menu | Opens the dashboard. Starts the server first if none runs, which can take half a minute. |
+| **Stop SENTINEL X**, in the Start menu | Stops the server. The agent keeps checking. |
+| **Update SENTINEL X**, in the Start menu | Gets the newest version, installs it and starts it again, in a window that shows each step |
+| **SENTINEL X** in the Startup folder | Starts the server without a window when you sign in. Task Manager can turn it off under Startup. |
+
+- `icon.sh off` removes all of them and stops the server. `icon.sh status` shows what is on.
+- It runs with normal rights. No administrator is needed.
+- It also opens the door for phones, but only on networks that are private in Windows, or where you ran `icon.sh`. On
+  any other public network the door stays shut.
+- It prints into `server.log` in the data folder. After a crash, click the icon to start it again.
+- It sees `SENTINEL_*` settings only if they are Windows environment variables, not those typed in Git Bash.
+- If you move the project folder, run `icon.sh` again.
+
 ## Update
 
-Press `Ctrl+C` in every window where SENTINEL X runs, then:
+With the icon, choose **Update SENTINEL X** in the Start menu. Without it, press `Ctrl+C` in every window where SENTINEL X runs, then:
 
 ```bash
 git pull
@@ -84,8 +107,8 @@ Off until you turn it on. Open Git Bash with **Run as administrator** once for t
 - Its log is `agent.log` in `%LOCALAPPDATA%\SentinelX\agent`, next to `history.db`.
 - If you move the project folder, run `autostart on` again.
 
-The backend and dashboard do not start by themselves. The agent does not need them to check and
-alert, and sends what it found when you start them.
+This is about the agent. The backend and dashboard start with Windows once you made the icon. The agent does not
+need them to check and alert, and sends what it found when they run.
 
 ## Ransomware warning
 
@@ -180,12 +203,13 @@ servers, set the Windows environment variable `OLLAMA_NO_CLOUD` to `1` and resta
 bash scripts/start.sh --phone
 ```
 
-This starts everything as usual and also opens an encrypted door for phones on your home network, at
+The icon does this by itself. In a window, this starts everything as usual and also opens an encrypted door for phones on your home network, at
 the address it prints, such as `192.168.1.10:8766`. The app itself is described in
 [ANDROID_SETUP.md](ANDROID_SETUP.md).
 
 - Only device reports are accepted there. The dashboard stays at `http://127.0.0.1:8765`.
 - When Windows asks, allow Python on **private** networks only.
+- If the computer's address changes, the door moves along within about ten seconds, and the phone looks for it.
 - If it picks the wrong network, for example with a VPN, add the address: `--phone 192.168.1.10`.
 - The certificate is created once, in the data folder, and lasts ten years. If you delete it, enroll the
   phone again.
@@ -218,7 +242,7 @@ Environment variables, read at start:
 |---|---|---|
 | `SENTINEL_DATA_DIR` | `~/.sentinel-x` | Database, server key, certificate |
 | `SENTINEL_HOST`, `SENTINEL_PORT` | `127.0.0.1`, `8765` | Listening address |
-| `SENTINEL_PHONE_HOST`, `SENTINEL_PHONE_PORT` | empty, `8766` | The door for phones. `--phone` sets the first one. |
+| `SENTINEL_PHONE_HOST`, `SENTINEL_PHONE_PORT` | empty, `8766` | The door for phones at a fixed address. `--phone` finds the address by itself. |
 | `SENTINEL_ALLOWED_HOSTS` | empty | Extra host names to accept, comma separated |
 | `SENTINEL_TLS_CERT`, `SENTINEL_TLS_KEY` | empty | Turn on TLS |
 | `SENTINEL_HEARTBEAT_INTERVAL_SECONDS` | `30` | How often devices report |
@@ -244,6 +268,8 @@ Environment variables, read at start:
 | Message | Fix |
 |---|---|
 | The dashboard is not built | Run `scripts/setup.sh` |
+| SENTINEL X is already running | Click the icon, or run `bash scripts/icon.sh stop` first |
+| Windows treats the network "…" as public | If it is your home, run `bash scripts/icon.sh` there once |
 | Refusing to listen without TLS | Follow the home network section |
 | Phones cannot connect: … | The rest works. Read the reason after the colon, and try `--phone` with this computer's address |
 | Invalid host header | Add the name you are using to `SENTINEL_ALLOWED_HOSTS` |

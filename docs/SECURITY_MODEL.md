@@ -14,7 +14,9 @@
 | Device identity | P-256 key generated on the device. One-time enrollment code. |
 | Agent requests | Signed over method, path, time, nonce and body. Replays rejected. |
 | Transport | Loopback only, unless TLS is configured. Agents pin the certificate. |
-| Phones | Second listener, off until you start with `--phone`. TLS, private addresses only, agent endpoints only. The dashboard and sign-in are not there. |
+| Phones | Second listener, off until you start with `--phone` or make the icon. TLS, private addresses only, agent endpoints only. The dashboard and sign-in are not there. |
+| Start without a window | Off until you make the icon. Ordinary shortcuts, normal rights. The door for phones opens only on networks that are private in Windows or that you named as home. |
+| A phone that looks for its computer | Accepts only the confirmed certificate, proven in the handshake, before it sends anything |
 | Critical actions | Revoke, delete and every change to a computer ask for the password again |
 | Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
 | Checks without the backend | The agent judges, records and alerts by itself. A false or silent backend cannot stop that. |
@@ -92,9 +94,13 @@
   another network stays invisible. Names, makers and types are what devices claim, and any device can lie.
 - **The app trusts your word that a Wi-Fi is yours.** It remembers the transmitter and the name, which somebody could
   imitate. It would then ask the devices on that network the same harmless questions.
+- **A home network is known by its name in Windows.** Somebody could give another network the same name. The door for phones
+  would then open there, and still answer only signed requests.
+- **The setup token needs a window.** Without an owner account, a start by the icon is refused, so the token never lands in
+  a file.
 - **Rate limits reset** when the backend restarts.
 - **No second factor** for the dashboard yet.
-- **No signed updates** yet. Install only from a source you trust.
+- **No signed updates** yet. "Update SENTINEL X" takes what is on GitHub, over HTTPS. Install only from a source you trust.
 - **Viewer role** is enforced by the API, but there is no screen to add viewers.
 
 - **The AI analyst can be wrong.** The checks catch invented names, addresses and numbers, false

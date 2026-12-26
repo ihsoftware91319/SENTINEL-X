@@ -116,6 +116,11 @@ class LocalState(context: Context) {
             prefs.edit().putLong("reported_at", value?.at ?: 0).putString("report_error", value?.error).apply()
         }
 
+    /** When the laptop was last looked for. */
+    var searchedAt: Long
+        get() = prefs.getLong("searched_at", 0)
+        set(value) = prefs.edit().putLong("searched_at", value).apply()
+
     var revoked: Boolean
         get() = prefs.getBoolean("revoked", false)
         set(value) = prefs.edit().putBoolean("revoked", value).apply()

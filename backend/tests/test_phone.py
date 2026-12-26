@@ -1,5 +1,7 @@
 """The door for phones: a real server with both listeners, and what it refuses."""
 
+import asyncio
+import contextlib
 import hashlib
 import os
 import re
@@ -13,8 +15,10 @@ import time
 import httpx
 import pytest
 from conftest import API, CSRF, PASSWORD, FakeDevice
+from sentinel_core.local import ProbeError
 
-from sentinel_backend import cli
+from sentinel_backend import cli, phone
+from sentinel_backend.app import create_app
 from sentinel_backend.config import Settings, home_only
 
 EVENT = {
@@ -104,7 +108,7 @@ def test_dashboard_stays_home_and_the_phone_gets_in(server):
         served = ssl.get_server_certificate(("127.0.0.1", lan.base_url.port))
         actual = hashlib.sha256(ssl.PEM_cert_to_DER_cert(served)).hexdigest()
         assert system["phone_fingerprint"] == actual
-        assert not system["tls"]
+        assert not system["tls"] and system["phone_problem"] is None
 
         code = owner.post(f"{API}/enrollment/codes").json()["code"]
         d = FakeDevice(lan)
@@ -125,21 +129,132 @@ def test_the_setting_is_checked_too():
             Settings(phone_host=address)
 
 
-def test_a_taken_port_does_not_stop_the_dashboard(tmp_path, monkeypatch, capsys):
+def door(tmp_path, find):
     settings = Settings(data_dir=tmp_path / "data", dashboard_dir=tmp_path / "none")
-    monkeypatch.setattr(cli.uvicorn.Server, "run", lambda self: setattr(self, "started", True))
-    monkeypatch.setattr(cli, "home_only", lambda a: a)
-    with socket.socket() as taken:
-        taken.bind(("127.0.0.1", 0))
-        taken.listen()
-        settings.phone_port = taken.getsockname()[1]
-        assert cli.serve(settings, "127.0.0.1") == 0
-    assert "Phones cannot connect" in capsys.readouterr().err and settings.phone_host is None
+    settings.phone_port = free_port()
+    app = create_app(settings)
+    made = cli._door(app, settings, "auto", background=False)
+    made._find = find
+    return made
 
 
-def test_a_public_address_opens_nothing(tmp_path, monkeypatch, capsys):
+def test_a_taken_port_does_not_stop_the_dashboard(tmp_path, capsys):
+    d = door(tmp_path, lambda: "127.0.0.1")
+
+    async def run():
+        with socket.socket() as taken:
+            taken.bind(("127.0.0.1", d._settings.phone_port))
+            taken.listen()
+            await d.look()
+            await d.look()
+        assert d.address is None and d.problem
+        # Free again: it opens by itself.
+        await d.look()
+        assert d.address == "127.0.0.1" and d.problem is None
+        await d.close()
+
+    asyncio.run(run())
+    assert capsys.readouterr().err.count("Phones cannot connect") == 1
+
+
+def test_the_door_follows_the_address(tmp_path, monkeypatch, capsys):
+    """Wi-Fi comes late, then the router gives another address, then the listener dies."""
+    now = [None]
+
+    def find():
+        if now[0] is None:
+            raise ValueError("this computer is not connected to a network")
+        return now[0]
+
+    d = door(tmp_path, find)
+
+    def reaches(address):
+        context = ssl._create_unverified_context()
+        url = f"https://{address}:{d._settings.phone_port}{API}/agent/heartbeat"
+        # 422 comes from the app itself: the signature headers are missing.
+        return httpx.post(url, verify=context, trust_env=False).status_code == 422
+
+    async def run():
+        await d.look()
+        assert d.address is None and "not connected" in d.problem
+        assert not d._settings.phone_cert.exists()
+        for address in ("127.0.0.1", "127.0.0.2"):
+            now[0] = address
+            await d.look()
+            assert d.address == address
+            assert await asyncio.to_thread(reaches, address)
+        with socket.socket() as s:
+            assert s.connect_ex(("127.0.0.1", d._settings.phone_port)) != 0
+        await d._task_dies()
+        await d.look()
+        assert await asyncio.to_thread(reaches, "127.0.0.2")
+        now[0] = None
+        await d.look()
+        assert d.address is None and d._task is None
+
+    async def dies():
+        d._server.should_exit = True
+        await d._task
+
+    d._task_dies = dies
+    asyncio.run(run())
+    out = capsys.readouterr()
+    assert out.out.count("Phones on your home network") == 2 and "Traceback" not in out.err
+
+
+def test_a_public_address_opens_nothing(tmp_path, capsys):
     settings = Settings(data_dir=tmp_path / "data", dashboard_dir=tmp_path / "none")
-    monkeypatch.setattr(cli.uvicorn.Server, "run", lambda self: setattr(self, "started", True))
-    assert cli.serve(settings, "8.8.8.8") == 0
-    assert settings.phone_host is None and not settings.phone_cert.exists()
+    d = cli._door(create_app(settings), settings, "8.8.8.8", background=False)
+    asyncio.run(d.look())
+    assert d.address is None and not settings.phone_cert.exists()
     assert "not an address in a home network" in capsys.readouterr().err
+
+
+def test_without_a_window_only_home_networks_count(tmp_path, monkeypatch):
+    clock, asked = [1000.0], []
+    here = {"address": "192.168.1.10", "net": {"name": "Café", "category": "Public"}}
+    monkeypatch.setattr(phone, "home_address", lambda: here["address"])
+
+    def network(address):
+        asked.append(address)
+        if isinstance(here["net"], Exception):
+            raise here["net"]
+        return here["net"]
+
+    monkeypatch.setattr(phone, "network", network)
+    find = phone.AtHome(tmp_path, lambda: clock[0])
+
+    def later(seconds):
+        for _ in range(seconds // 10):
+            clock[0] += 10
+            with contextlib.suppress(ValueError):
+                find()
+
+    with pytest.raises(ValueError, match='"Café" as public'):
+        find()
+    later(50)
+    assert len(asked) == 1  # Windows is not asked every ten seconds.
+    find.remember("Café")
+    later(20)
+    assert find() == "192.168.1.10"
+    # Woken up somewhere else, by chance with the same address.
+    here["net"] = {"name": "Airport", "category": "Public"}
+    assert find() == "192.168.1.10"
+    clock[0] += 600
+    with pytest.raises(ValueError, match="Airport"):
+        find()
+    here.update(address="10.0.0.7", net={"name": "Work", "category": "DomainAuthenticated"})
+    assert find() == "10.0.0.7"
+    # Not knowing is not a yes.
+    for net in (None, ProbeError("broken")):
+        here["net"] = net
+        clock[0] += 600
+        with pytest.raises(ValueError, match="did not say"):
+            find()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="asks Windows")
+def test_windows_names_its_network():
+    found = phone.network(phone.home_address())
+    assert found and found["name"] and found["category"] in ("Public", "Private")
+    assert phone.network("192.0.2.1") is None

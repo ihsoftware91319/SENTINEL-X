@@ -3,7 +3,7 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.14.0, early.** You can enroll a computer and see its real status, processes, services,
+**Status: 0.15.0, early.** You can enroll a computer and see its real status, processes, services,
 startup items, software and connections, plus a history of what changed. Fixed rules point out
 suspicious and unusual activity, with the reason, the evidence and what to do. Related events are
 joined into incidents. If you add your own keys, threat databases on the internet can say what they
@@ -31,6 +31,8 @@ bash scripts/setup.sh
 ```bash
 bash scripts/start.sh
 ```
+
+On Windows, `bash scripts/icon.sh` then makes an icon that starts and opens it with one click.
 
 1. Open <http://127.0.0.1:8765> and enter the setup token printed in the terminal.
 2. Choose **Enroll a device** and copy the command.

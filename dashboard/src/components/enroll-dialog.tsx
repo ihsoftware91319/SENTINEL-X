@@ -102,8 +102,15 @@ export function EnrollDialog({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <div className="mt-1 text-soft">
-            <p>The app protects the phone without this. To see the phone here, stop the backend with Ctrl+C, start it like this and come back:</p>
-            <div className="mt-2"><Command text="bash scripts/start.sh --phone" /></div>
+            <p>The app protects the phone without this.</p>
+            {system.data?.phone_problem ? (
+              <p className="mt-2 text-ink">Phones cannot connect right now: {system.data.phone_problem}. The computer tries again by itself.</p>
+            ) : (
+              <>
+                <p className="mt-2">To see the phone here, stop the backend with Ctrl+C, start it like this and come back:</p>
+                <div className="mt-2"><Command text="bash scripts/start.sh --phone" /></div>
+              </>
+            )}
           </div>
         )}
         <p className="mt-5 text-sm text-soft" role="timer">

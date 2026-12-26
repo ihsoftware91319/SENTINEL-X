@@ -96,6 +96,19 @@ fun fetchFingerprint(server: String): String {
     throw IOException("The server did not present a certificate.")
 }
 
+/** Whether the computer with this certificate answers there. The handshake also proves that it holds the key. Nothing else is sent. */
+fun isComputer(server: String, pin: String): Boolean = try {
+    val connection = open("$server/api/v1/health", PinnedTrust(pin))
+    try {
+        connection.connect()
+        true
+    } finally {
+        connection.disconnect()
+    }
+} catch (_: IOException) {
+    false
+}
+
 class SentinelClient(
     private val server: String,
     private val pin: String,

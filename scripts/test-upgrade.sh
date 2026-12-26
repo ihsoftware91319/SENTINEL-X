@@ -58,3 +58,48 @@ bash scripts/setup.sh
 "$BIN/sentinel-agent" status
 "$BIN/sentinel-backend" --help >/dev/null
 echo "The update from $OLD works."
+
+# The update from the Start menu, while a server without a window runs. Two folders play GitHub.
+git clone --quiet --bare "$SOURCE" "$WORK/github"
+git -C "$WORK/github" update-ref refs/heads/main "$NEW"
+git clone --quiet --branch main "$WORK/github" "$WORK/author"
+echo "A newer version." >>"$WORK/author/README.md"
+git -C "$WORK/author" -c user.name=test -c user.email=test@example.invalid commit --quiet -am "Newer"
+git -C "$WORK/author" push --quiet origin main
+git remote set-url origin "$WORK/github"
+git checkout --quiet -B main "$NEW"
+
+"$BIN/python" - <<'PY'
+from sentinel_backend.config import Settings
+from sentinel_backend.db import Database
+from sentinel_backend.models import User
+from sentinel_backend.security import hash_password, utcnow
+
+settings = Settings()
+db = Database(settings.db_url)
+db.migrate()
+with db.write() as s:
+    s.add(User(username="o", password_hash=hash_password("x" * 12), role="owner", created_at=utcnow()))
+PY
+icon() { "$BIN/python" -P -m sentinel_backend.desktop "$@"; }
+runs() { icon status | grep -q "yes, without a window"; }
+icon start
+trap 'icon stop || true; kill $(jobs -p) 2>/dev/null || true' EXIT
+runs
+
+echo "mine" >>README.md
+if out="$(bash scripts/update.sh </dev/null 2>&1)"; then echo "update.sh ignored a changed file" >&2; exit 1; fi
+grep -q "STOPPED" <<<"$out"
+runs
+git checkout --quiet README.md
+
+out="$(bash scripts/update.sh </dev/null 2>&1)" || { echo "$out"; exit 1; }
+tail -8 <<<"$out"
+grep -q "Stopped SENTINEL X for the update" <<<"$out"
+grep -q "runs again, without a window" <<<"$out"
+tail -1 README.md | grep -q "A newer version"
+runs
+bash scripts/update.sh </dev/null | grep -q "already have the newest version"
+icon stop
+if runs; then echo "stop did not stop it" >&2; exit 1; fi
+echo "The update from the Start menu works."

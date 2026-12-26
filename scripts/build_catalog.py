@@ -121,6 +121,9 @@ F = [
     ("autostart", "windows", "Automatic start", "LIMITED", "PARTIAL", "agent.autostart", None,
      "Off until you run: sentinel-agent autostart on. Visible in Task Scheduler. Starts when you sign in, with normal "
      "rights, so sign-ins and firewall changes still need the agent in an administrator window. " + SERVER_ONLY),
+    ("icon", "windows", "One-click start", "NOW", "PARTIAL", None, None,
+     "An icon starts, opens, stops and updates SENTINEL X, and it starts when you sign in. Off until you run: "
+     "bash scripts/icon.sh. " + SERVER_ONLY),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
      "A map and a table. Computers only, one snapshot a minute. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",

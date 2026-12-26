@@ -14,6 +14,7 @@
 | Recorded request sent again | Nonce and time window | Yes | None known |
 | Eavesdropping on the LAN | TLS required, pinned certificate | Yes | Copying the wrong certificate at setup |
 | Other devices at home probe the door for phones | Only signed agent requests are answered, limited enrollment attempts | Yes | Flooding it |
+| Something poses as the computer when the phone looks for it | Confirmed certificate and its key, checked before anything is sent | Yes | It learns that a phone looked for port 8766 |
 | Somebody takes the phone from a table or bag | The guard, with an alarm after 10 seconds without unlocking | Yes, on emulated phones | Switching it off, a known PIN, a guard stopped by battery saving |
 | A hidden camera or tracking tag near you | The look around lists devices that give themselves away, with reasons | Yes, with made-up devices | Cameras without a radio or on another network, tags that copy an ordinary device |
 | A spying app on the phone | Rules on origin, special access and hidden icons | Yes, on emulated phones | Apps from a store, and preinstalled ones |

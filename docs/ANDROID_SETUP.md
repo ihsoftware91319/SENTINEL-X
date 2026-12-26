@@ -82,14 +82,21 @@ alarm sounds for up to two minutes. Unlocking always ends the guard.
 
 ## Connect it to the dashboard (optional)
 
-1. Start the computer with `bash scripts/start.sh --phone`. It prints an address.
-2. In the dashboard, choose **Enroll a device**.
+1. Start SENTINEL X on the computer with its icon, or with `bash scripts/start.sh --phone`.
+2. In the dashboard, choose **Enroll a device**. It shows the address for the phone.
 3. In the app, open **Laptop** and enter the address.
 4. Compare the fingerprint in the app with the one in the dashboard. Continue only if they match.
 5. Enter the code.
 
-If the computer gets another address later, choose **The laptop has a new address** in the app. It
-accepts only the same computer, so nobody else can take its place.
+If the router gives the computer another address, the phone finds it by itself:
+
+- When a report fails, it tries one door of each address on the Wi-Fi, and accepts only the certificate that you confirmed.
+  Nobody else can take the computer's place, and nobody else gets a report.
+- It does so only on a Wi-Fi with the same kind of addresses as where the computer was last reached. Another Wi-Fi can
+  use the same ones. Its devices then see a connection that closes again.
+- While the app is open it searches at once, in the background at most once an hour.
+- On another Wi-Fi of yours, open **Laptop** and choose **Search this Wi-Fi for the laptop**, or enter the address.
+- Of a large network, only the 254 addresses nearest to the phone are tried.
 
 ## What to expect
 
@@ -113,6 +120,7 @@ accepts only the same computer, so nobody else can take its place.
 - [ ] A notification appears for something important
 - [ ] No gap is shown after a night with the screen off
 - [ ] It enrolls, and the dashboard shows where the device key is held
+- [ ] After the laptop got another address, the phone reports again by itself
 - [ ] The sensor test says "works" for the accelerometer
 - [ ] The guard sounds the alarm with the screen off, and stops when you unlock the phone
 - [ ] After a night of guarding, no line says that Android stopped it

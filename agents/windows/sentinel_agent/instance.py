@@ -5,29 +5,14 @@ Two at once would write the same history and report everything twice.
 
 import json
 import os
-import sys
 import threading
 import time
 from pathlib import Path
 
+from sentinel_core.local import try_lock
+
 # The agent in the background may be in the middle of a check, which can take most of a minute.
 PATIENCE_SECONDS = 120
-
-
-def _try_lock(fd: int) -> bool:
-    try:
-        if sys.platform == "win32":
-            import msvcrt
-
-            os.lseek(fd, 0, os.SEEK_SET)
-            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        return False
-    return True
 
 
 class Instance:
@@ -39,7 +24,7 @@ class Instance:
 
     def _acquire(self) -> bool:
         fd = os.open(self._lock, os.O_RDWR | os.O_CREAT, 0o600)
-        if not _try_lock(fd):
+        if not try_lock(fd):
             os.close(fd)
             return False
         self._fd = fd
