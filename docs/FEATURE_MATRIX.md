@@ -82,14 +82,9 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 |---|---|---|---|
 | Sensor registry | Implement now | Partly working | Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone. |
 | Motion fusion | Implement with limitations | Partly working | While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone. |
-
-## Surroundings
-
-| Feature | Plan | Build state | Notes |
-|---|---|---|---|
-| Look around when the app opens | Implement with limitations | Partly working | Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near the phone, with the reason for each. Cameras without a radio or on another network stay invisible. Wi-Fi run on emulated Android 9 and 10. Bluetooth tested with made-up devices only. |
-| Devices on your own Wi-Fi | Implement with limitations | Partly working | Only after you confirm the network. Names, kinds and risky open doors. Never signs in or opens a video. Tested with stand-ins, not yet with a real camera or TV. |
-| Search for a tag by its signal | Implement with limitations | Partly working | Hot and cold by signal strength, for tags and possible cameras over Bluetooth. Not yet run on a real phone. |
+| Look around when the app opens | Implement with limitations | Partly working | The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason for each. Cameras without a radio or on another network stay invisible. The result stays on the phone. Not yet run on a real phone, and Bluetooth only with made-up devices. |
+| Devices on your own Wi-Fi | Implement with limitations | Partly working | The phone app asks each device who it is, only after you confirm that the network is yours. It never signs in or opens a video. Tested with stand-ins, not yet with a real camera or TV. |
+| Search for a tag by its signal | Implement with limitations | Partly working | Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone. |
 
 ## Owner Presence
 
