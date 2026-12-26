@@ -188,18 +188,20 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     const event = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title, exact: false }) });
     await event.getByRole("button", { name: /^Follow as an incident/ }).click();
     await expect(event).toContainText("Part of an incident");
-    await page.getByRole("button", { name: "Incidents (1)" }).click();
-    await expect(page.getByText("You started this incident.")).toBeVisible();
-    await page.getByLabel("Add a note").fill("Opened by the browser test");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByRole("list", { name: "Timeline" })).toContainText("Note by owner: Opened by the browser test");
+    // A real Windows machine can have incidents of its own, for example from what Defender found on it.
+    const mine = page.getByRole("listitem").filter({ hasText: "You started this incident." });
+    await page.getByRole("button", { name: /^Incidents \(\d+\)$/ }).click();
+    await expect(mine).toHaveCount(1);
+    await mine.getByLabel("Add a note").fill("Opened by the browser test");
+    await mine.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(mine.getByRole("list", { name: "Timeline" })).toContainText("Note by owner: Opened by the browser test");
     await shot(page, "16-incident");
-    await page.getByRole("button", { name: /^Close as expected/ }).click();
-    await expect(page.getByText("No open incidents")).toBeVisible();
+    await mine.getByRole("button", { name: /^Close as expected/ }).click();
+    await expect(mine).toHaveCount(0);
     await page.getByRole("button", { name: "Show closed" }).click();
-    await page.getByRole("button", { name: /^Open again/ }).click();
+    await mine.getByRole("button", { name: /^Open again/ }).click();
     await page.getByRole("button", { name: "Show open" }).click();
-    await expect(page.getByText("You started this incident.")).toBeVisible();
+    await expect(mine).toHaveCount(1);
   });
 
   await test.step("a threat database is off, refuses a wrong key, and answers with a right one", async () => {
