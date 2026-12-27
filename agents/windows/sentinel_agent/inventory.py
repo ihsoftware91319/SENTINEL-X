@@ -134,9 +134,26 @@ def services() -> Listing:
     return Listing(list(items.values()), f"{len(items)} services.")
 
 
+# For the Startup folder Windows names only the file in it, which is usually a shortcut.
 _STARTUP = r"""
+$shell = New-Object -ComObject WScript.Shell
+$folders = @{
+  'Startup'=[Environment]::GetFolderPath('Startup')
+  'Common Startup'=[Environment]::GetFolderPath('CommonStartup')
+}
+function Resolve-Command($command, $folder) {
+  if (-not $folder -or $command -match '[\\/:]') { return $command }
+  $path = Join-Path $folder $command
+  if (-not (Test-Path -LiteralPath $path)) { return $command }
+  if ($command -like '*.lnk') {
+    try { $l = $shell.CreateShortcut($path) } catch { return $path }
+    if ($l.TargetPath) { return ('"' + $l.TargetPath + '" ' + $l.Arguments).Trim() }
+  }
+  return $path
+}
 $run = @(Get-CimInstance Win32_StartupCommand | ForEach-Object {
-  @{source='run'; name=$_.Name; location=$_.Location; command=$_.Command;
+  @{source='run'; name=$_.Name; location=$_.Location;
+    command=(Resolve-Command ([string]$_.Command) $folders[[string]$_.Location]);
     user=$_.User; enabled=$null}
 })
 $tasks = @(Get-ScheduledTask | ForEach-Object {

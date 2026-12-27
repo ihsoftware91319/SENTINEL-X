@@ -237,7 +237,7 @@ F = [
      "program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. "
      "Not yet seen on the laptop.")),
     ("drill-computer", "drill", "Attack drill on a computer", "LIMITED", "PARTIAL", "agent.drill", None,
-     ("Eleven imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and "
+     ("Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and "
      "it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested "
      "on Windows Server, not yet on the laptop.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PARTIAL", "system.info", "system.info",

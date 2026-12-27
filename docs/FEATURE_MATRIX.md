@@ -145,7 +145,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Attack drill on a computer | Implement with limitations | Partly working | Eleven imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server, not yet on the laptop. |
+| Attack drill on a computer | Implement with limitations | Partly working | Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server, not yet on the laptop. |
 
 ## Digital Forensics
 

@@ -228,6 +228,23 @@ class History:
                     "INSERT OR REPLACE INTO meta VALUES ('privacy', ?)", (json.dumps(known),)
                 )
 
+    def known_startup(self) -> dict[str, list[str]]:
+        """What was seen starting with Windows before, and with which rights the list was read."""
+        stored = self._meta("startup")
+        return json.loads(stored) if stored else {"scopes": [], "programs": []}
+
+    def learn_startup(self, scope: str, programs: list[str]) -> None:
+        before = self.known_startup()
+        after = {
+            "scopes": list(dict.fromkeys([*before["scopes"], scope])),
+            "programs": list(dict.fromkeys([*before["programs"], *programs])),
+        }
+        if after != before:
+            with self._db:
+                self._db.execute(
+                    "INSERT OR REPLACE INTO meta VALUES ('startup', ?)", (json.dumps(after),)
+                )
+
     # --- Alerts -----------------------------------------------------------------------------
 
     def to_alert(self) -> list[Event]:

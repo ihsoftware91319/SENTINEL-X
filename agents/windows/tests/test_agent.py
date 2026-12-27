@@ -453,7 +453,7 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
 
     # GitHub turns most of Defender off and excludes whole drives. Turn it back on
     # before the file is written, so that nothing remembers the file as excluded.
-    log = powershell("""
+    turn_on = """
       # Defender restarts itself now and then, and answers 0x800106ba meanwhile.
       foreach ($i in 1..8) {
         foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
@@ -464,7 +464,8 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
       }
       Get-MpComputerStatus | Format-List AM*, *Enabled, AntivirusSignature*
       Get-MpPreference | Format-List Excl*, Disable*, *Action*, *Threat*, MAPS*
-    """)
+    """
+    log = powershell(turn_on)
     (folder / "test.com").write_text(eicar)
     log += powershell(f"""
       foreach ($i in 1..3) {{
@@ -489,9 +490,14 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
     assert found[0]["severity"] == "high" and found[0]["path"].lower().endswith("test.com")
 
     # Defender is on now, which is the only chance to try the drill with the test virus.
-    result = []
-    drill.run(tmp_path / "agent", result.append, virus=True)
-    [virus] = [r for r in result if r.id == "virus"]
-    warnings.warn(str(virus), stacklevel=1)
-    assert virus.outcome == "caught" and "EICAR" in virus.detail
+    # It can restart during the drill, which then rightly says that it could not try. A miss counts.
+    for _ in range(3):
+        result = []
+        drill.run(tmp_path / "agent", result.append, virus=True)
+        [virus] = [r for r in result if r.id == "virus"]
+        warnings.warn(str(virus), stacklevel=1)
+        if virus.outcome != "untried":
+            break
+        log = powershell(turn_on)
+    assert virus.outcome == "caught" and "EICAR" in virus.detail, log
     assert not list(Path(tempfile.gettempdir()).glob("sentinel-x-drill-*"))

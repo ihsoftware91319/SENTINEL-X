@@ -20,6 +20,8 @@ export SENTINEL_AGENT_DIR="$WORK/agent" SENTINEL_DATA_DIR="$WORK/data" SENTINEL_
 backend=$!
 "$BIN/sentinel-agent" enroll < <(sleep 900) >"$WORK/agent.log" 2>&1 & # waits for a code
 agent=$!
+# Python loads files while a program starts. A slow start would otherwise load the new version's files.
+for _ in $(seq 60); do curl -s -o /dev/null "http://127.0.0.1:$SENTINEL_PORT/" && break; sleep 1; done
 sleep 8
 kill -0 "$backend" && kill -0 "$agent" || { cat "$WORK"/*.log; exit 1; }
 git checkout --quiet "$NEW"
@@ -35,7 +37,7 @@ done
 before="$("$BIN/python" -m pip list --disable-pip-version-check)"
 if out="$(bash scripts/setup.sh 2>&1)"; then echo "setup.sh ignored the running programs" >&2; exit 1; fi
 echo "$out"
-grep -q "The server and dashboard" <<<"$out"
+grep -q "The server and dashboard" <<<"$out" || { cat "$WORK/backend.log"; exit 1; }
 grep -q "The agent" <<<"$out"
 [ "$before" = "$("$BIN/python" -m pip list --disable-pip-version-check)" ]
 

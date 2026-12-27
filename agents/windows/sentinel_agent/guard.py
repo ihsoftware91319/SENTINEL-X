@@ -11,7 +11,7 @@ from typing import Any
 from sentinel_core.events import gather
 from sentinel_core.rules import FIRST_USE, PROTECTION, RULES, Lists
 
-from . import alerts
+from . import alerts, newcomers
 from .capabilities import PROBES, WINDOWS, ProbeError
 from .history import Event, History
 from .inventory import COLLECTORS, report
@@ -112,7 +112,13 @@ class Guard:
                 self.history.note_first_uses(body["items"])
             if kind == "processes":
                 self._processes = body["items"]
-            self._judge(kind, body["items"], now)
+            items = body["items"]
+            if kind == "startup":
+                # Copies, because the backend gets the list as Windows gave it.
+                items = newcomers.mark(self.history, items, body["scope"])
+            self._judge(kind, items, now)
+            if kind == "startup":
+                newcomers.learn(self.history, items, body["scope"])
         return COLLECTORS[kind].every_seconds
 
     def _judge(self, kind: str, items: list[Mapping[str, Any]], now: datetime) -> None:
