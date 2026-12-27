@@ -454,9 +454,14 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
     # GitHub turns most of Defender off and excludes whole drives. Turn it back on
     # before the file is written, so that nothing remembers the file as excluded.
     log = powershell("""
-      foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
-      Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
-      Start-Sleep 10
+      # Defender restarts itself now and then, and answers 0x800106ba meanwhile.
+      foreach ($i in 1..8) {
+        foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
+        Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
+        Start-Sleep 10
+        $on = (Get-MpComputerStatus).RealTimeProtectionEnabled
+        if ($on -and -not (Get-MpPreference).ExclusionPath) { break }
+      }
       Get-MpComputerStatus | Format-List AM*, *Enabled, AntivirusSignature*
       Get-MpPreference | Format-List Excl*, Disable*, *Action*, *Threat*, MAPS*
     """)
