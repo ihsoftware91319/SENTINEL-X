@@ -18,7 +18,7 @@ function Group({ report, outcome, device }: { report: DrillReport; outcome: Outc
   return (
     <section>
       <h3 className="flex items-center gap-3 font-display text-xl font-semibold"><Icon size={22} className={tone} aria-hidden />{title}<span className={cx("tabular-nums", tone)}>{rows.length}</span></h3>
-      <ul aria-label={`${title} on ${device}`} className="mt-3">
+      <ul aria-label={`${title} on ${device}`} className={cx("mt-3", outcome === "untried" && "grid gap-x-14 lg:grid-cols-2")}>
         {rows.map((r) => (
           <li key={r.id} className="border-t border-line py-3">
             <p className="font-medium">{r.name}</p>
