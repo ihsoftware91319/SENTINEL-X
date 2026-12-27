@@ -2,16 +2,27 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import warnings
+from pathlib import Path
 
 import httpx
 import psutil
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from sentinel_agent import capabilities, defender, guard, inventory, runner, security_log, telemetry
+from sentinel_agent import (
+    capabilities,
+    defender,
+    drill,
+    guard,
+    inventory,
+    runner,
+    security_log,
+    telemetry,
+)
 from sentinel_agent.client import Client, ServerError, check_server_url
 from sentinel_agent.store import Enrollment, Store
 
@@ -443,9 +454,14 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
     # GitHub turns most of Defender off and excludes whole drives. Turn it back on
     # before the file is written, so that nothing remembers the file as excluded.
     log = powershell("""
-      foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
-      Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
-      Start-Sleep 10
+      # Defender restarts itself now and then, and answers 0x800106ba meanwhile.
+      foreach ($i in 1..8) {
+        foreach ($p in (Get-MpPreference).ExclusionPath) { Remove-MpPreference -ExclusionPath $p }
+        Set-MpPreference -DisableRealtimeMonitoring $false -DisableIOAVProtection $false
+        Start-Sleep 10
+        $on = (Get-MpComputerStatus).RealTimeProtectionEnabled
+        if ($on -and -not (Get-MpPreference).ExclusionPath) { break }
+      }
       Get-MpComputerStatus | Format-List AM*, *Enabled, AntivirusSignature*
       Get-MpPreference | Format-List Excl*, Disable*, *Action*, *Threat*, MAPS*
     """)
@@ -471,3 +487,11 @@ def test_windows_defender_detection_is_read_for_real(tmp_path):
     assert found, f"{listing.detail} {log}"
     warnings.warn(str(found), stacklevel=1)
     assert found[0]["severity"] == "high" and found[0]["path"].lower().endswith("test.com")
+
+    # Defender is on now, which is the only chance to try the drill with the test virus.
+    result = []
+    drill.run(tmp_path / "agent", result.append, virus=True)
+    [virus] = [r for r in result if r.id == "virus"]
+    warnings.warn(str(virus), stacklevel=1)
+    assert virus.outcome == "caught" and "EICAR" in virus.detail
+    assert not list(Path(tempfile.gettempdir()).glob("sentinel-x-drill-*"))

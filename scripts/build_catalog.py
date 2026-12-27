@@ -57,6 +57,11 @@ MODULES = [
         "Privacy Guard",
         "Which programs may use the camera, microphone and location, and when they last did.",
     ),
+    (
+        "drill",
+        "Attack Drill",
+        "Harmless imitations of attacks, to see what is noticed and what is missed.",
+    ),
     ("forensics", "Digital Forensics", "What happened, when, and the evidence for it."),
     ("vault", "Secure Vault", "Encrypted file storage."),
     ("analyst", "AI Analyst", "Local-first explanation of recorded evidence."),
@@ -231,6 +236,10 @@ F = [
      ("A notification when a program uses the camera or microphone for the first time, or when a script tool or a "
      "program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. "
      "Not yet seen on the laptop.")),
+    ("drill-computer", "drill", "Attack drill on a computer", "LIMITED", "PARTIAL", "agent.drill", None,
+     ("Eleven imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and "
+     "it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested "
+     "on Windows Server, not yet on the laptop.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PARTIAL", "system.info", "system.info",
      ("Findings, changes, your decisions and sign-ins to the dashboard in one order, up to 90 days back, with the times "
      "in which a device was silent. A phone sends findings but no list of changes. Tested on Linux and Windows Server, "

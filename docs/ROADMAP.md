@@ -100,6 +100,10 @@
 
 - [x] A lookout with the app closed: new devices on your own Wi-Fi, tags that move with you, and risky Wi-Fi
 
+## Done in 0.17.0 (computer only)
+
+- [x] An attack drill with harmless imitations that shows what is noticed and what is missed
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -121,6 +125,7 @@
 - [ ] See whether the Qube appears among the paired devices and whether connecting is noticed
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
   a false alarm
+- [ ] On the Windows 10 laptop: run `drill`, and `drill --virus`, and compare the result with the one on Windows Server
 - [ ] On the Windows 10 laptop: compare `sentinel-agent privacy` with Settings, Privacy, and see the notification of a first use
 - [ ] On the Windows 10 laptop: sail through the timeline, save a report, print it, and run `sentinel-agent report`
 - [ ] On the Windows 10 laptop: make the icon, restart, and see SENTINEL X open with one click and update from the Start menu
@@ -146,8 +151,9 @@ phase 7), so the order is:
 8. **One-click start.** Built in 0.15.0, still to be tried on the Windows 10 laptop. The owner moved it ahead of the vault
    on 2026-12-26.
 9. **Lookout on the phone.** Built in 0.16.0, still to be tried on the Infinix. The owner chose it ahead of the vault on 2026-12-27.
-10. **The vault.** Not started.
-11. **Design pass:** the screens that are still missing. Screens for a
+10. **Attack drill.** Built in 0.17.0 for computers, still to be tried on the Windows 10 laptop. Missing: a drill for the phone.
+11. **The vault.** Not started.
+12. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan

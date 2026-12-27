@@ -469,6 +469,24 @@ class Watcher(threading.Thread):
 # --- A drill ------------------------------------------------------------------------------
 
 
+def made_up_files(folder: Path, count: int) -> list[Path]:
+    files = [folder / f"made-up {n}.{'docx' if n % 2 else 'txt'}" for n in range(count)]
+    for f in files:
+        good = b"PK\x03\x04" + bytes(4000) if f.suffix == ".docx" else b"Made up. " * 450
+        f.write_bytes(good)
+    return files
+
+
+def scramble(files: list[Path]) -> None:
+    """Only ever called with files from made_up_files(). Half are overwritten, half replaced."""
+    for n, f in enumerate(files):
+        if n % 4 < 2:
+            f.write_bytes(os.urandom(4100))
+        else:
+            f.with_name(f.name + ".sentinel-test").write_bytes(os.urandom(4100))
+            f.unlink()
+
+
 def drill(count: int = 20) -> tuple[int, float]:
     """Scramble made-up files in a new temporary folder and see how many are noticed.
 
@@ -477,18 +495,10 @@ def drill(count: int = 20) -> tuple[int, float]:
     """
     folder = tempfile.mkdtemp(prefix="sentinel-x-test-")
     try:
-        files = [Path(folder, f"made-up {n}.{'docx' if n % 2 else 'txt'}") for n in range(count)]
-        for f in files:
-            good = b"PK\x03\x04" + bytes(4000) if f.suffix == ".docx" else b"Made up. " * 450
-            f.write_bytes(good)
+        files = made_up_files(Path(folder), count)
         tree = Tree(folder)
         tree.scan(0)
-        for n, f in enumerate(files):
-            if n % 4 < 2:
-                f.write_bytes(os.urandom(4100))
-            else:
-                f.with_name(f.name + ".sentinel-test").write_bytes(os.urandom(4100))
-                f.unlink()
+        scramble(files)
         began = time.monotonic()
         return len(tree.scan(1).scrambled), time.monotonic() - began
     finally:

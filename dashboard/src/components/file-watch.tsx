@@ -7,7 +7,7 @@ import { ago, dateTime, watchReport } from "@/lib/facts";
 import { useNow, useOpenEvents } from "@/lib/hooks";
 import { cx, Empty, Panel } from "./ui";
 
-const Command = ({ children }: { children: string }) => <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-sm break-words text-ink">.venv/Scripts/sentinel-agent {children}</code>;
+export const Command = ({ children }: { children: string }) => <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-sm break-words text-ink">.venv/Scripts/sentinel-agent {children}</code>;
 
 function Computer({ d, now }: { d: Device; now: number }) {
   const w = watchReport(d), title = `Files on ${d.name}`;

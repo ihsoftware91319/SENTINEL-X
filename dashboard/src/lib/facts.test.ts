@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Action, Actions, AuditEntry, Change, Coverage, Device, Item, Reading } from "./api";
-import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource, watchReport, resourceUse } from "./facts";
+import { ago, bytes, coverage, describeAudit, describeChange, describeSubject, duration, endpoint, exposure, findings, matches, percent, rates, slots, timeWindow, unchecked, waiting, withGaps, cannotManage, ongoing, nodeChecks, phoneChecks, guardReport, presenceReport, recordSource, watchReport, resourceUse, drillReport } from "./facts";
 
 const device = (over: Partial<Device>): Device =>
   ({ id: "d", name: "PC", status: "active", presence: "online", capabilities: [], ...over }) as Device;
@@ -80,6 +80,17 @@ it("reads which folders are watched, and does not guess for an older agent", () 
   const report = watchReport(device({ capabilities: [cap("files.watch", { on: true, watched: [row, { files: 1 }, { label: "Folder 4", files: "x" }], looked_at: null })] }));
   expect(report?.watched).toEqual([row, { label: "Folder 4", files: null, problem: null, unchanging: false }]);
   expect(report?.lookedAt).toBeNull();
+});
+
+it("reads the last attack drill, and tells an old agent from one that never ran it", () => {
+  expect(drillReport(device({}))).toBe("old");
+  expect(drillReport(device({ capabilities: [cap("agent.drill", {})] }))).toBeNull();
+  const row = (id: string, outcome: string) => ({ id, outcome, name: id, detail: "why" });
+  const report = drillReport(device({ capabilities: [cap("agent.drill", { at: "2026-12-27T10:00:00Z", results: [row("a", "caught"), row("b", "missed"), row("c", "invented"), { outcome: "missed" }, null], warnings: ["one", 2] })] }));
+  if (!report || report === "old") throw new Error("no report");
+  expect(report.results.caught.map((r) => r.id)).toEqual(["a"]);
+  expect(report.results.missed.map((r) => r.id)).toEqual(["b"]);
+  expect([report.results.stopped, report.results.untried, report.warnings, report.left]).toEqual([[], [], ["one"], []]);
 });
 
 it("sorts who used the microphone, with the use going on first", () => {

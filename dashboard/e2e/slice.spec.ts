@@ -633,10 +633,10 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(24);
+    expect(await links.count()).toBe(25);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 24; n++) {
+    for (let n = 0; n < 25; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
@@ -690,6 +690,19 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     expect(await local("watch", "report")).toContain("Salary 3.pdf");
   });
 
+  await test.step("an attack drill shows what was noticed and what was missed", async () => {
+    await page.goto(`${base}/m/drill`);
+    await expect(page.getByText("No drill has run on E2E machine yet")).toBeVisible();
+    const local = await run(join(bin, "sentinel-agent"), ["drill"], { env: agentEnv() });
+    expect(local.stdout).toContain("Everything the drill made is removed again.");
+    const missed = page.getByRole("list", { name: "Missed on E2E machine" });
+    await expect(missed).toContainText("Ransomware that has reached only 5 files so far", { timeout: 60_000 });
+    await expect(page.getByRole("list", { name: "Noticed on E2E machine" })).toContainText("A program disguised as a PDF");
+    await expect(page.getByRole("list", { name: "Not tried on E2E machine" })).toContainText("Somebody guesses your password");
+    await expect(page.getByText(/SENTINEL X was not running/)).toHaveCount(0);
+    await shot(page, "50-drill");
+  });
+
   await test.step("who used the camera and microphone, and an odd program that did", async () => {
     await page.goto(`${base}/m/privacy`);
     // On Windows this machine is a Windows computer too, and shown first.
@@ -709,7 +722,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/privacy", "/m/automation", "/m/analyst", "/m/forensics", "/m/reports"]) {
+    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/drill", "/m/privacy", "/m/automation", "/m/analyst", "/m/forensics", "/m/reports"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
@@ -720,6 +733,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       if (path === "/") await shot(page, "07-mobile");
       if (path === "/m/network") await shot(page, "28-mobile-radar");
       if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
+      if (path === "/m/drill") await shot(page, "51-mobile-drill");
       if (path === "/m/files") await shot(page, "42-mobile-files");
       if (path === "/m/privacy") await shot(page, "44-mobile-privacy");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");

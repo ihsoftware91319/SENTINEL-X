@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.17.0 (unreleased)
+
+An attack drill. Update the computer with `bash scripts/setup.sh`. The phone app stays at 0.16.0.
+
+- `sentinel-agent drill` imitates ten attacks with harmless files, programs and startup entries of its own, and shows which
+  were noticed and which were missed. The same checks and rules as always decide that.
+- `drill --virus` also lets Microsoft Defender catch the official test virus.
+- Attack Drill, a new room under Threats, shows the last result: what got past first, then what was noticed and what was not tried.
+- Only you can start it, on the computer itself. It cleans up after itself, never touches your files and never weakens a protection.
+- It also says why a real attack could pass anyway, for example because no folder of yours is watched.
+- If a regular check runs during a drill, its event begins with "Drill".
+
 ## 0.16.0 (unreleased)
 
 The phone keeps a lookout. Install the new app. The computer needs no update and stays at 0.15.0.

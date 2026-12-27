@@ -126,6 +126,13 @@ def _files() -> Result:
     return watch.report()
 
 
+@probe("agent.drill")
+def _drill() -> Result:
+    from . import drill  # Not at the top: it needs Result from here.
+
+    return drill.last()
+
+
 @probe("identity.key")
 def _key() -> Result:
     if WINDOWS:
