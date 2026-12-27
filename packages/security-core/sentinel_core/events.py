@@ -8,7 +8,7 @@ import hashlib
 import json
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol, TypeVar
 
 from .kinds import ThreatLevel
@@ -18,6 +18,8 @@ from .rules import Finding, Lists, evaluate
 MAX_OPEN_PER_DEVICE = 500
 MAX_SEEN = 20
 LEVELS = list(ThreatLevel)  # The most serious first.
+# Everything that the attack drill of the agent makes carries this in its name.
+DRILL_MARK = "sentinel-x-drill"
 
 
 @dataclass
@@ -39,12 +41,28 @@ def merge(old: Iterable[str], new: Iterable[str]) -> list[str]:
     return list(dict.fromkeys([*old, *new]))[:MAX_SEEN]
 
 
+def labelled(finding: Finding) -> Finding:
+    """Says so when a finding is about something that the attack drill made.
+
+    Only the words change. Level and alert stay, because malware could use the same name.
+    """
+    said = [finding.title, finding.seen or "", *(value for _, value in finding.facts)]
+    if not any(DRILL_MARK in text.lower() for text in said):
+        return finding
+    return replace(
+        finding, title=f"Drill: {finding.title}",
+        action="If you ran the attack drill of SENTINEL X at that time, mark this as expected. "
+        f"If you did not, take it seriously. {finding.action}",
+    )  # fmt: skip
+
+
 def gather(kind: str, lists: Lists, only: str | None = None) -> dict[str, Found]:
     """What the rules find in a list, by fingerprint. `only` limits it to one rule."""
     out: dict[str, Found] = {}
     for rule, finding in evaluate(kind, lists):
         if only and rule != only:
             continue
+        finding = labelled(finding)
         f = out.setdefault(fingerprint(rule, finding), Found(rule, finding))
         f.seen += [finding.seen] if finding.seen else []
         f.subjects += finding.subjects

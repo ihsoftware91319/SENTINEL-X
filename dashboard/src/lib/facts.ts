@@ -44,6 +44,7 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "defender.status": "Microsoft Defender status",
   "events.security": "Windows Security log",
   "files.watch": "Watching files",
+  "agent.drill": "Attack drill",
   "privacy.usage": "Record of camera, microphone and location use",
   "power.battery": "Battery",
   "bluetooth.adapter": "Bluetooth",
@@ -252,6 +253,22 @@ export function watchReport(device: Device): WatchReport | null {
     label: r.label, files: typeof r.files === "number" ? r.files : null, problem: typeof r.problem === "string" ? r.problem : null, unchanging: r.unchanging === true,
   }));
   return { on, watched: rows, lookedAt: typeof looked_at === "string" ? looked_at : null, checkedAt: found.checked_at };
+}
+
+const OUTCOMES = ["caught", "missed", "stopped", "untried"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+export interface Imitation { id: string; name: string; detail: string }
+export interface DrillReport { at: string; warnings: string[]; left: string[]; results: Record<Outcome, Imitation[]> }
+
+/** The last attack drill on a computer. "old" for an agent that has none, null when none has run. */
+export function drillReport(device: Device): DrillReport | "old" | null {
+  const found = device.capabilities.find((c) => c.key === "agent.drill");
+  if (!found) return "old";
+  const { at, results, warnings, left } = found.data;
+  if (typeof at !== "string" || !Array.isArray(results)) return null;
+  const texts = (value: unknown) => (Array.isArray(value) ? value : []).filter((t): t is string => typeof t === "string");
+  const of = (outcome: Outcome) => results.filter((r) => r?.outcome === outcome && [r.id, r.name, r.detail].every((t) => typeof t === "string"));
+  return { at, warnings: texts(warnings), left: texts(left), results: Object.fromEntries(OUTCOMES.map((o) => [o, of(o)])) as DrillReport["results"] };
 }
 
 export const RESOURCES = ["camera", "microphone", "location"] as const;

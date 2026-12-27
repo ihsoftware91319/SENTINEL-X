@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CapabilityLabel, ErrorNote, Loading, PageHeader, Panel } from "@/components/ui";
 import type { Device, Feature } from "@/lib/api";
 import { AnalystModule } from "@/components/analyst";
+import { AttackDrill } from "@/components/drill";
 import { AutomationCenter } from "@/components/automation";
 import { FileWatch } from "@/components/file-watch";
 import { FirewallModule } from "@/components/firewall";
@@ -63,6 +64,7 @@ function PlainModule({ id }: { id: string }) {
       {id === "threats" && devices.data && <div className="mb-5"><ThreatCenter devices={active} /></div>}
       {id === "firewall" && devices.data && <div className="mb-5"><FirewallModule devices={active} /></div>}
       {id === "files" && devices.data && <div className="mb-5"><FileWatch devices={active} /></div>}
+      {id === "drill" && devices.data && <div className="mb-5"><AttackDrill devices={active} /></div>}
       {id === "privacy" && devices.data && <div className="mb-5"><PrivacyGuard devices={active} /></div>}
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
       {(id === "presence" || id === "antitheft") && devices.data && <div className="mb-5"><PhoneGuard devices={active} view={id} /></div>}

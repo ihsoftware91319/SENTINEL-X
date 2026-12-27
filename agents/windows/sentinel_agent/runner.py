@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from . import __version__, firewall
+from . import __version__, drill, firewall
 from .capabilities import ProbeError, detect
 from .client import Client, ServerError
 from .guard import Guard
@@ -152,14 +152,14 @@ class Link:
         self.due = 0.0
         self._failures = 0
         self._capabilities_due = self._events_due = self._events_blocked = 0.0
-        self._files_seen = 0
+        self._state_seen: tuple[int, int] | None = None
 
     def greet(self, stop: threading.Event) -> None:
         """Before the checks, so that the owner's verdicts are known when they run."""
-        files = self.guard.files.revision if self.guard.files else 0
-        if time.monotonic() >= self._capabilities_due or files != self._files_seen:
+        state = (self.guard.files.revision if self.guard.files else 0, drill.revision())
+        if time.monotonic() >= self._capabilities_due or state != self._state_seen:
             report_capabilities(self.client)
-            self._files_seen = files
+            self._state_seen = state
             self._capabilities_due = time.monotonic() + CAPABILITY_REFRESH_SECONDS
         answer = self.client.send("POST", "heartbeat", reading())
         self.interval = answer["heartbeat_interval_seconds"]

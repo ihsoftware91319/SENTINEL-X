@@ -143,6 +143,19 @@ flowchart LR
 | No decoy files | They would clutter your folders, and the rule needs few files anyway |
 | It never stops a program or changes a file | It cannot tell which program did it, and a wrong guess would lose your work |
 
+## Attack drill
+
+`drill.py` makes the imitations, reads them with the regular collectors and judges them with the regular rules.
+
+| Decision | Reason |
+|---|---|
+| The result is what the rules said, never what was expected | A rule that breaks must show as a miss |
+| Started only by a command on the computer | A backend that can start programs on a computer is a danger |
+| It judges by itself instead of waiting for the running agent | That could take 15 minutes for startup entries. The result names the regular pace. |
+| Findings about its things keep their level and get "Drill" in front | Hiding them would give malware a name to hide behind |
+| The result is sent as the capability `agent.drill` | Only the last drill counts, so no table is needed |
+| No open port, wrong password, camera use or switched off protection | Imitating these would be the real thing. The result lists them as not tried. |
+
 ## Privacy Guard
 
 `privacy.py` reads the registry key `CapabilityAccessManager\ConsentStore`, for the computer and for the account.

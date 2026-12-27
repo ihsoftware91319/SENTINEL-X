@@ -23,7 +23,7 @@ export const SPOTS: Spot[] = [
     room("windows", "Windows Security", "Programs, services, startup items and changes"), room("android", "Android Security", "The security of your phones"),
     room("apps", "Application Security", "What the apps on your phone may do"), room("privacy", "Privacy Guard", "Who used the camera, the microphone and the location")] },
   { id: "threats", name: "Threats", about: "The watchtower. Fixed rules look for trouble and say what they saw.", rooms: [
-    room("threats", "Threat Center", "Events to review, incidents and the rules"), room("forensics", "Digital Forensics", "Evidence, kept so that it can be checked later")] },
+    room("threats", "Threat Center", "Events to review, incidents and the rules"), room("drill", "Attack Drill", "Harmless imitations of attacks, and what was missed"), room("forensics", "Digital Forensics", "Evidence, kept so that it can be checked later")] },
   { id: "analyst", name: "Analyst", about: "The observatory. It explains your records, and nothing changes before you agree.", rooms: [
     room("analyst", "AI Analyst", "Answers with the records behind them"), room("automation", "Automation Center", "Changes that wait for your decision"),
     room("reports", "Reports", "What happened in a period")] },

@@ -18,7 +18,7 @@ from pathlib import Path
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from . import __version__, alerts, autostart, local_report, privacy, watch
+from . import __version__, alerts, autostart, drill, local_report, privacy, watch
 from .capabilities import ProbeError, detect
 from .client import Client, ServerError, check_server_url
 from .firewall import Refused, remove_all
@@ -296,6 +296,35 @@ def run_drill() -> int:
     return 0
 
 
+def run_attack_drill(store: Store, virus: bool) -> int:
+    print(
+        "Imitating attacks on this computer. Everything is harmless and made for this drill. It\n"
+        "is removed again at the end, and your protection stays on. This takes about a minute.\n"
+    )
+    if virus:
+        print("Microsoft Defender will warn of a test virus by itself. That is part of it.\n")
+
+    def show(r: drill.Result) -> None:
+        print(f"{drill.WORDS[r.outcome]:<12}{r.name}\n{'':<12}{r.detail}\n", flush=True)
+
+    report = drill.run(store.dir, show, virus)
+    print(drill.summary(report))
+    for warning in report["warnings"]:
+        print(f"ATTENTION: {warning}")
+    if report["left"]:
+        return fail(f"Not everything could be removed: {', '.join(report['left'])}")
+    print("Everything the drill made is removed again.")
+    if virus:
+        print("Defender keeps its record of the test virus in its Protection history.")
+    if sys.platform == "win32":
+        alerts.show("SENTINEL X drill", f"{drill.summary(report)} This is a test, all is well.")
+        print(
+            "A notification should appear at the bottom right of your screen. If you do not see "
+            "it,\nyou would not see a real warning either."
+        )
+    return 0
+
+
 def change_watched(store: Store, args: argparse.Namespace) -> int:
     choice = watch.Choice(store.dir)
     if args.choice in ("add", "remove") and not args.path:
@@ -382,6 +411,13 @@ def main() -> int:
     p.add_argument(
         "--unchanging", action="store_true", help="with add: report every change to this path"
     )
+    p = sub.add_parser("drill", help="imitate harmless attacks, and show what is missed")
+    p.add_argument(
+        "--virus", action="store_true",
+        help="also let Microsoft Defender catch the official test virus, which it keeps on record",
+    )  # fmt: skip
+    # What the made-up programs of the drill do: nothing, for a minute at most.
+    p.add_argument("--idle", action="store_true", help=argparse.SUPPRESS)
     sub.add_parser("privacy", help="show who used the camera, microphone and location, and when")
     sub.add_parser("test-alert", help="show a test notification")
     sub.add_parser("probe", help="print what this computer supports, without contacting a server")
@@ -420,6 +456,11 @@ def main() -> int:
                 return change_autostart(store, args.choice)
             case "watch":
                 return change_watched(store, args)
+            case "drill":
+                if args.idle:
+                    time.sleep(drill.IDLE_SECONDS)
+                    return 0
+                return run_attack_drill(store, args.virus)
             case "privacy":
                 return show_privacy()
             case "test-alert":

@@ -80,6 +80,7 @@ On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/se
 | `watch add PATH`, `watch remove PATH` | Watch another folder, or stop. With `--unchanging`, report every change to it. |
 | `watch report` | Names of the files that were made unreadable or changed |
 | `watch test` | A drill with made-up files in a temporary folder |
+| `drill` | Imitate harmless attacks, and show what was noticed and missed. `--virus` adds the official test virus for Microsoft Defender. |
 | `privacy` | Show which programs used the camera, microphone and location, and when |
 | `autostart on`, `off`, `status` | Start by itself when you sign in to Windows |
 | `forget` | Delete the local key. The history in `history.db` stays. |
@@ -131,6 +132,20 @@ Off until you choose folders. This takes Desktop, Documents and Pictures, wherev
 - It only warns, after the first files are damaged. Keep a copy of important files on a drive that is not
   always plugged in. Windows itself can block unknown programs from changing your folders, under Windows
   Security, Virus and threat protection, Manage ransomware protection.
+
+## Attack drill
+
+```bash
+.venv/Scripts/sentinel-agent drill
+```
+
+- It takes about a minute. The dashboard shows the result under **Attack Drill**.
+- It makes files and programs in a new temporary folder and, for some seconds, startup entries that lead to nothing. All of it is
+  removed at the end. After a power cut, the next drill removes what was left.
+- Your antivirus may object to one of the made-up programs. The drill then says "BLOCKED", which is a good sign.
+- With `--virus`, Microsoft Defender gets the official test virus, shows a warning and keeps it in its Protection history.
+- If the Threat Center shows an event that begins with "Drill", a regular check ran at that moment. Mark it as expected. If you did
+  not start a drill then, take it seriously.
 
 ## Privacy Guard
 

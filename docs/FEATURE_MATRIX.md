@@ -141,6 +141,12 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Camera, microphone and location use | Implement with limitations | Partly working | Read every minute from the record Windows keeps, with the switches in Windows Settings. Windows keeps only the latest use of each program, and may not see a program that brings its own driver. Only for the account the agent runs in. Tested with made-up entries on Windows Server, not yet on the laptop. |
 | Notice of a first or odd use | Implement with limitations | Partly working | A notification when a program uses the camera or microphone for the first time, or when a script tool or a program in a download or temporary folder does. Up to a minute after it began. It does not stop the program. Not yet seen on the laptop. |
 
+## Attack Drill
+
+| Feature | Plan | Build state | Notes |
+|---|---|---|---|
+| Attack drill on a computer | Implement with limitations | Partly working | Eleven imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server, not yet on the laptop. |
+
 ## Digital Forensics
 
 | Feature | Plan | Build state | Notes |
