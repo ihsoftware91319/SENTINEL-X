@@ -49,7 +49,7 @@ def test_the_whole_drill(folder, monkeypatch, capsys):
     assert outcomes(report) == {
         "ransomware": "caught", "ransomware_few": "missed", "kept_file": "caught",
         "disguise": "caught", "imitation": only, "short": "missed",
-        "hidden_command": "missed" if WINDOWS else "untried",
+        "hidden_command": only,
         "startup_temp": only, "startup_script": only,
         "startup_plain": only, "startup_signed": "missed" if WINDOWS else "untried",
         "virus": "untried",

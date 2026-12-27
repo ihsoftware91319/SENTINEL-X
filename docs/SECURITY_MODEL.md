@@ -45,8 +45,8 @@
   first report, and the first one after switching the agent to or from administrator, only set a
   starting point.
 - **Detection finds only what its rules describe.** Fixed rules look at names, folders, commands,
-  ports and sign-in counts. They do not search files for malware or check signatures. No event does not
-  mean no malware, so keep Defender on.
+  ports and sign-in counts. They do not search files for malware, and check signatures only of
+  new programs that start with Windows. No event does not mean no malware, so keep Defender on.
 - **The ransomware warning comes after the first files are damaged, and stops nothing.** It notices known
   kinds of files that turn into noise. It misses ransomware that leaves the start of each file intact, damages
   fewer than ten files an hour, writes its output as text, only deletes files, or works outside the folders you chose. It
@@ -155,7 +155,10 @@ of it. Your computer gets only the warnings, each with the name and address of t
 Of watched files, the first 4 KB of those that changed are read on the computer to see whether they turned into
 noise, and files you keep unchanged are read whole to compare them. Neither content nor names are sent.
 
-Process command lines, fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
+Command lines of running programs are not collected. The agent looks at those of PowerShell once a minute, in memory, to see whether a
+command was made unreadable and does what malware does. It keeps and sends the answer and the program that started it, never the command.
+
+Fingerprint or face data, passwords from other apps, message or web content, keystrokes. Encrypted
 traffic is not decrypted.
 
 The name typed in a failed sign-in is not sent when no such account exists, because people type

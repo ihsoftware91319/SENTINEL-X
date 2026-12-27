@@ -271,7 +271,7 @@
     "windows": "system.processes",
     "android": null
    },
-   "note": "Details of protected processes need an elevated agent. Command lines are not collected. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
+   "note": "Details of protected processes need an elevated agent. Command lines are not collected, only PowerShell is checked for hidden commands. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "services",

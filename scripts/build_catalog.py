@@ -104,7 +104,7 @@ F = [
     ("privacy-indicators", "android", "Camera and microphone use by other apps", "NOT_POSSIBLE", "PLANNED", None, None,
      "Normal apps cannot see which other app is using the camera or microphone."),
     ("processes", "windows", "Process monitoring", "NOW", "PARTIAL", "system.processes", None,
-     "Details of protected processes need an elevated agent. Command lines are not collected. "
+     "Details of protected processes need an elevated agent. Command lines are not collected, only PowerShell is checked for hidden commands. "
      + WIN10),
     ("services", "windows", "Service monitoring", "NOW", "PARTIAL", "system.services", None,
      "Lists services and records added, removed and altered ones. " + WIN10
