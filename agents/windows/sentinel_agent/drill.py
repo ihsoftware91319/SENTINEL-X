@@ -475,8 +475,11 @@ def _warnings(folder: Path) -> list[str]:
             "No folder of yours is watched, so real ransomware would not be noticed. Turn it on "
             "with: sentinel-agent watch on"
         )
-    if WINDOWS and (reason := alerts.turned_off()):
-        out.append(f"Warnings would not appear on the screen. {reason}")
+    try:
+        if WINDOWS and (reason := alerts.turned_off()):
+            out.append(f"Warnings would not appear on the screen. {reason}")
+    except ProbeError as exc:
+        out.append(f"Whether Windows shows warnings on the screen could not be checked ({exc}).")
     return out
 
 

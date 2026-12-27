@@ -119,6 +119,17 @@ def test_one_drill_at_a_time_and_warnings_follow_the_setup(folder, monkeypatch, 
     agent.release()
 
 
+def test_windows_not_answering_does_not_stop_the_drill(folder, monkeypatch):
+    def silent():
+        raise drill.ProbeError("TimeoutExpired")
+
+    monkeypatch.setattr(drill, "WINDOWS", True)
+    monkeypatch.setattr(drill, "entries", lambda *_: [])
+    monkeypatch.setattr(drill, "_attack", lambda *_: [])
+    monkeypatch.setattr(drill.alerts, "turned_off", silent)
+    assert "could not be checked" in drill.run(folder, lambda _: None)["warnings"][-1]
+
+
 def test_an_unreadable_result_is_not_a_result(folder):
     folder.mkdir()
     (folder / drill.LAST).write_text("[]")
