@@ -93,7 +93,8 @@ class Stage:
         if WINDOWS:
             source, arguments = Path(sys.executable).with_name("sentinel-agent.exe"), IDLE
         else:
-            source, arguments = Path("/bin/sleep"), [str(IDLE_SECONDS)]
+            # Not a copy of sleep itself, which on newer systems works only under its own name.
+            source, arguments = Path("/bin/sh"), ["-c", f"sleep {IDLE_SECONDS}; :"]
         if not source.exists():
             raise NotPossible(f"{source.name} was not found, which it copies for this.")
         try:
