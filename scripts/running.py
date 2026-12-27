@@ -16,7 +16,7 @@ PROGRAMS = {
     "sentinel-backend": "The server and dashboard (the window where you ran scripts/start.sh)",
     "sentinel-agent": "The agent (the window where you ran sentinel-agent)",
 }
-BUILD = "Another setup or dashboard build (the window where you ran it)"
+BUILD = "An update, setup or dashboard build (the window where you ran it)"
 
 
 def inside(path: str, folder: Path) -> bool:
@@ -25,8 +25,25 @@ def inside(path: str, folder: Path) -> bool:
     return Path(real).is_relative_to(base)
 
 
+def installs(process: psutil.Process) -> bool:
+    """Whether this is the pip that setup.sh runs."""
+    try:
+        python, *rest = process.cmdline() or [""]
+    except psutil.Error:
+        return False
+    # The folder, because on Linux the program itself is a link that leads out of .venv.
+    folder = Path(python).parent
+    return (
+        rest[:2] == ["-m", "pip"]
+        and folder.is_absolute()
+        and inside(str(folder), ROOT / ".venv")
+    )
+
+
 def program(process: psutil.Process) -> str | None:
     """Which part of SENTINEL X this process is."""
+    if installs(process):
+        return "pip"
     paths = []
     # Windows hides some of this for programs that run as administrator, but not `exe`.
     for read in (process.exe, process.cmdline):
@@ -75,12 +92,19 @@ def main() -> int:
     found.discard(None)
     if not found:
         return pause()
+    if found <= {"node", "pip"}:
+        print(
+            "STOPPED: another update, setup or dashboard build is running. Nothing was changed."
+        )
+        print("Wait until its window is done, then try again if it did not say Ready.")
+        print("No such window? Then restart the computer and try again.")
+        return 1
     print(
         "STOPPED: SENTINEL X is still running, so it cannot be updated. Nothing was changed.\n"
     )
     print("Still running:")
-    for name in sorted(found):
-        print(f"  - {PROGRAMS.get(name, BUILD)}")
+    for name in sorted({PROGRAMS.get(name, BUILD) for name in found}):
+        print(f"  - {name}")
     print(
         "\n1. Press Ctrl+C in each of those windows and wait until you can type there again."
     )
@@ -93,7 +117,7 @@ def main() -> int:
         elif name in PROGRAMS:
             print(f"  taskkill //F //T //IM {name}.exe")
         else:
-            print("  Restart the computer to stop an unfinished dashboard build.")
+            print("  Restart the computer to stop an unfinished update or build.")
     return 1
 
 

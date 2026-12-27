@@ -12,8 +12,12 @@ update() {
   fi
   git fetch --quiet origin main || { echo "STOPPED: the new version could not be fetched. Check your internet connection." >&2; return 1; }
   if [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] && [ "${1:-}" != --again ]; then
-    echo "You already have the newest version."
-    return 0
+    if [ "$(cat .venv/installed 2>/dev/null)" = "$(git rev-parse HEAD)" ]; then
+      echo "You already have the newest version."
+      return 0
+    fi
+    # The code is merged before it is installed, and a closed window or a lost connection can come between.
+    echo "You have the newest version, but its installation was not finished. Finishing it now."
   fi
   git merge --quiet --ff-only FETCH_HEAD || { echo "STOPPED: the new version does not fit this folder. Nothing was changed." >&2; return 1; }
   bash scripts/setup.sh

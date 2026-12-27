@@ -95,9 +95,27 @@ grep -q "STOPPED" <<<"$out"
 runs
 git checkout --quiet README.md
 
-out="$(bash scripts/update.sh </dev/null 2>&1)" || { echo "$out"; exit 1; }
-tail -8 <<<"$out"
+# The code arrives, but its installation fails half way.
+mkdir "$WORK/broken"
+printf '#!/bin/sh\necho "no connection" >&2\nexit 1\n' >"$WORK/broken/npm"
+chmod +x "$WORK/broken/npm"
+if out="$(PATH="$WORK/broken:$PATH" bash scripts/update.sh </dev/null 2>&1)"; then echo "$out"; echo "a failed update looked fine" >&2; exit 1; fi
 grep -q "Stopped SENTINEL X for the update" <<<"$out"
+grep -q "NOT FINISHED" <<<"$out"
+
+# A second window while the first still installs. This pip waits for a yes and changes nothing.
+"$BIN/python" -m pip uninstall pytest < <(sleep 900) >/dev/null 2>&1 &
+pip=$!
+sleep 5
+if out="$(bash scripts/update.sh </dev/null 2>&1)"; then echo "$out"; echo "two updates ran at once" >&2; exit 1; fi
+grep -q "another update, setup or dashboard build is running" <<<"$out"
+kill "$pip"
+sleep 3
+
+# The next update finishes it, although there is no newer version.
+out="$(bash scripts/update.sh </dev/null 2>&1)" || { echo "$out"; exit 1; }
+grep -q "installation was not finished. Finishing it now" <<<"$out"
+tail -8 <<<"$out"
 grep -q "runs again, without a window" <<<"$out"
 tail -1 README.md | grep -q "A newer version"
 runs

@@ -10,6 +10,8 @@ A warning for new programs that start with Windows. Update the computer with `ba
 - Shortcuts in the Startup folder are followed to the program they open, so all rules look at that program. The list of changes
   may show these entries as changed once.
 - The drill tries it with a program without a signature. It also shows the gap that stays: a program with a valid signature.
+- "Update SENTINEL X" notices when an earlier update was interrupted, and finishes it. Before, it said that you have the
+  newest version. A second update window stops instead of installing at the same time.
 
 ## 0.17.0 (unreleased)
 
