@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0 (unreleased)
+
+PowerShell commands that hide what they do are noticed while they run. Update the computer with "Update SENTINEL X" in the
+Start menu or `bash scripts/setup.sh`. The phone app stays at 0.16.0.
+
+- Encoded PowerShell commands are listed, with the program that started them. You get a notification only if the command
+  does what malware does, such as loading something from the network and running it, or if a document started it.
+- For this the agent looks at the command lines of PowerShell only, in memory. No part of a command is stored, shown or sent.
+- What starts and ends between two looks, one minute apart, is still not seen.
+
 ## 0.18.0 (unreleased)
 
 A warning for new programs that start with Windows. Update the computer with `bash scripts/setup.sh`. The phone app stays at 0.16.0.

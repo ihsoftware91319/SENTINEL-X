@@ -11,7 +11,7 @@ from typing import Any
 from sentinel_core.events import gather
 from sentinel_core.rules import FIRST_USE, PROTECTION, RULES, Lists
 
-from . import alerts, newcomers
+from . import alerts, newcomers, shells
 from .capabilities import PROBES, WINDOWS, ProbeError
 from .history import Event, History
 from .inventory import COLLECTORS, report
@@ -113,8 +113,10 @@ class Guard:
             if kind == "processes":
                 self._processes = body["items"]
             items = body["items"]
+            # Copies, because the backend gets the lists as Windows gave them.
+            if kind == "processes":
+                items = shells.mark(items)
             if kind == "startup":
-                # Copies, because the backend gets the list as Windows gave it.
                 items = newcomers.mark(self.history, items, body["scope"])
             self._judge(kind, items, now)
             if kind == "startup":

@@ -156,6 +156,17 @@ flowchart LR
 | The agent looks, not the backend | Only the computer itself can read a file and its signature |
 | A file on another computer is never opened | Asking for it would sign in there |
 
+## Hidden PowerShell commands
+
+`shells.py` looks at running PowerShell and says whether its command was encoded, and what in it is typical of malware.
+
+| Decision | Reason |
+|---|---|
+| Only PowerShell, only in memory, only the answer is kept | Command lines often hold passwords |
+| Encoded alone is listed without a notification | Ordinary programs encode commands too, to avoid trouble with special characters |
+| A harmless one counts once per program that starts it | Marking that program as expected then ends it, but never hides a command that looks harmful |
+| Commands that are not encoded are not judged | People and installers often type "download this and run it" |
+
 ## Attack drill
 
 `drill.py` makes the imitations, reads them with the regular collectors and judges them with the regular rules.

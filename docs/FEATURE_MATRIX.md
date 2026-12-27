@@ -37,7 +37,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Process monitoring | Implement now | Partly working | Details of protected processes need an elevated agent. Command lines are not collected. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Process monitoring | Implement now | Partly working | Details of protected processes need an elevated agent. Command lines are not collected, only PowerShell is checked for hidden commands. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Service monitoring | Implement now | Partly working | Lists services and records added, removed and altered ones. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. No change has been seen there yet. |
 | Startup and scheduled task changes | Implement now | Partly working | Other accounts' tasks need an elevated agent. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Installed software inventory | Implement now | Partly working | Store apps are not included. Tested on GitHub's Windows Server machine, not yet seen on Windows 10 or 11. |

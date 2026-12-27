@@ -25,6 +25,7 @@
 | Audit log edited or truncated | HMAC chain and head record | Yes | Attacker with the server key |
 | Password guessing against the computer | Rule on failed sign-ins | Yes, with made-up lists | Slow guessing, and Windows not recording failures |
 | Malware that starts with Windows | Rules on folders and commands, and on new entries without a valid signature | Yes, with made-up lists, and with real files and entries on Windows Server | Signed programs, a file swapped under a known entry, entries older than the first look, and up to 15 minutes delay |
+| A hidden PowerShell command | A look at the commands of PowerShell once a minute | Yes, with a harmless real one on Windows Server | What ends within a minute, commands hidden in other ways, and those of other accounts without administrator rights |
 | Ransomware on the computer | Warning after about ten files, on the computer itself | Yes, with made-up files, never with real ransomware | The first files, and the limits in the security model. Keep a backup that is not plugged in. |
 | A protection that quietly does not work | The attack drill, which shows misses too | Yes, on Windows Server | Attacks it does not imitate |
 | A program listens or watches secretly | Notice of a first or odd use, from Windows' record | Yes, with made-up entries | Programs that bypass or erase the record, and websites inside the browser |

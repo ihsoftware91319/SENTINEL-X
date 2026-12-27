@@ -403,6 +403,53 @@ def _double_extension(lists: Lists) -> Iterator[Finding]:
             )  # fmt: skip
 
 
+# Programs that open what strangers send. They have no reason to start PowerShell like this.
+_OPENS_DOCUMENTS = {
+    "winword.exe", "excel.exe", "powerpnt.exe", "outlook.exe", "msaccess.exe", "acrord32.exe",
+    "acrobat.exe", "mshta.exe", "wscript.exe", "cscript.exe",
+}  # fmt: skip
+
+
+@rule(
+    "process.encoded_command",
+    "PowerShell runs a command that was made unreadable",
+    InventoryKind.PROCESSES,
+)
+def _encoded_command(lists: Lists) -> Iterator[Finding]:
+    """Only the agent says so. It looks at the command and keeps no part of it."""
+    for i in lists.items:
+        if not (found := i.get("encoded")):
+            continue
+        by = found["by"] or "a program that has ended"
+        signs = list(found["signs"])
+        if by.lower() in _OPENS_DOCUMENTS:
+            signs.append(f"{by} opens documents or scripts and should not start such commands.")
+        facts = known(
+            ("What was noticed", " ".join(signs)), ("Started by", found["by_path"] or by),
+            ("PowerShell", i["path"]), ("Account", i["user"]),
+            ("Marked as", "sentinel-x-drill" if found["drill"] else None),
+        )  # fmt: skip
+        if signs:
+            yield Finding(
+                SUSPICIOUS, INFERRED, f"PowerShell runs a hidden command that looks harmful ({by})",
+                "The command was made unreadable, and it contains what malware uses. Tools for "
+                "administrators sometimes do the same.",
+                "If you did not start it, disconnect from the network, restart, and run a full "
+                "scan with Microsoft Defender. The command is not kept, because it may hold passwords.",
+                facts, (by.lower(), found["digest"]), subjects=about(file=found["by_path"]),
+            )  # fmt: skip
+        else:
+            yield Finding(
+                UNUSUAL, INFERRED, f"PowerShell runs a hidden command, started by {by}",
+                "Encoding makes a command unreadable. Some ordinary programs do it to avoid "
+                "problems with special characters, and so does malware. Nothing harmful was "
+                "recognised in it.",
+                "If you know the program that started it, mark it as expected.",
+                facts, ("plain", plain(found["by_path"] or by)),
+                subjects=about(file=found["by_path"]),
+            )  # fmt: skip
+
+
 # --- Connections --------------------------------------------------------------------------
 
 _REMOTE_CONTROL = {

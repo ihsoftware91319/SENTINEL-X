@@ -1,7 +1,8 @@
 """Lists of what is on this computer: processes, services, startup items, software, connections.
 
-Collectors only read. Process command lines are never collected, because they often hold
-passwords. Service and startup commands are needed to judge them, so secrets there are masked.
+Collectors only read. Process command lines are never collected, because they often hold passwords.
+shells.py looks at those of PowerShell and keeps none. Service and startup commands are needed to
+judge them, so secrets there are masked.
 """
 
 import json

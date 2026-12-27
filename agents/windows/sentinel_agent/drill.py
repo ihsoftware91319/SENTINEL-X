@@ -31,7 +31,7 @@ from sentinel_core.kinds import ThreatLevel
 from sentinel_core.local import try_lock
 from sentinel_core.rules import FILES, Lists
 
-from . import alerts, capabilities, defender, inventory, newcomers, watch
+from . import alerts, capabilities, defender, inventory, newcomers, shells, watch
 from .capabilities import ProbeError
 from .history import History
 from .instance import Instance
@@ -248,7 +248,7 @@ def hidden_command(stage: Stage) -> str | None:
     items = [i for i in look("processes") if i["pid"] == p.pid]
     if p.poll() is not None or not items:
         raise NotPossible("The made-up command ended too early.")
-    return judge("processes", items, "powershell")
+    return judge("processes", shells.mark(items), "powershell")
 
 
 def startup(stage: Stage) -> dict[str, str | None]:
@@ -368,8 +368,7 @@ ATTACKS = {
     ),
     "hidden_command": (
         "A PowerShell command that hides what it does",
-        "SENTINEL X sees that PowerShell runs, but does not read the commands of running programs, "
-        "because they often contain passwords.",
+        "It should have been noticed, so this rule does not work here.",
     ),
     "startup_temp": (
         "A program that starts with Windows from the temporary folder",
@@ -396,7 +395,8 @@ ATTACKS = {
 }  # fmt: skip
 # What would be noticed only at the next regular look.
 _KIND = {
-    "disguise": "processes", "imitation": "processes", "startup_temp": "startup",
+    "disguise": "processes", "imitation": "processes", "hidden_command": "processes",
+    "startup_temp": "startup",
     "startup_script": "startup", "startup_plain": "startup", "virus": "defender",
 }  # fmt: skip
 _NEVER = {
