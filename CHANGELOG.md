@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0 (unreleased)
+
+The phone keeps a lookout. Install the new app. The computer needs no update and stays at 0.15.0.
+
+- The lookout goes on when the app is closed. It is off until you turn it on under Around, and always shows a notification.
+- It warns you when a device joins your own Wi-Fi that was never there before. During the first day it only learns who belongs there.
+- It warns you when the same tracking tag is near you in three different places within half an hour or more. "Find it" leads from
+  the warning to the search. Places are told apart by the Wi-Fi networks around you, and your position is never read.
+- It warns you when you join a Wi-Fi without a password or with outdated protection, and louder when that is an open copy of a
+  network that has a password. It also notices when another device answers as your router.
+- It says what it could not watch, for example because Bluetooth is off or battery saving held it back.
+
 ## 0.15.0 (unreleased)
 
 One click instead of Git Bash. Update the computer with `bash scripts/setup.sh`, then run `bash scripts/icon.sh` once, at

@@ -30,6 +30,16 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.16.0 (phone app)
+
+| Suite | Linux |
+|---|---|
+| Android, simulated 9, 10, 14 and 16 | 201 passed, one of them against the real backend |
+| Android, emulated 9 and 10 | runs in CI. The lookout works with the app closed, counts the router, and warns when it seems exchanged. |
+
+Tags, places, visitors and copied networks were made up. Not tested: any real phone, a real tag, a home with several devices, how much
+battery the lookout uses, and whether an Infinix lets it run through the night.
+
 ## Report for 0.15.0
 
 | Suite | Linux | Windows Server |

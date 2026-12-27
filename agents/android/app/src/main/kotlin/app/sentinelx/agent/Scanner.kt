@@ -21,12 +21,17 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.ParcelUuid
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.IOException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.NetworkInterface
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -64,7 +69,7 @@ data class AroundView(
     val search: Search? = null,
 )
 
-/** Everything it finds is kept in memory only. Nothing is written down, sent to the laptop or compared with an earlier scan. */
+/** Everything it finds is kept in memory only. Nothing is written down, sent to the laptop or compared with an earlier scan. The lookout does that, if the owner turns it on. */
 class AroundModel(app: Application) : AndroidViewModel(app) {
     private val scanner = Scanner(app)
     private val state = MutableStateFlow(AroundView())
@@ -119,6 +124,8 @@ class AroundModel(app: Application) : AndroidViewModel(app) {
     fun own(mine: Boolean) {
         val net = state.value.net ?: return
         scanner.remember(net, mine)
+        if (!mine) LookoutState(getApplication()).forget(net.name)
+        LookoutService.look(getApplication())
         state.update { now -> now.copy(net = net.copy(mine = mine), things = if (mine) now.things else now.things.filter { it.via != Via.HOME }) }
         if (!mine || state.value.scanning) return
         state.update { it.copy(scanning = true, done = it.done - Via.HOME) }
@@ -185,6 +192,16 @@ class Scanner(private val context: Context) {
     suspend fun wifi(found: (List<Thing>) -> Unit): String? {
         val radio = radio ?: return "This phone has no Wi-Fi."
         if (!radio.isWifiEnabled) return null
+        fun show() = found(networks(beacons(RECENT_MS), net()?.id))
+        // What the phone heard a moment ago is shown at once.
+        val fresh = refresh(::show)
+        show()
+        return if (fresh) null else "Android did not run a new Wi-Fi search. It allows four in two minutes. These networks are from the last few minutes, so some may be missing or gone."
+    }
+
+    /** Asks for a new Wi-Fi search and waits for it. False when Android did not run one. */
+    suspend fun refresh(started: () -> Unit = {}): Boolean {
+        val radio = radio ?: return false
         val ready = CompletableDeferred<Boolean>()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -192,26 +209,24 @@ class Scanner(private val context: Context) {
             }
         }
         ContextCompat.registerReceiver(context, receiver, IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION), ContextCompat.RECEIVER_EXPORTED)
-        val fresh = try {
+        return try {
             @Suppress("DEPRECATION") // There is no other way to ask for a scan.
-            val started = radio.startScan()
-            // What the phone heard a moment ago is shown at once.
-            found(heard(radio))
-            started && withTimeoutOrNull(10_000) { ready.await() } == true
+            val accepted = radio.startScan()
+            started()
+            accepted && withTimeoutOrNull(10_000) { ready.await() } == true
         } finally {
             context.unregisterReceiver(receiver)
         }
-        found(heard(radio))
-        return if (fresh) null else "Android did not run a new Wi-Fi search. It allows four in two minutes. These networks are from the last few minutes, so some may be missing or gone."
     }
 
-    private fun heard(radio: WifiManager): List<Thing> = networks(
-        radio.scanResults.orEmpty().filter { SystemClock.elapsedRealtime() - it.timestamp / 1000 < RECENT_MS }.map {
-            @Suppress("DEPRECATION") // The replacement exists only from Android 13 on.
-            Beacon(it.SSID, it.BSSID.orEmpty().lowercase(), it.capabilities.orEmpty(), it.level, it.frequency)
-        },
-        net()?.id,
-    )
+    /** Phones can look for networks also while their Wi-Fi is off, unless that is switched off as well. */
+    @Suppress("DEPRECATION") // Still answers on every version.
+    fun canHearNetworks() = radio?.run { isWifiEnabled || isScanAlwaysAvailable } == true
+
+    fun beacons(within: Long): List<Beacon> = radio?.scanResults.orEmpty().filter { SystemClock.elapsedRealtime() - it.timestamp / 1000 < within }.map {
+        @Suppress("DEPRECATION") // The replacement exists only from Android 13 on.
+        Beacon(it.SSID, it.BSSID.orEmpty().lowercase(), it.capabilities.orEmpty(), it.level, it.frequency)
+    }
 
     // --- Bluetooth
 
@@ -287,6 +302,30 @@ class Scanner(private val context: Context) {
         )
     }
 
+    /**
+     * Only tags, for a short time. With the screen off Android delivers nothing to a search without filters, and a search for known
+     * signals can be left to the Bluetooth chip. Null when it did not run.
+     */
+    suspend fun tags(): List<Thing>? {
+        val adapter = adapter?.takeIf { it.state == BluetoothAdapter.STATE_ON } ?: return null
+        val low = adapter.bluetoothLeScanner ?: return null
+        val heard = ConcurrentHashMap<String, Advert>()
+        var failed = false
+        val callback = object : ScanCallback() {
+            override fun onScanResult(type: Int, result: ScanResult) { advert(result).let { heard.merge(it.address, it) { old, new -> new.after(old) } } }
+            override fun onBatchScanResults(results: List<ScanResult>) = results.forEach { onScanResult(0, it) }
+            override fun onScanFailed(error: Int) { failed = true }
+        }
+        try {
+            low.startScan(tagFilters(), ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
+            delay(TAGS_MS)
+        } finally {
+            if (adapter.state == BluetoothAdapter.STATE_ON) low.stopScan(callback)
+        }
+        val paired = adapter.bondedDevices.orEmpty().map { it.address }.toSet()
+        return if (failed) null else heard.values.map { bluetooth(it, it.address in paired) }.filter { it.kind == Kind.TRACKER }
+    }
+
     /** Reports the strength of one device until it is cancelled. */
     suspend fun follow(address: String, heard: (Int) -> Unit) {
         val low = adapter?.takeIf { it.state == BluetoothAdapter.STATE_ON }?.bluetoothLeScanner ?: return
@@ -324,34 +363,82 @@ class Scanner(private val context: Context) {
     suspend fun home(found: (List<Thing>) -> Unit): String? {
         // Asked again, because the phone may have changed to another network since the owner's answer.
         if (net()?.mine != true) return "The Wi-Fi changed, so its devices were not looked at."
-        // Just after the phone wakes up it is on the Wi-Fi before it has an address there.
-        var network = wifiNetwork()
-        var link = network?.let(connections::getLinkProperties)
-        for (wait in 1..10) {
-            if (link?.linkAddresses.orEmpty().any { it.address is Inet4Address }) break
-            delay(800)
-            network = wifiNetwork()
-            link = network?.let(connections::getLinkProperties)
-        }
-        if (network == null || link == null) return "The Wi-Fi connection was lost, so its devices were not looked at."
-        val own = link.linkAddresses.firstOrNull { it.address is Inet4Address } ?: return "This Wi-Fi gives no ordinary address, so its devices cannot be looked at."
-        val (addresses, cut) = neighbours(own.address.hostAddress.orEmpty(), own.prefixLength)
-        if (addresses.isEmpty()) return "This does not look like a home network, so its devices were not looked at."
-        val gateway = link.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
+        val lan = lan() ?: return "The Wi-Fi connection was lost or gives no ordinary address, so its devices were not looked at."
+        if (lan.addresses.isEmpty()) return "This does not look like a home network, so its devices were not looked at."
         val laptop = LocalState(context).enrollment?.server?.let { java.net.URI.create(it).host }
         val hosts = ConcurrentHashMap<String, Host>()
-        Lan(network::bindSocket, network::bindSocket, link.interfaceName?.let(NetworkInterface::getByName)).look(addresses) { new ->
-            val seen = new.copy(gateway = new.ip == gateway, laptop = new.ip == laptop)
+        lan.asker().look(lan.addresses) { new ->
+            val seen = new.copy(gateway = new.ip == lan.gateway, laptop = new.ip == laptop)
             hosts.merge(new.ip, seen) { old, more -> old + more }?.let { found(listOf(home(it))) }
         }
         return when {
-            hosts.keys.none { it != gateway } -> "No other device answered on your Wi-Fi. Some routers keep their devices apart, and then this phone cannot see them."
-            cut -> "Your network is large. Only the 254 addresses nearest to this phone were looked at."
+            hosts.keys.none { it != lan.gateway } -> "No other device answered on your Wi-Fi. Some routers keep their devices apart, and then this phone cannot see them."
+            lan.cut -> "Your network is large. Only the 254 addresses nearest to this phone were looked at."
             else -> null
         }
     }
 
+    private class Wlan(val network: Network, val card: String?, val gateway: String?, val addresses: List<String>, val cut: Boolean) {
+        fun asker() = Lan(network::bindSocket, network::bindSocket, card?.let(NetworkInterface::getByName))
+    }
+
+    private suspend fun lan(): Wlan? {
+        // Just after the phone wakes up it is on the Wi-Fi before it has an address there.
+        repeat(11) { wait ->
+            if (wait > 0) delay(800)
+            val network = wifiNetwork() ?: return@repeat
+            val link = connections.getLinkProperties(network) ?: return@repeat
+            val own = link.linkAddresses.firstOrNull { it.address is Inet4Address } ?: return@repeat
+            val (addresses, cut) = neighbours(own.address.hostAddress.orEmpty(), own.prefixLength)
+            return Wlan(network, link.interfaceName, link.routes.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress, addresses, cut)
+        }
+        return null
+    }
+
+    /** Who is on this Wi-Fi: the router, and everybody including it. */
+    class Roll(val router: Neighbour, val all: List<Neighbour>)
+
+    /**
+     * One empty message to a door that nobody uses, for each address. Before the phone can send it, it has to ask who has the address,
+     * and Android keeps the answers. That reaches also devices that ignore everything else. Null when Android does not show them,
+     * which is so from Android 13 on.
+     */
+    suspend fun roll(): Roll? {
+        val lan = lan()?.takeIf { it.addresses.isNotEmpty() && it.card != null } ?: return null
+        repeat(2) {
+            DatagramSocket().use { socket ->
+                lan.network.bindSocket(socket)
+                lan.addresses.forEachIndexed { i, ip ->
+                    try {
+                        socket.send(DatagramPacket(ByteArray(0), 0, InetAddress.getByName(ip), 9))
+                    } catch (_: IOException) {
+                        // Nobody there, or the network is busy. The second round asks again.
+                    }
+                    if (i % 32 == 31) delay(60)
+                }
+            }
+            delay(1_800)
+        }
+        val inside = lan.addresses.toSet()
+        val all = try {
+            val program = ProcessBuilder("/system/bin/ip", "-4", "neigh", "show", "dev", lan.card).redirectErrorStream(true).start()
+            neighbourTable(program.inputStream.bufferedReader().use { it.readText() }).filter { it.ip in inside }
+        } catch (_: IOException) {
+            return null
+        }
+        return all.firstOrNull { it.ip == lan.gateway }?.let { Roll(it, all) }
+    }
+
+    /** What some devices of this Wi-Fi say about themselves, by address. */
+    suspend fun describe(ips: List<String>): Map<String, Thing> {
+        val lan = lan() ?: return emptyMap()
+        val hosts = ConcurrentHashMap<String, Host>()
+        lan.asker().look(ips) { new -> hosts.merge(new.ip, new.copy(gateway = new.ip == lan.gateway)) { old, more -> old + more } }
+        return hosts.mapValues { home(it.value) }
+    }
+
     companion object {
+        private const val TAGS_MS = 12_000L
         private const val RECENT_MS = 180_000L
         private const val LOW_ENERGY_MS = 7_000L
         private const val CLASSIC_MS = 8_000L
@@ -360,4 +447,14 @@ class Scanner(private val context: Context) {
         val PERMISSIONS = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) +
             if (Build.VERSION.SDK_INT >= 31) listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else emptyList()
     }
+}
+
+/** The same signals as in tag(), as Android wants them. A mask of zero means "whatever it is". */
+private fun tagFilters(): List<ScanFilter> {
+    fun id(short: Int) = ParcelUuid.fromString("%08x-0000-1000-8000-00805f9b34fb".format(short))
+    val any = byteArrayOf(0)
+    return listOf(ScanFilter.Builder().setManufacturerData(0x004C, byteArrayOf(0x12, 0x19), byteArrayOf(-1, -1)).build()) +
+        listOf(0xFCB2, 0xFD5A, 0xFEED, 0xFEEC).map { ScanFilter.Builder().setServiceData(id(it), any, any).build() } +
+        listOf(0x40, 0x41).map { ScanFilter.Builder().setServiceData(id(0xFEAA), byteArrayOf(it.toByte()), byteArrayOf(-1)).build() } +
+        listOf(0xFD5A, 0xFEED, 0xFEEC).map { ScanFilter.Builder().setServiceUuid(id(it)).build() }
 }

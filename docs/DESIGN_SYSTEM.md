@@ -74,6 +74,8 @@ The island adds terracotta, teal, sand and gold. They are in `src/lib/city.ts` a
   while it searches. A nearer light has a stronger signal; the outer line is for devices without one. The direction means
   nothing, and the screen says so. Coral is a possible camera, gold a tag, teal your Wi-Fi, cream Bluetooth, lilac a
   network. The list below has everything in words.
+- **Lookout (phone app):** three small drawings in `LookoutScreen.kt`: your router with a light for each device, new ones farther out in
+  gold; a path through three places that fills up; a padlock, open or closed. The words beside them say the same.
 - **Words:** say what happened and what to do next. "Not measured" and "Not checked" are answers.
 
 Every control works. A module that is not built says so and shows no data.

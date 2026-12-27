@@ -49,6 +49,7 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         check("sensors.registry") { registry() },
         check("presence.estimate") { presence() },
         check("theft.guard") { guarding() },
+        check("around.lookout") { lookout() },
         check("bluetooth.companion") { bluetooth() },
         check("location.gps") { location() },
         check("telephony.sim") { sim() },
@@ -197,6 +198,22 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
             !live.running -> result(Status.LIMITED, "Android stopped the watch. Open the app to start it again.", data)
             watch.guard != null -> result(Status.AVAILABLE, "The guard is on.", data)
             else -> result(Status.AVAILABLE, "Ready. You start the guard in the app when you put the phone down.", data)
+        }
+    }
+
+    private fun lookout(): Outcome {
+        val state = LookoutState(context)
+        if (!state.on) return result(Status.PERMISSION_REQUIRED, "Off until you turn it on in the app, under Around.")
+        val last = state.last
+        // Only when and what, not who is near or where.
+        val data = JSONObject().put("running", LookoutService.now.value.running)
+        last?.let { data.put("looked_at", time(it.at)).put("missing", JSONArray(it.missing)) }
+        return when {
+            last == null -> result(Status.NOT_TESTED, "On. The first look has not finished.", data)
+            !LookoutService.now.value.running -> result(Status.LIMITED, "Android stopped the lookout. Open the app to start it again.", data)
+            System.currentTimeMillis() - last.at > LookoutService.LATE_MS -> result(Status.LIMITED, "On, but Android holds the looks back. Battery saving is the usual reason.", data)
+            last.missing.isNotEmpty() -> result(Status.LIMITED, "On, with gaps: ${last.missing.joinToString(" ")}", data)
+            else -> result(Status.AVAILABLE, "Looks for new devices on your Wi-Fi, tags that move with you and risky Wi-Fi, about every 10 minutes.", data)
         }
     }
 

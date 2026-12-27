@@ -56,7 +56,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Bandwidth per device | Implement now | Partly working | Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone. |
 | DNS visibility | Implement with limitations | Not built yet | Apps that use their own encrypted DNS are not visible. |
 | Packet metadata capture | Implement with limitations | Not built yet | Needs Npcap. Encrypted payloads stay unreadable. |
-| Unknown devices on your network | Implement with limitations | Not built yet | Only on networks you confirm you administer. |
+| Unknown devices on your network | Implement with limitations | Partly working | The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone. |
 | Decoy services | Implement with limitations | Not built yet | Isolated listeners on private addresses only. |
 
 ## Threat Center
@@ -86,6 +86,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Look around when the app opens | Implement with limitations | Partly working | The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason for each. Cameras without a radio or on another network stay invisible. The result stays on the phone. Not yet run on a real phone, and Bluetooth only with made-up devices. |
 | Devices on your own Wi-Fi | Implement with limitations | Partly working | The phone app asks each device who it is, only after you confirm that the network is yours. It never signs in or opens a video. Tested with stand-ins, not yet with a real camera or TV. |
 | Search for a tag by its signal | Implement with limitations | Partly working | Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone. |
+| Tags that move with you | Implement with limitations | Partly working | With the app closed, the phone warns when the same tracking tag was near in three different places. Places are told apart by the Wi-Fi around, without a position. Off until you turn it on. Tested with made-up tags, not yet with a real one. |
+| Risky Wi-Fi on the phone | Implement with limitations | Partly working | Warns when the phone joins a Wi-Fi without a password, with outdated protection, or an open copy of a protected one, and when another device answers as the router. Not yet run on a real phone. |
 
 ## Owner Presence
 

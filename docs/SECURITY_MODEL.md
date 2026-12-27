@@ -92,6 +92,9 @@
   estimate of who has the phone is a sum of signs with points chosen by us, not measured.
 - **The look around misses cameras and can be fooled.** A camera that records to a card, uses mobile data, is off or is on
   another network stays invisible. Names, makers and types are what devices claim, and any device can lie.
+- **The lookout can be evaded.** Whoever copies the hardware address of a known device is not new. A tag that changes its address
+  often, or that uses an unknown format, is not recognised. During the first day new devices are learned without a warning, so
+  look through the list once. "Three places" and "30 minutes" were chosen by us, not measured.
 - **The app trusts your word that a Wi-Fi is yours.** It remembers the transmitter and the name, which somebody could
   imitate. It would then ask the devices on that network the same harmless questions.
 - **A home network is known by its name in Windows.** Somebody could give another network the same name. The door for phones
@@ -141,6 +144,12 @@ What the look around finds is kept in the phone's memory until the app closes. I
 scans and not sent to your computer. Only which Wi-Fi you called yours is stored, on the phone. Devices nearby are listened to,
 never connected to. On your own Wi-Fi, the app asks who is there with the usual searches of phones and TVs, tries twelve doors
 of each device, and greets a video server without a password. It opens no picture.
+
+The lookout, if you turn it on, has to remember. It stores on the phone the name, hardware address and times of each device on your
+own Wi-Fi, for 180 days after it was last seen; tags that were near, for a day; and places, for a day, as scrambled codes of
+the Wi-Fi transmitters there, which cannot be turned into a position without the key on the phone. Of the network you are on it keeps the name, of earlier ones only a scrambled name. To count
+who is on your Wi-Fi it sends one empty message to each address, and asks new devices who they are. Turning it off deletes all
+of it. Your computer gets only the warnings, each with the name and address of the device, tag or Wi-Fi.
 
 Of watched files, the first 4 KB of those that changed are read on the computer to see whether they turned into
 noise, and files you keep unchanged are read whole to compare them. Neither content nor names are sent.

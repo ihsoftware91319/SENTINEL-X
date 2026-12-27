@@ -118,6 +118,7 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
         else -> Shield.WHOLE
     }
     val actions = remember { AroundActions(around::scan, around::opened, around::own, around::search, around::stopSearch) }
+    val lookout = remember { LookoutActions({ model.watch(LookoutService::turnOn) }, { model.watch(LookoutService::turnOff) }, { model.watch(LookoutService::look) }) }
     val base = MaterialTheme.colorScheme.background
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f)) {
@@ -130,9 +131,9 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     when (at) {
-                        Stop.AROUND -> Around(near, chosen, open.size, actions) { at = Stop.SAFETY }
+                        Stop.AROUND -> Around(near, chosen, open.size, actions, { LookoutPart(ui.lookout, near.net, lookout, ui.events.filter { it.rule == "tag.follows" && !it.open }.mapNotNull(Event::tagAddress).toSet()) }) { at = Stop.SAFETY }
                         Stop.ISLAND -> Home(ui, model, open) { at = it }
-                        Stop.SAFETY -> Safety(ui, model)
+                        Stop.SAFETY -> Safety(ui, model) { tag -> at = Stop.AROUND; around.search(tag) }
                         Stop.GUARD -> GuardTab(ui, model)
                         Stop.APPS -> Apps(ui)
                         Stop.LAPTOP -> Laptop(ui, model)
@@ -269,7 +270,7 @@ internal fun Context.openSettings(action: String, app: String? = null) {
 // --- Safety -------------------------------------------------------------------------------
 
 @Composable
-private fun Safety(ui: UiState, model: MainViewModel) {
+private fun Safety(ui: UiState, model: MainViewModel, find: (Thing) -> Unit) {
     val open = ui.events.filter { it.open }.sortedBy { it.level != Level.SUSPICIOUS.key }
     val quiet = ui.events.filterNot { it.open }
     val checked = ui.checked
@@ -291,15 +292,17 @@ private fun Safety(ui: UiState, model: MainViewModel) {
     }
     FilledTonalButton({ model.check() }, enabled = !ui.checking) { Text(if (ui.checking) "Checking…" else "Check now") }
     if (!ui.alertsAllowed) AllowAlerts(model)
-    open.forEach { Finding(it, checked, model) }
+    open.forEach { Finding(it, checked, model, find) }
     BackgroundNote()
     Soft("These are fixed rules about where apps came from and what they may do. They do not look inside apps, so keep Google Play Protect on.")
     if (quiet.isNotEmpty()) {
         var shown by rememberSaveable { mutableStateOf(false) }
         TextButton({ shown = !shown }) { Text(if (shown) "Hide what you reviewed" else "Show what you reviewed (${quiet.size})") }
-        if (shown) quiet.forEach { Finding(it, checked, model) }
+        if (shown) quiet.forEach { Finding(it, checked, model, find) }
     }
 }
+
+private fun Event.tagAddress() = factList().firstOrNull { it.first == TAG_ADDRESS }?.second
 
 /** The latest check found it again. What happens only once is over, so it does not count. */
 private fun Event.stillTrue(checked: CheckInfo?) = checked != null && lastAt >= checked.at && rule !in Rules.ONCE
@@ -338,7 +341,7 @@ private fun BackgroundNote() {
 }
 
 @Composable
-private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
+private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel, find: (Thing) -> Unit) {
     val context = LocalContext.current
     var details by rememberSaveable(e.id) { mutableStateOf(false) }
     val suspicious = e.level == Level.SUSPICIOUS.key
@@ -362,7 +365,12 @@ private fun Finding(e: Event, checked: CheckInfo?, model: MainViewModel) {
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
-                e.rule.startsWith("theft.") -> {}
+                e.rule.startsWith("theft.") || e.rule == "wifi.new_device" -> {}
+                e.rule.startsWith("wifi.") -> Button({ context.openSettings(Settings.ACTION_WIFI_SETTINGS) }) { Text("Open Wi-Fi settings") }
+                e.rule == "tag.follows" -> e.tagAddress()?.let { address ->
+                    val name = e.factList().firstOrNull { it.first == "Tag" }?.second ?: "the tag"
+                    Button({ find(Thing("bt:$address", Via.BLUETOOTH, Kind.TRACKER, name, true)) }) { Text("Find it") }
+                }
                 e.app != null -> Button({ context.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, e.app) }) { Text("Open app settings") }
                 e.rule == "phone.usb_debugging" -> Button({ context.openSettings(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }) { Text("Open settings") }
                 e.rule == "phone.old_patch" -> Button({ context.openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS) }) { Text("Open settings") }
@@ -524,7 +532,7 @@ private val NAMES = mapOf(
     "system.info" to "System information", "security.config" to "Security settings", "identity.key" to "Device key protection",
     "biometric.prompt" to "Biometrics", "sensors.motion" to "Motion sensors", "sensors.registry" to "Sensor list",
     "presence.estimate" to "Owner presence", "theft.guard" to "Anti-theft guard",
-    "bluetooth.companion" to "Bluetooth", "location.gps" to "GPS", "telephony.sim" to "SIM", "notifications.post" to "Notifications",
+    "around.lookout" to "Lookout", "bluetooth.companion" to "Bluetooth", "location.gps" to "GPS", "telephony.sim" to "SIM", "notifications.post" to "Notifications",
     "guard.local" to "Checks on this phone", "apps.inventory" to "Installed apps", "net.vpn" to "Connection monitoring",
     "net.usage" to "Traffic counters", "power.battery" to "Battery",
 )

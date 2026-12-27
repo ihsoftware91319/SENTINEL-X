@@ -96,6 +96,10 @@
 - [x] The door for phones follows the computer's address, and stays shut on unknown public networks
 - [x] The phone finds the laptop again by itself, by its certificate
 
+## Done in 0.16.0 (phone app only)
+
+- [x] A lookout with the app closed: new devices on your own Wi-Fi, tags that move with you, and risky Wi-Fi
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -112,6 +116,8 @@
 - [ ] On the Infinix: run the sensor test, guard the phone for a night, and note the battery used
 - [ ] On the Infinix: move the guarded phone with the screen off, and hear the alarm
 - [ ] On the Infinix: compare the look around with what you know is there, such as a real camera, headphones and the TV
+- [ ] On the Infinix: keep the lookout on for two days. Note the battery used, false warnings, and whether a visitor's phone is noticed
+- [ ] On the Infinix: carry a tracking tag of somebody else, with their consent, through three places
 - [ ] See whether the Qube appears among the paired devices and whether connecting is noticed
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
   a false alarm
@@ -139,8 +145,9 @@ phase 7), so the order is:
 7. **Forensics timeline and reports.** Built in 0.14.0, still to be tried on the Windows 10 laptop.
 8. **One-click start.** Built in 0.15.0, still to be tried on the Windows 10 laptop. The owner moved it ahead of the vault
    on 2026-12-26.
-9. **The vault.** Not started.
-10. **Design pass:** the screens that are still missing. Screens for a
+9. **Lookout on the phone.** Built in 0.16.0, still to be tried on the Infinix. The owner chose it ahead of the vault on 2026-12-27.
+10. **The vault.** Not started.
+11. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan
@@ -152,13 +159,13 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 |---|---|---|
 | 1. Core vision | Partly | The twelve goals are covered by the sections below |
 | 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start, file integrity, camera and microphone use. Missing: checks before you sign in |
-| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm and owner presence. Missing: network, biometric lock |
+| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, and a lookout for new Wi-Fi devices, following tags and risky Wi-Fi. Missing: the phone's own traffic, biometric lock |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
 | 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: synchronization health on a screen, and change history from while the backend was off |
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
-| 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Missing: network (C), biometric workflows (D), and the gyroscope, light and compass in E |
+| 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Of network (C), only the lookout. Missing: the rest of C, biometric workflows (D), and the gyroscope, light and compass in E |
 | 6. Windows application | Partly | 10 of 12 modules, and the AI analyst in the dashboard. Incident response is limited to firewall changes. |
 | 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: written reports, comparison over longer times |
@@ -204,7 +211,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 10. Network Radar | Done | Map and table of live connections, for computers |
 | 11. Traffic Inspector | Not started | |
 | 12. DNS Intelligence | Not started | |
-| 13. Network Discovery | Not started | |
+| 13. Network Discovery | Partly | On the phone, for its owner's Wi-Fi. Not in the dashboard |
 | 14. Threat Center | Done | |
 | 15. Threat Investigation | Partly | Incidents with evidence and notes |
 | 16. Firewall Control | Done | |

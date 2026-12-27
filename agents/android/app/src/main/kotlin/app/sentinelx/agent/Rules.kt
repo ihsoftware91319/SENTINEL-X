@@ -49,10 +49,20 @@ object Rules {
         "theft.moved" to "The phone was moved while you had it guarded",
         "theft.restarted" to "The phone was off or restarted while you had it guarded",
         "theft.sim_changed" to "A SIM card was taken out, put in or changed, while the anti-theft watch is on",
+        "wifi.new_device" to "A new device is on your own Wi-Fi, while the lookout is on",
+        "wifi.router_changed" to "Another device answers as your router, while the lookout is on",
+        "wifi.imitation" to "You joined an open copy of a protected Wi-Fi, while the lookout is on",
+        "wifi.open" to "You joined a Wi-Fi without a password, while the lookout is on",
+        "wifi.weak" to "You joined a Wi-Fi with outdated protection, while the lookout is on",
+        "tag.follows" to "A tracking tag was near you in several places, while the lookout is on",
     )
 
     /** These happen once. For the others it matters whether they are still true. */
-    val ONCE = setOf("app.signer_changed", "app.new_outside", "theft.moved", "theft.restarted", "theft.sim_changed")
+    val ONCE = setOf("app.signer_changed", "app.new_outside", "theft.moved", "theft.restarted", "theft.sim_changed") +
+        setOf("wifi.new_device", "wifi.router_changed", "wifi.imitation", "wifi.open", "wifi.weak", "tag.follows")
+
+    /** Announced although they are merely unusual, because the owner turned the lookout on to hear of them. */
+    val TELL = setOf("wifi.new_device", "wifi.open", "wifi.weak")
 
     private val SYSTEM_NAMES = setOf(
         "android", "android system", "android system webview", "system", "system ui", "system update", "system service",

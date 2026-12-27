@@ -39,6 +39,34 @@ The first screen. Each time you open the app it searches for about 15 seconds.
 
 It connects to nobody's camera. Say that a Wi-Fi is yours only if it is, or if you have permission.
 
+## Lookout (optional)
+
+Off until you turn it on under **Around**. It goes on when the app is closed, and a notification shows as long as it is on.
+
+1. At home, open **Around** and say that the Wi-Fi is yours.
+2. Choose **Turn the lookout on**.
+3. Under **Safety**, turn battery saving off for the app, or the phone may stop the lookout.
+
+| Warning | When |
+|---|---|
+| A new device on your Wi-Fi | A hardware address that was never there before. The first day is for learning, without warnings. |
+| Another device answers as your router | The router's hardware address changed behind the same transmitter |
+| A tag moves with you | The same tag was near in three different places, at least 30 minutes apart from first to last |
+| A Wi-Fi without a password, or with WEP or the first WPA | When you join it, once for each network |
+| This Wi-Fi may be a copy | It is open, while a network with the same name has a password, or had one when you used it before |
+
+| Limit | Why |
+|---|---|
+| A tag is noticed after half an hour or more, not at once | One place proves nothing, because most tags belong to somebody nearby |
+| A tag beside its owner is not noticed | It changes its address every 15 minutes. So a companion's keys cause no warning, and neither does a follower who stays near. |
+| Tags that do not follow the known formats stay invisible | So do trackers with their own SIM card, which use no Bluetooth |
+| Tags are judged only where at least three Wi-Fi networks are heard | That is how it tells places apart without your position |
+| A device you know can look new | Phones make up a new address after they forget a Wi-Fi, and some repeaters change addresses |
+| A device can be missed | One that copies a known address, that hides behind a repeater, or that left again between two looks |
+| New devices are noticed up to Android 12 | Later versions hide hardware addresses from apps. The app says so. |
+| From Android 11 on, open the app after a restart | Only then may it look around again |
+| It uses battery | About every 10 minutes it searches for some seconds. How much that costs on an Infinix is not measured. |
+
 ## Build and install
 
 With JDK 17 or newer and the Android SDK, and the phone connected with USB debugging on:
@@ -103,11 +131,12 @@ If the router gives the computer another address, the phone finds it by itself:
 | Topic | Behaviour |
 |---|---|
 | Look around | Each time you open the app, never in the background |
+| Lookout | Off at first. When on, about every 10 minutes and when you join a Wi-Fi |
 | Checks | When you open the app, and about every 15 minutes otherwise |
 | Infinix battery saving | May delay or stop checks. The app shows when more than two hours were missed, and has a button for the battery settings. |
 | Away from home | Findings wait on the phone and are sent once when it is back |
-| Permissions | It may see which apps are installed. That is granted with the installation. For the look around it asks for your location, and from Android 12 on for nearby devices. From Android 13 on it asks for notifications. |
-| What is sent | Findings, readings, what the phone supports and, with anti-theft on, the estimate with its signs. Not the list of apps, and not which Bluetooth device you chose. |
+| Permissions | It may see which apps are installed. That is granted with the installation. For the look around and the lookout it asks for your location, and from Android 12 on for nearby devices. From Android 13 on it asks for notifications. |
+| What is sent | Findings, readings, what the phone supports and, with anti-theft on, the estimate with its signs. Not the list of apps, and not which Bluetooth device you chose. Of the lookout, only its warnings, which name the device, tag or Wi-Fi, and when it last looked. |
 | Total CPU use | Hidden by Android, so shown as "Not measured" |
 | Device key | Created in Android Keystore. The dashboard shows whether the phone used secure hardware. |
 
@@ -118,6 +147,8 @@ If the router gives the computer another address, the phone finds it by itself:
 - [ ] Apps shows the right store for your apps. If apps from the phone's own store are called unknown, that is a mistake to report.
 - [ ] Around finds your own Wi-Fi, your headphones and your laptop, and turns smoothly
 - [ ] A notification appears for something important
+- [ ] The lookout knows the devices you have at home, and after a day it warns of a visitor's phone
+- [ ] After a night, the lookout's last look was a few minutes ago
 - [ ] No gap is shown after a night with the screen off
 - [ ] It enrolls, and the dashboard shows where the device key is held
 - [ ] After the laptop got another address, the phone reports again by itself

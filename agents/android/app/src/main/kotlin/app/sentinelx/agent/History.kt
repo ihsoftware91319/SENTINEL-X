@@ -191,8 +191,8 @@ class History(private val store: Store) {
 
     fun mark(event: Event, known: Boolean) = rows.mark(event.id, known)
 
-    /** Open, not alerted yet, and more than merely unusual. */
-    fun toAlert(): List<Event> = rows.events().filter { it.open && it.alertedAt == null && it.level != Level.UNUSUAL.key }
+    /** Open, not alerted yet, and more than merely unusual or asked for. */
+    fun toAlert(): List<Event> = rows.events().filter { it.open && it.alertedAt == null && (it.level != Level.UNUSUAL.key || it.rule in Rules.TELL) }
 
     fun alerted(events: List<Event>, now: Long) = rows.alerted(events.map { it.id }, now)
 

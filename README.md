@@ -14,7 +14,7 @@ and answer questions, with the records behind each statement. It runs on your ow
 or online with your own key, after showing you what would be sent. It cannot change anything. Everything you do is kept in a
 tamper-evident audit log. A timeline shows what happened in the last 90 days, and a security report of it can be printed or kept as one file.
 Each computer can write its own report too. The Android app
-looks around for cameras, tracking tags and devices near you when you open it, checks installed apps, their permissions and the phone's settings by itself, and can sound an alarm when it is moved, with or without a
+looks around for cameras, tracking tags and devices near you when you open it, can keep a lookout for new devices on your Wi-Fi, tags that move with you and risky Wi-Fi, checks installed apps, their permissions and the phone's settings by itself, and can sound an alarm when it is moved, with or without a
 computer. It has run on emulated phones only. Most other modules are **not built yet**. The dashboard marks them "Planned". See the
 [feature matrix](docs/FEATURE_MATRIX.md).
 

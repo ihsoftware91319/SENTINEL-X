@@ -17,6 +17,9 @@
 | Something poses as the computer when the phone looks for it | Confirmed certificate and its key, checked before anything is sent | Yes | It learns that a phone looked for port 8766 |
 | Somebody takes the phone from a table or bag | The guard, with an alarm after 10 seconds without unlocking | Yes, on emulated phones | Switching it off, a known PIN, a guard stopped by battery saving |
 | A hidden camera or tracking tag near you | The look around lists devices that give themselves away, with reasons | Yes, with made-up devices | Cameras without a radio or on another network, tags that copy an ordinary device |
+| A hidden tag travels with you | The lookout, after three different places | Yes, with made-up tags and places | Tags with other formats, trackers with a SIM card, phones stopped by battery saving |
+| A stranger joins your Wi-Fi | The lookout knows hardware addresses | Yes, on emulated phones with one router | A copied address, Android 13 and later |
+| A fake or open Wi-Fi | The lookout compares name and protection when you join | Yes, with made-up networks, and an open one on emulated phones | A copy that knows the password |
 | A spying app on the phone | Rules on origin, special access and hidden icons | Yes, on emulated phones | Apps from a store, and preinstalled ones |
 | Lost or stolen device | Revoke | Yes | Data already on the device |
 | Audit log edited or truncated | HMAC chain and head record | Yes | Attacker with the server key |

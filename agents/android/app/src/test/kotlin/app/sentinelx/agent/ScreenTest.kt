@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.NotificationManager
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.location.LocationManager
@@ -44,6 +46,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.io.File
+import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -319,5 +322,78 @@ class RevokedScreenTest : ScreenTest() {
         compose.onNodeWithText("Delete key and forget").performScrollTo().performClick()
         waitFor("Connect to your laptop")
         assertNull(state.enrollment)
+    }
+}
+
+/** The lookout with made-up days: off, learning, quiet, and with something of each kind. */
+class LookoutScreenTest : ScreenTest() {
+    @Test
+    fun showsWhatItKeepsAnEyeOn() {
+        val owner = ActivityScenario.launch(ComponentActivity::class.java)
+        val now = System.currentTimeMillis()
+        val hour = 3_600_000L
+        fun device(n: Int, name: String, kind: Kind, from: Long) = Known("a4:11:22:33:44:%02x".format(n), "192.168.1.$n", name, kind, from, now - hour / 6)
+        val old = now - 9 * Memory.DAY_MS
+        val home = HomeBook("Maple", old, mapOf("d" to "a4:11:22:33:44:01"), listOf(device(1, "Your router", Kind.ROUTER, old), device(20, "Living room TV", Kind.SCREEN, old), device(21, "", Kind.PHONE, old), device(22, "Study laptop", Kind.COMPUTER, old), device(23, "Printer", Kind.PRINTER, old)))
+        val calm = Memory(listOf(home), trails = listOf(Trail("T", "Tile tag", now - 2 * hour, now, setOf(1))), joined = Joined("Maple", Lock.GOOD))
+        var view by mutableStateOf(LookoutView())
+        val asked = mutableListOf<String>()
+        owner.onActivity { activity ->
+            activity.setContent {
+                Look { Surface { Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 24.dp)) { LookoutPart(view, HomeNet("Maple", "d", true), LookoutActions({ asked += "on" }, { asked += "off" }, { asked += "look" })) } } }
+            }
+        }
+        compose.onNodeWithText("Turn the lookout on").performClick()
+        shot("android-lookout-off")
+        view = LookoutView(true, LookoutLive(true), LookInfo(now - 4 * 60_000, emptyList()), calm.copy(homes = listOf(home.copy(since = now - hour)), trails = emptyList()))
+        waitFor("Learning who belongs there until")
+        waitFor("No unknown tag away from its owner was heard today")
+        view = view.copy(memory = calm)
+        waitFor("5 devices known on Maple")
+        waitFor("Nobody new in the last two days")
+        waitFor("1 heard today, at most in 1 of the 3 different places")
+        waitFor("Password protected.")
+        shot("android-lookout-calm")
+        compose.onNodeWithText("Show who they are").performClick()
+        waitFor("Gives no name")
+        waitFor("Living room TV")
+        compose.onNodeWithText("Hide the devices").performClick()
+        view = view.copy(
+            last = LookInfo(now - 2 * hour, listOf("Bluetooth is off, so tags cannot be heard.")),
+            memory = Memory(listOf(home.copy(devices = home.devices + device(30, "Back yard", Kind.CAMERA, now - hour))), trails = listOf(Trail("T", "AirTag", now - hour, now, setOf(1, 2, 3))), joined = Joined("Corner Cafe", Lock.OPEN)),
+        )
+        waitFor("New in the last two days: 1.")
+        waitFor("AirTag seems to move with you")
+        waitFor("You are on Corner Cafe")
+        waitFor("Android holds it back")
+        waitFor("Bluetooth is off")
+        shot("android-lookout-warning")
+        compose.onNodeWithText("Look now").performScrollTo().performClick()
+        assertEquals(listOf("on", "look"), asked)
+    }
+}
+
+/** From a warning about a tag straight to the search for it. */
+class LookoutFindingScreenTest : ScreenTest() {
+    @Test
+    fun leadsFromTheWarningToTheSearch() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(*Scanner.PERMISSIONS.toTypedArray())
+        shadowOf(app.getSystemService(BluetoothManager::class.java).adapter).setState(BluetoothAdapter.STATE_ON)
+        val tag = bluetooth(Advert("AA:BB:CC:DD:EE:FF", -60, makers = mapOf(0x004C to byteArrayOf(0x12, 0x19, 0x10))))
+        var memory = Memory()
+        val now = System.currentTimeMillis()
+        val found = (0..2).flatMap { i ->
+            val at = now - (2 - i) * 20 * 60_000
+            memory.arrive((1..5).map { "$i:$it" }, at).heard(listOf(tag), at).also { memory = it.first }.second
+        }
+        thread { History.of(app).found(found.single(), now) }.join()
+        ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Safety").performClick()
+        waitFor("A tracking tag seems to move with you: AirTag")
+        waitFor("3 different places within 40 minutes")
+        shot("android-lookout-finding")
+        compose.onNodeWithText("Find it").performScrollTo().performClick()
+        waitFor("Listening for AirTag")
     }
 }

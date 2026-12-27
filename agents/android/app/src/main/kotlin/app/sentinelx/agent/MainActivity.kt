@@ -42,8 +42,12 @@ data class WatchView(
     val tested: Pair<Long, Map<String, Int>>? = null,
 )
 
+/** The lookout, as the screen shows it. */
+data class LookoutView(val on: Boolean = false, val live: LookoutLive = LookoutLive(), val last: LookInfo? = null, val memory: Memory = Memory(salt = ""))
+
 data class UiState(
     val watch: WatchView = WatchView(),
+    val lookout: LookoutView = LookoutView(),
     val testing: Boolean = false,
     val checked: CheckInfo? = null,
     val events: List<Event> = emptyList(),
@@ -78,6 +82,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         CheckWorker.schedule(app)
         viewModelScope.launch(Dispatchers.IO) { refresh() }
         viewModelScope.launch(Dispatchers.IO) { WatchService.now.collect { refresh() } }
+        viewModelScope.launch(Dispatchers.IO) { LookoutService.now.collect { refresh() } }
     }
 
     private fun lookAtWatch(): WatchView {
@@ -92,7 +97,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    /** Runs a change of the watch, then shows what came of it. */
+    /** Runs a change of the watch or the lookout, then shows what came of it. */
     fun watch(change: (Application) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             change(getApplication())
@@ -129,6 +134,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @Synchronized
     private fun refresh() {
         val watch = lookAtWatch()
+        val lookout = LookoutState(getApplication()).run { LookoutView(on, LookoutService.now.value, last, if (on) memory else Memory(salt = "")) }
         // Some phones have a broken keystore. The screen must still open and say so.
         val storage = runCatching { KeystoreSigner.load()?.storage }.getOrNull()
         val checked = history.checked()
@@ -139,7 +145,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val allowed = alerts.allowed()
         state.update {
             it.copy(
-                watch = watch, checked = checked, events = events, waiting = waiting, alertsAllowed = allowed, enrollment = local.enrollment,
+                watch = watch, lookout = lookout, checked = checked, events = events, waiting = waiting, alertsAllowed = allowed, enrollment = local.enrollment,
                 lastReport = local.lastReport, revoked = local.revoked, capabilities = found,
             )
         }
@@ -151,6 +157,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         state.update { it.copy(checking = true, checkError = null) }
         viewModelScope.launch(Dispatchers.IO) {
             WatchService.ensure(getApplication())
+            LookoutService.ensure(getApplication(), visible = true)
             val error = try {
                 val phone = guard.check()
                 state.update { it.copy(apps = phone.apps, systemApps = phone.systemApps, fromStore = phone.selfFromStore) }
