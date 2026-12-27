@@ -63,6 +63,9 @@ Wait for **Ready** before you start anything, also in another window. `git pull`
 code but does not install its new parts. If setup prints **STOPPED**, SENTINEL X still runs: close what
 it names. Automatic start may stay on. If it prints **NOT FINISHED**, the reason is above it.
 
+If an update was interrupted, choose **Update SENTINEL X** again. It notices that and finishes the installation, also
+when there is no newer version. To install the same version once more, run `bash scripts/update.sh --again`.
+
 ## Agent commands
 
 On Windows the program is `.venv/Scripts/sentinel-agent`, on Linux `.venv/bin/sentinel-agent`.

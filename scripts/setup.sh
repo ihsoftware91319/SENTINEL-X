@@ -13,6 +13,9 @@ node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(
 [ -d .venv ] || "$PYTHON" -m venv .venv
 # Before anything is changed. A first installation has no psutil yet, and nothing that could run.
 if "$BIN/python" -c 'import psutil' 2>/dev/null; then "$BIN/python" scripts/running.py >&2 || exit 1; fi
+# update.sh reads this file. Without it, or with another version in it, the installation is not finished.
+rm -f .venv/installed
+version="$(git rev-parse HEAD 2>/dev/null || true)"
 echo "Step 1 of 2: installing the backend and the agent."
 "$BIN/python" -m pip install --quiet --disable-pip-version-check -e packages/security-core -e 'backend[dev]' -e 'agents/windows[dev]' \
   && "$BIN/python" -c 'import sentinel_core, sentinel_agent.cli, sentinel_backend.cli' \
@@ -23,5 +26,6 @@ echo "Step 2 of 2: building the dashboard. This can take a few minutes."
 echo
 if [[ "$BIN" == */Scripts ]]; then "$BIN/sentinel-agent" autostart resume || echo; fi
 "$BIN/python" -P -m sentinel_backend.desktop resume || echo "ATTENTION: SENTINEL X is not running. The reason is above." >&2
+echo "$version" >.venv/installed
 echo "Ready. Start SENTINEL X with its icon, or with: bash scripts/start.sh"
 if [[ "$BIN" == */Scripts ]]; then echo "No icon yet? This makes one: bash scripts/icon.sh"; fi
