@@ -245,6 +245,61 @@ def _autostart_script(lists: Lists) -> Iterator[Finding]:
         )  # fmt: skip
 
 
+# why: level, title, reason. Only the agent says why, because it can look at the file.
+_NEWCOMER = {
+    "unsigned": (
+        SUSPICIOUS, "A program without a signature now starts with Windows",
+        "Most makers sign their programs, so that Windows can tell who made them. This one has no "
+        "valid signature and lies where any program can write. Malware looks like this, and so do "
+        "small free tools and scripts of your own.",
+    ),
+    "network": (
+        SUSPICIOUS, "A program on another computer now starts with Windows",
+        "Whoever controls the other computer decides what runs here. Workplaces do this, but few "
+        "homes do.",
+    ),
+    "missing": (
+        UNUSUAL, "Something that is not there now starts with Windows",
+        "The entry is new, but its file was not found. It may have been removed already, for "
+        "example by an antivirus.",
+    ),
+    "unknown": (
+        UNUSUAL, "A new program starts with Windows",
+        "It lies where any program can write, and its signature could not be checked.",
+    ),
+    "unchecked": (
+        UNUSUAL, "A new program starts with Windows",
+        "It lies where any program can write. Windows did not answer when asked for its signature. "
+        "The next look tries again.",
+    ),
+    "interpreter": (
+        UNUSUAL, "A new script starts with Windows",
+        "The program that runs it is signed, but it does whatever the script or command says.",
+    ),
+}  # fmt: skip
+
+
+@rule(
+    "autostart.new",
+    "Something new without a valid signature starts by itself from where any program can write",
+    InventoryKind.STARTUP,
+)
+def _autostart_new(lists: Lists) -> Iterator[Finding]:
+    for i, _, command, text in _autostarts(lists.items):
+        if not (why := i.get("new")):
+            continue
+        # The other two rules warn about these as well, and say more.
+        if drop_folder(text) or _ENCODED.search(text) or _DOWNLOADER.search(text):
+            continue
+        level, title, reason = _NEWCOMER[why]
+        yield Finding(
+            level, OBSERVED if why == "network" else INFERRED, f"{title}: {i['name']}", reason,
+            f"If you just installed or made it, mark it as expected. If not: {_CHECK_AUTOSTART}",
+            [*known(("File", i["new_file"])), *_autostart_facts(i, command)], (i["key"], text),
+            subjects=about(file=i["new_file"]),
+        )  # fmt: skip
+
+
 _PROTECTION = {
     "windefend": "Microsoft Defender Antivirus",
     "mpssvc": "Windows Firewall",

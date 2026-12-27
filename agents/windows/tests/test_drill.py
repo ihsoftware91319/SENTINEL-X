@@ -1,5 +1,5 @@
 """The attack drill, for real: it runs harmless copies of programs and, on Windows, writes startup
-entries that lead to nothing."""
+entries for some seconds."""
 
 import json
 import os
@@ -20,7 +20,8 @@ WINDOWS = sys.platform == "win32"
 
 
 def leftovers():
-    return [*Path(tempfile.gettempdir()).glob("sentinel-x-drill-*"), *drill.entries()]
+    folders = [*Path(tempfile.gettempdir()).glob("sentinel-x-drill-*"), drill.ordinary_folder()]
+    return [*(f for f in folders if f.exists()), *drill.entries()]
 
 
 @pytest.fixture
@@ -50,7 +51,8 @@ def test_the_whole_drill(folder, monkeypatch, capsys):
         "disguise": "caught", "imitation": only, "short": "missed",
         "hidden_command": "missed" if WINDOWS else "untried",
         "startup_temp": only, "startup_script": only,
-        "startup_plain": "missed" if WINDOWS else "untried", "virus": "untried",
+        "startup_plain": only, "startup_signed": "missed" if WINDOWS else "untried",
+        "virus": "untried",
         "password": "untried", "door": "untried", "spy": "untried", "protection_off": "untried",
     }, out  # fmt: skip
     assert "MISSED      Ransomware that has reached only 5 files" in out
@@ -93,6 +95,7 @@ def test_it_cleans_up_after_an_interruption_and_a_power_cut(folder, monkeypatch)
     assert leftovers() == []
 
     Path(tempfile.mkdtemp(prefix="sentinel-x-drill-"), "file").touch()
+    drill.ordinary_folder().mkdir()
     if WINDOWS:
         assert drill.entries({"SENTINEL-X-DRILL old": "nothing"}) == ["SENTINEL-X-DRILL old"]
     monkeypatch.setattr(drill, "_attack", lambda *_: [])

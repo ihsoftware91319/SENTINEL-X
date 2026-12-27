@@ -143,6 +143,19 @@ flowchart LR
 | No decoy files | They would clutter your folders, and the rule needs few files anyway |
 | It never stops a program or changes a file | It cannot tell which program did it, and a wrong guess would lose your work |
 
+## New programs that start with Windows
+
+`newcomers.py` remembers which commands started with Windows before, and looks at the files of new ones.
+
+| Decision | Reason |
+|---|---|
+| The first list is the starting point | Warnings about everything that is already there would teach you to ignore them |
+| Tasks have a second starting point when the agent first runs as administrator | It then sees tasks of other accounts, which are not new |
+| No warning for a valid signature | OneDrive, Discord and many others start from a folder in your account |
+| A known command stays known, also in another version folder | Programs renew their entries with every update |
+| The agent looks, not the backend | Only the computer itself can read a file and its signature |
+| A file on another computer is never opened | Asking for it would sign in there |
+
 ## Attack drill
 
 `drill.py` makes the imitations, reads them with the regular collectors and judges them with the regular rules.

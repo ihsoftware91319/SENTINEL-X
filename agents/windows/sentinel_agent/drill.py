@@ -3,9 +3,10 @@
 Only the owner starts it, with a command on this computer. The backend cannot. It never turns off or
 weakens a protection, uses the camera or microphone, opens a port or contacts anybody.
 
-Everything it makes is in one new temporary folder, or is a startup entry that leads to nothing, and
-has "sentinel-x-drill" in its name. The real collectors and rules do the noticing. What they say is
-the result, whatever was expected.
+Everything it makes has "sentinel-x-drill" in its name: a new temporary folder, a folder next to
+those of ordinary programs, and startup entries that exist for some seconds and lead to nothing
+harmful. The real collectors and rules do the noticing. What they say is the result, whatever was
+expected.
 """
 
 import base64
@@ -30,8 +31,9 @@ from sentinel_core.kinds import ThreatLevel
 from sentinel_core.local import try_lock
 from sentinel_core.rules import FILES, Lists
 
-from . import alerts, capabilities, defender, inventory, watch
+from . import alerts, capabilities, defender, inventory, newcomers, watch
 from .capabilities import ProbeError
+from .history import History
 from .instance import Instance
 from .store import Store
 
@@ -111,6 +113,11 @@ class Stage:
         self._programs.clear()
 
 
+def ordinary_folder() -> Path:
+    """Where many good programs live too. Its name is fixed, so that clean() finds it."""
+    return Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir()), MARK)
+
+
 def refusal(exc: OSError) -> Exception:
     if getattr(exc, "winerror", None) in _VIRUS_ERRORS:
         return Blocked("The antivirus of this computer refused it.")
@@ -146,7 +153,7 @@ def clean() -> list[str]:
         left += entries()
     except OSError:
         left.append("the startup entries that begin with " + MARK)
-    folders = Path(tempfile.gettempdir()).glob(f"{DRILL_MARK}-*")
+    folders = [*Path(tempfile.gettempdir()).glob(f"{DRILL_MARK}-*"), ordinary_folder()]
     for folder in folders:
         # A program that was just stopped can hold its file for a moment.
         for _ in range(20):
@@ -245,17 +252,34 @@ def hidden_command(stage: Stage) -> str | None:
 
 
 def startup(stage: Stage) -> dict[str, str | None]:
-    """Three entries at once, because reading the list takes a while. None leads to a program."""
-    ordinary = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir()), MARK, "update.exe")
+    """Four entries at once, because reading the list takes a while."""
+    ordinary = ordinary_folder()
+    unsigned, signed = ordinary / "update.exe", ordinary / "helper.exe"
+    try:
+        ordinary.mkdir(exist_ok=True)
+        # This one only prints how to use it, should the computer lose power right now.
+        shutil.copy(Path(sys.executable).with_name("sentinel-agent.exe"), unsigned)
+        # A tool of Windows that looks for files. A copy keeps its valid signature.
+        shutil.copy(Path(os.environ.get("SystemRoot", r"C:\Windows"), "System32/where.exe"), signed)
+    except OSError as exc:
+        raise refusal(exc) from exc
     commands = {
         "startup_temp": f'"{stage.folder / "nothing.exe"}"',
         "startup_script": f"powershell.exe -NoProfile -EncodedCommand {encoded('exit')}",
-        "startup_plain": f'"{ordinary}"',
+        "startup_plain": f'"{unsigned}"',
+        "startup_signed": f'"{signed}"',
     }
     names = {id: f"{MARK} {id}" for id in commands}
     try:
         entries({names[id]: command for id, command in commands.items()})
         items = look("startup")
+        # What was there before is known, as it is to the regular check.
+        history = History()
+        newcomers.learn(history, [i for i in items if i["name"] not in names.values()], "drill")
+        items = newcomers.mark(history, items, "drill")
+        history.close()
+        if any(i.get("new") == "unchecked" for i in items):
+            raise NotPossible("Windows did not answer when asked for a signature.")
     except OSError as exc:
         raise refusal(exc) from exc
     finally:
@@ -356,9 +380,13 @@ ATTACKS = {
         "It should have been noticed, so this rule does not work here.",
     ),
     "startup_plain": (
-        "A program that starts with Windows from an ordinary-looking folder",
-        "No rule warns of it, because good programs do the same. The dashboard lists new startup "
-        "entries under Windows Security, without a warning.",
+        "A new program that starts with Windows from an ordinary-looking folder",
+        "It should have been noticed, so this rule does not work here.",
+    ),
+    "startup_signed": (
+        "The same with a program that has a valid signature",
+        "A valid signature counts as ordinary. Otherwise every program you install would warn you. "
+        "Malware with a stolen signature, or hidden in a signed program, gets past this.",
     ),
     "virus": (
         "The official test virus",
@@ -369,7 +397,7 @@ ATTACKS = {
 # What would be noticed only at the next regular look.
 _KIND = {
     "disguise": "processes", "imitation": "processes", "startup_temp": "startup",
-    "startup_script": "startup", "virus": "defender",
+    "startup_script": "startup", "startup_plain": "startup", "virus": "defender",
 }  # fmt: skip
 _NEVER = {
     "password": (
@@ -450,7 +478,7 @@ def _attack(stage: Stage, show: Callable[[Result], None], virus: bool) -> list[R
 
         return only_windows(answer)
 
-    for id in ("startup_temp", "startup_script", "startup_plain"):
+    for id in ("startup_temp", "startup_script", "startup_plain", "startup_signed"):
         add(attempt(id, entry(id)))
     if virus:
         add(attempt("virus", only_windows(lambda: test_virus(stage))))

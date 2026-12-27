@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.0 (unreleased)
+
+A warning for new programs that start with Windows. Update the computer with `bash scripts/setup.sh`. The phone app stays at 0.16.0.
+
+- You are warned when something new starts with Windows from a folder any program can write to and has no valid signature.
+  Until now only temporary, download and public folders, and hidden scripts, caused a warning.
+- What already starts with Windows is the starting point and causes no warning. Signed programs, such as OneDrive, cause none either.
+- Shortcuts in the Startup folder are followed to the program they open, so all rules look at that program. The list of changes
+  may show these entries as changed once.
+- The drill tries it with a program without a signature. It also shows the gap that stays: a program with a valid signature.
+
 ## 0.17.0 (unreleased)
 
 An attack drill. Update the computer with `bash scripts/setup.sh`. The phone app stays at 0.16.0.

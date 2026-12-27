@@ -104,6 +104,10 @@
 
 - [x] An attack drill with harmless imitations that shows what is noticed and what is missed
 
+## Done in 0.18.0 (computer only)
+
+- [x] A warning when a new program without a valid signature starts with Windows from a folder any program can write to
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -126,6 +130,8 @@
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
   a false alarm
 - [ ] On the Windows 10 laptop: run `drill`, and `drill --virus`, and compare the result with the one on Windows Server
+- [ ] On the Windows 10 laptop: install and update a few ordinary programs over some weeks, and count false alarms about programs
+  that start with Windows
 - [ ] On the Windows 10 laptop: compare `sentinel-agent privacy` with Settings, Privacy, and see the notification of a first use
 - [ ] On the Windows 10 laptop: sail through the timeline, save a report, print it, and run `sentinel-agent report`
 - [ ] On the Windows 10 laptop: make the icon, restart, and see SENTINEL X open with one click and update from the Start menu
@@ -152,6 +158,7 @@ phase 7), so the order is:
    on 2026-12-26.
 9. **Lookout on the phone.** Built in 0.16.0, still to be tried on the Infinix. The owner chose it ahead of the vault on 2026-12-27.
 10. **Attack drill.** Built in 0.17.0 for computers, still to be tried on the Windows 10 laptop. Missing: a drill for the phone.
+    The gap it showed, programs that start with Windows from an ordinary folder, was closed in 0.18.0 for programs without a signature.
 11. **The vault.** Not started.
 12. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.

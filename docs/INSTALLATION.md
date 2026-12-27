@@ -140,8 +140,8 @@ Off until you choose folders. This takes Desktop, Documents and Pictures, wherev
 ```
 
 - It takes about a minute. The dashboard shows the result under **Attack Drill**.
-- It makes files and programs in a new temporary folder and, for some seconds, startup entries that lead to nothing. All of it is
-  removed at the end. After a power cut, the next drill removes what was left.
+- It makes files and programs in a new temporary folder and in `AppData\Local\SENTINEL-X-DRILL`. For some seconds it also makes
+  startup entries that lead to nothing harmful. All of it is removed at the end. After a power cut, the next drill removes what was left.
 - Your antivirus may object to one of the made-up programs. The drill then says "BLOCKED", which is a good sign.
 - With `--virus`, Microsoft Defender gets the official test virus, shows a warning and keeps it in its Protection history.
 - If the Threat Center shows an event that begins with "Drill", a regular check ran at that moment. Mark it as expected. If you did
