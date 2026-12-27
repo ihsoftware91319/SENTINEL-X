@@ -40,10 +40,20 @@ timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)
   || { echo "the emulated phone did not start" >&2; exit 1; }
 say "Testing"
 
+# adb sometimes never returns, although the phone has long installed the app. Installing again is harmless.
+install() {
+  for _ in 1 2 3; do
+    timeout 90 "$adb" install -r "$@" && return
+    echo "installing did not finish, so it is tried again" >&2
+    timeout 60 "$adb" reconnect || true
+    timeout 60 "$adb" wait-for-device
+  done
+  return 1
+}
 out=agents/android/app/build/outputs/apk
 app=app.sentinelx.agent
-timeout 120 "$adb" install -r "$out/debug/app-debug.apk"
-timeout 120 "$adb" install -r -g "$out/androidTest/debug/app-debug-androidTest.apk"
+install "$out/debug/app-debug.apk"
+install -g "$out/androidTest/debug/app-debug-androidTest.apk"
 # 10.0.2.2 is this computer, seen from the emulated phone.
 timeout 300 "$adb" shell am instrument -w -e server "https://10.0.2.2:$SENTINEL_PHONE_PORT" -e pin "$(as_owner pin)" -e code "$(as_owner code)" \
   -e class "$app.OnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/result.txt"
@@ -67,7 +77,7 @@ as_owner report
 
 say "The release build, as it is installed on a phone"
 "$adb" uninstall "$app" >/dev/null
-timeout 120 "$adb" install "$out/release/app-release.apk"
+install "$out/release/app-release.apk"
 look
 "$adb" logcat -c
 "$adb" shell am start -W -n "$app/.MainActivity"
