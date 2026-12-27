@@ -55,6 +55,9 @@ look
 "$adb" shell settings put secure location_providers_allowed +gps,+network || true
 timeout 180 "$adb" shell am instrument -w -r -e class "$app.AroundOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/around.txt"
 grep -q "^OK (1 test)" "$work/around.txt"
+say "The lookout, with the app closed"
+timeout 300 "$adb" shell am instrument -w -r -e class "$app.LookoutOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/lookout.txt"
+grep -q "^OK (1 test)" "$work/lookout.txt"
 say "The guard, with a locked and dark phone that is then moved"
 timeout 400 "$adb" shell am instrument -w -e console "$(cat "$HOME/.emulator_console_auth_token")" \
   -e class "$app.GuardOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/guard.txt"

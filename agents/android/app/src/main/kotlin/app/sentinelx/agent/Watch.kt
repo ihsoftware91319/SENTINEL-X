@@ -421,23 +421,10 @@ class WatchService : Service() {
         show()
     }
 
-    /** Written down first, then told to the laptop if it is near. Away from home it waits. */
     private fun record(finding: Finding) {
-        val history = History.of(this)
         val app = applicationContext
-        Thread {
-            // During the alarm its own notification is on the screen. Anything else is announced at once.
-            history.found(finding, System.currentTimeMillis(), quiet = finding.rule == "theft.moved")
-            Guard.announce(history, Alerts(app)::show)
-            val reporter = Reporter(app)
-            if (reporter.state.enrollment != null && !reporter.state.revoked) {
-                try {
-                    reporter.report()
-                } catch (_: IOException) {
-                    // The next check tries again.
-                }
-            }
-        }.start()
+        // During the alarm its own notification is on the screen. Anything else is announced at once.
+        Thread { tell(app, listOf(finding), quiet = finding.rule == "theft.moved") }.start()
     }
 
     // --- Showing ---------------------------------------------------------------------------
@@ -522,7 +509,23 @@ class WatchService : Service() {
     }
 }
 
-private object Channels {
+/** Written down first, then told to the laptop if it is near. Away from home it waits. Blocking. */
+fun tell(app: Context, findings: List<Finding>, quiet: Boolean = false) {
+    if (findings.isEmpty()) return
+    val history = History.of(app)
+    findings.forEach { history.found(it, System.currentTimeMillis(), quiet) }
+    Guard.announce(history, Alerts(app)::show)
+    val reporter = Reporter(app)
+    if (reporter.state.enrollment != null && !reporter.state.revoked) {
+        try {
+            reporter.report()
+        } catch (_: IOException) {
+            // The next check tries again.
+        }
+    }
+}
+
+internal object Channels {
     const val WATCH = "watch"
     const val ALARM = "alarm"
 
@@ -538,7 +541,10 @@ private object Channels {
 /** After a restart, and after an update of the app. */
 class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) WatchService.ensure(context)
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            WatchService.ensure(context)
+            LookoutService.ensure(context, visible = false)
+        }
     }
 }
 

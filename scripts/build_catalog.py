@@ -132,8 +132,9 @@ F = [
      "Apps that use their own encrypted DNS are not visible."),
     ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,
      "Needs Npcap. Encrypted payloads stay unreadable."),
-    ("discovery", "network", "Unknown devices on your network", "LIMITED", "PLANNED", "net.connections", None,
-     "Only on networks you confirm you administer."),
+    ("discovery", "network", "Unknown devices on your network", "LIMITED", "PARTIAL", None, "around.lookout",
+     ("The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on "
+     "a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone.")),
     ("honeypot", "network", "Decoy services", "LIMITED", "PLANNED", None, None,
      "Isolated listeners on private addresses only."),
     ("intel", "threats", "Threat intelligence lookups", "NOW", "PARTIAL", None, None,
@@ -172,6 +173,13 @@ F = [
      "opens a video. Tested with stand-ins, not yet with a real camera or TV.")),
     ("around-find", "sensors", "Search for a tag by its signal", "LIMITED", "PARTIAL", None, None,
      "Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone."),
+    ("lookout-tag", "sensors", "Tags that move with you", "LIMITED", "PARTIAL", None, "around.lookout",
+     ("With the app closed, the phone warns when the same tracking tag was near in three different places. Places are told "
+     "apart by the Wi-Fi around, without a position. Off until you turn it on. Tested with made-up tags, not yet with a "
+     "real one.")),
+    ("lookout-wifi", "sensors", "Risky Wi-Fi on the phone", "LIMITED", "PARTIAL", None, "around.lookout",
+     ("Warns when the phone joins a Wi-Fi without a password, with outdated protection, or an open copy of a protected one, "
+     "and when another device answers as the router. Not yet run on a real phone.")),
     ("presence-score", "presence", "Owner confidence", "LIMITED", "PARTIAL", None, "presence.estimate",
      ("An inference with every sign and its points shown. The points are a judgement, not measured. Never treated as "
      "identity. Off until you turn it on. Run on emulated Android 9 and 10, not yet on a real phone.")),

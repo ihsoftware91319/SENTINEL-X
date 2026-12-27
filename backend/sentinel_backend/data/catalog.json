@@ -429,12 +429,12 @@
    "module": "network",
    "name": "Unknown devices on your network",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
-    "windows": "net.connections",
-    "android": null
+    "windows": null,
+    "android": "around.lookout"
    },
-   "note": "Only on networks you confirm you administer."
+   "note": "The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone."
   },
   {
    "id": "honeypot",
@@ -603,6 +603,30 @@
     "android": null
    },
    "note": "Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone."
+  },
+  {
+   "id": "lookout-tag",
+   "module": "sensors",
+   "name": "Tags that move with you",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": "around.lookout"
+   },
+   "note": "With the app closed, the phone warns when the same tracking tag was near in three different places. Places are told apart by the Wi-Fi around, without a position. Off until you turn it on. Tested with made-up tags, not yet with a real one."
+  },
+  {
+   "id": "lookout-wifi",
+   "module": "sensors",
+   "name": "Risky Wi-Fi on the phone",
+   "classification": "LIMITED",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": "around.lookout"
+   },
+   "note": "Warns when the phone joins a Wi-Fi without a password, with outdated protection, or an open copy of a protected one, and when another device answers as the router. Not yet run on a real phone."
   },
   {
    "id": "presence-score",

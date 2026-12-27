@@ -163,6 +163,7 @@ private fun deliver(client: SentinelClient, history: History, events: List<Event
 class CheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         WatchService.ensure(applicationContext)
+        LookoutService.ensure(applicationContext, visible = false)
         Guard(applicationContext).check()
         val reporter = Reporter(applicationContext)
         if (reporter.state.enrollment != null && !reporter.state.revoked) {

@@ -41,6 +41,8 @@ A free scanner such as nRF Connect answers the first two in a few minutes.
 | Linking a connection to an app needs Android 10 and the active VPN service | [Reported from the reference](https://developer.android.com/reference/android/net/ConnectivityManager) |
 | Apps targeting Android 12+ generally cannot start a foreground service from the background | [Verified](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start) |
 | System callbacks for a companion device's presence start at Android 12. Android 10 needs its own Bluetooth monitoring. | [Reported from the reference](https://developer.android.com/reference/android/companion/CompanionDeviceManager) |
+| `/proc/net/arp` is closed to apps since Android 10. `ip neigh` still shows hardware addresses, until Android 13 closes that too for apps that target Android 12L or later. | [Reported from Android's source](https://android.googlesource.com/platform/packages/modules/NetworkStack/+/84221d99%5E%21) |
+| Tags away from their owner keep one Bluetooth address for 24 hours. Near the owner they change it every 15 minutes. | [Verified in the draft standard](https://www.ietf.org/archive/id/draft-ledvina-apple-google-unwanted-trackers-02.html) |
 | BiometricPrompt returns a result, not biometric data | [Verified](https://developer.android.com/reference/android/hardware/biometrics/BiometricPrompt) |
 
 | A sensor that does not wake the phone loses events while it sleeps, unless the app keeps it awake | [Verified](https://source.android.com/docs/core/interaction/sensors/suspend-mode) |

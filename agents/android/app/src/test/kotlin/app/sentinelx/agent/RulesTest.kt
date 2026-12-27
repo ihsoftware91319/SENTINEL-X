@@ -93,10 +93,23 @@ class RulesTest {
             screenLock = false, usbDebugging = true, securityPatch = "2020-01-01", certificates = listOf(UserCertificate("CN=x", "ff")),
         )
         val theft = listOf(movedFinding(1, Cause.UNCOVERED, 2), restartFinding(1, 2), simFinding("A SIM card was taken out", 3))
-        val found = judge(phone, mapOf(APP.id to setOf("aa"))) + theft
+        val found = judge(phone, mapOf(APP.id to setOf("aa"))) + theft + lookout()
         assertEquals(Rules.NAMES.keys, found.map { it.rule }.toSet())
         found.forEach { assertTrue(it.rule, it.rule.matches(Regex("[a-z0-9_.]{1,48}")) && it.reason.length <= 1000 && it.fingerprint.length == 64) }
         assertEquals(found.size, found.map { it.fingerprint }.toSet().size)
+    }
+
+    /** One of each kind that the lookout can say, with the longest names that Android allows. */
+    private fun lookout(): List<Finding> {
+        val name = "W".repeat(48)
+        val router = Neighbour("192.168.1.1", "a4:11:22:33:44:01")
+        val home = Memory().met(name, "d", router, listOf(router), emptyMap(), 0).first
+        val joining = listOf(Memory().joins(name, Lock.OPEN, false), Memory().joins(name, Lock.OPEN, true), Memory().joins(name, Lock.WEAK, false))
+        var memory = Memory()
+        val tag = bluetooth(Advert("AA:BB", -60, services = setOf(0xFEED)))
+        val following = (0..2).flatMap { i -> memory.arrive((1..5).map { "$i:$it" }, i * 1_000_000L).heard(listOf(tag), i * 1_000_000L).also { memory = it.first }.second }
+        return home.met(name, "d", router.copy(mac = "a6:11:22:33:44:02"), listOf(router.copy(ip = "192.168.1.9", mac = "a6:11:22:33:44:03")), emptyMap(), 2 * Memory.DAY_MS).second +
+            joining.flatMap { it.second } + following
     }
 
     @Test

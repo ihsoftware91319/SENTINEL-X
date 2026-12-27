@@ -64,7 +64,7 @@ fun GuardTab(ui: UiState, model: MainViewModel) {
         FilledTonalButton({ model.tryAlarm() }) { Text("Try it for 3 seconds") }
     }
     Missing(watch)
-    TurnOff(model)
+    OwnerOnly("Turn anti-theft off") { model.watch(WatchService::turnOff) }
 }
 
 @Composable
@@ -156,18 +156,18 @@ private fun Missing(watch: WatchView) {
     )
 }
 
-/** Turning it off needs the screen lock again, because the phone may be in other hands while it is open. */
+/** Turning a guard off needs the screen lock again, because the phone may be in other hands while it is open. */
 @Composable
-private fun TurnOff(model: MainViewModel) {
+internal fun OwnerOnly(label: String, act: () -> Unit) {
     val keyguard = LocalContext.current.getSystemService(KeyguardManager::class.java)
     val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
-        if (answer.resultCode == Activity.RESULT_OK) model.watch(WatchService::turnOff)
+        if (answer.resultCode == Activity.RESULT_OK) act()
     }
     FilledTonalButton({
         @Suppress("DEPRECATION") // Works on every version. The replacement needs another kind of screen.
-        val question = keyguard.createConfirmDeviceCredentialIntent("Turn anti-theft off", "Confirm that it is you.")
-        if (question == null) model.watch(WatchService::turnOff) else confirm.launch(question)
-    }) { Text("Turn anti-theft off") }
+        val question = keyguard.createConfirmDeviceCredentialIntent(label, "Confirm that it is you.")
+        if (question == null) act() else confirm.launch(question)
+    }) { Text(label) }
 }
 
 @Composable

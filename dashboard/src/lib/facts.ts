@@ -57,6 +57,7 @@ export const CAPABILITY_NAME: Record<string, string> = {
   "sensors.registry": "Sensor list",
   "presence.estimate": "Owner presence",
   "theft.guard": "Anti-theft guard",
+  "around.lookout": "Lookout around the phone",
   "bluetooth.companion": "Bluetooth",
   "location.gps": "GPS",
   "telephony.sim": "SIM",

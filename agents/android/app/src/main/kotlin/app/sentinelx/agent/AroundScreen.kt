@@ -47,7 +47,7 @@ private fun count(n: Int, one: String, many: String = "${one}s") = "$n ${if (n =
 
 /** Under the picture. [open] is what the check of the phone itself found, which must not disappear behind the scan. */
 @Composable
-fun Around(view: AroundView, chosen: String?, open: Int, act: AroundActions, safety: () -> Unit) {
+fun Around(view: AroundView, chosen: String?, open: Int, act: AroundActions, lookout: @Composable () -> Unit = {}, safety: () -> Unit) {
     view.search?.let { return SearchPart(it, act) }
     Headline(view)
     if (!view.senses.allowed) Permission(act)
@@ -58,8 +58,9 @@ fun Around(view: AroundView, chosen: String?, open: Int, act: AroundActions, saf
     Blocked(view.senses)
     view.things.firstOrNull { it.id == chosen }?.let { Part { Row(it, true, act) } }
     CameraPart(view, act)
+    lookout()
     val tags = view.things.filter { it.kind == Kind.TRACKER }.sortedByDescending { it.signal }
-    if (tags.isNotEmpty()) Group(count(tags.size, "tracking tag"), "Tags like these are made to find keys and bags. One scan cannot tell whether a tag follows you.", tags, act)
+    if (tags.isNotEmpty()) Group(count(tags.size, "tracking tag"), "Tags like these are made to find keys and bags. One scan cannot tell whether a tag follows you. The lookout can.", tags, act)
     HomePart(view, act)
     val rest = view.things.filter { it.kind != Kind.CAMERA && it.kind != Kind.TRACKER }
     val gadgets = rest.filter { it.via == Via.BLUETOOTH }.sortedByDescending { it.signal }
@@ -73,7 +74,7 @@ fun Around(view: AroundView, chosen: String?, open: Int, act: AroundActions, saf
     Part {
         Text("About this picture")
         Soft("The lighthouse is this phone. The nearer a light, the stronger its signal. The outer line is for devices on your Wi-Fi, which give no strength. The direction means nothing, because a phone cannot tell where a signal comes from. Drag to turn it.")
-        Soft("The scan listens to what devices announce. It connects to nobody's camera or device, and does not read your position. The result stays on this phone and is forgotten when you close the app.")
+        Soft("The scan listens to what devices announce. It connects to nobody's camera or device, and does not read your position. The result stays on this phone and is forgotten when you close the app. Only the lookout notes something, if you turn it on.")
     }
 }
 

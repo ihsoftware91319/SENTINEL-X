@@ -9,10 +9,12 @@
     <!-- The anti-theft watch. It is off until the owner turns it on, and always shows a notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- The lookout. It is off until the owner turns it on, and always shows a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- The look around, while the app is open. Android ties it to the location, because nearby names reveal a place. The position is never read. -->
+    <!-- The look around while the app is open, and the lookout. Android ties it to the location, because nearby names reveal a place. The position is never read. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -56,6 +58,10 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Anti-theft: sounds an alarm when the owner's guarded phone is moved" />
         </service>
+        <service
+            android:name=".LookoutService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <receiver android:name=".StartReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
