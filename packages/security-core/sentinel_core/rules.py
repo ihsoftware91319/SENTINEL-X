@@ -435,7 +435,8 @@ def _encoded_command(lists: Lists) -> Iterator[Finding]:
                 "The command was made unreadable, and it contains what malware uses. Tools for "
                 "administrators sometimes do the same.",
                 "If you did not start it, disconnect from the network, restart, and run a full "
-                "scan with Microsoft Defender. The command is not kept, because it may hold passwords.",
+                "scan with Microsoft Defender. The command is not kept, because it may hold "
+                "passwords.",
                 facts, (by.lower(), found["digest"]), subjects=about(file=found["by_path"]),
             )  # fmt: skip
         else:
