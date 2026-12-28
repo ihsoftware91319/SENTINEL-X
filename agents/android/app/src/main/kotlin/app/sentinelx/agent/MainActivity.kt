@@ -45,7 +45,11 @@ data class WatchView(
 /** The lookout, as the screen shows it. */
 data class LookoutView(val on: Boolean = false, val live: LookoutLive = LookoutLive(), val last: LookInfo? = null, val memory: Memory = Memory(salt = ""))
 
+/** The attack drill: what it has shown so far of [total], and the last finished one. */
+data class DrillView(val running: Boolean = false, val shown: List<Imitation> = emptyList(), val total: Int = 0, val last: DrillReport? = null, val error: String? = null)
+
 data class UiState(
+    val drill: DrillView = DrillView(),
     val watch: WatchView = WatchView(),
     val lookout: LookoutView = LookoutView(),
     val testing: Boolean = false,
@@ -141,11 +145,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val found = Probes(getApplication(), storage, checked).detect()
         val events = history.events()
         val waiting = history.waitingCount()
+        val drilled = DrillState(getApplication()).last
         val local = reporter.state
         val allowed = alerts.allowed()
         state.update {
             it.copy(
-                watch = watch, lookout = lookout, checked = checked, events = events, waiting = waiting, alertsAllowed = allowed, enrollment = local.enrollment,
+                drill = it.drill.copy(last = drilled), watch = watch, lookout = lookout, checked = checked, events = events, waiting = waiting, alertsAllowed = allowed, enrollment = local.enrollment,
                 lastReport = local.lastReport, revoked = local.revoked, capabilities = found,
             )
         }
@@ -167,6 +172,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             refresh()
             state.update { it.copy(checking = false, checkError = error) }
+            if (state.value.enrollment != null && !state.value.revoked) report(quiet = true)
+        }
+    }
+
+    fun drill() {
+        if (state.value.drill.running) return
+        state.update { it.copy(drill = DrillView(running = true, last = it.drill.last)) }
+        viewModelScope.launch(Dispatchers.IO) {
+            val error = try {
+                Drill(getApplication()).run { result, total ->
+                    state.update { it.copy(drill = it.drill.copy(shown = it.drill.shown + result, total = total)) }
+                    // Slow enough to follow with the eyes. The rules need no time.
+                    Thread.sleep(350)
+                }
+                null
+            } catch (e: Exception) {
+                "The drill failed: ${e.javaClass.simpleName}. It says nothing about the protection."
+            }
+            refresh()
+            state.update { it.copy(drill = DrillView(last = it.drill.last, error = error)) }
             if (state.value.enrollment != null && !state.value.revoked) report(quiet = true)
         }
     }

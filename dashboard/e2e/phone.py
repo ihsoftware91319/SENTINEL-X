@@ -38,6 +38,12 @@ client.send("PUT", "capabilities", {"agent_version": "0.7.0", "capabilities": [
         "phase": "off", "sound": True, "last": {
             "from": "2026-12-23T06:00:00Z", "to": "2026-12-23T08:30:00Z", "ended": "unlocked",
             "battery_from": 90, "battery_to": 86, "charged": False, "alarms": 1}}},
+    {"key": "agent.drill", "status": "AVAILABLE", "detail": "Stand-in.", "data": {
+        "at": now, "warnings": [], "left": [], "results": [
+            {"id": "spy_app", "name": "A hidden app that reads your messages and listens",
+             "outcome": "caught", "detail": "Stand-in."},
+            {"id": "tag", "name": "A hidden AirTag travels with you", "outcome": "missed",
+             "detail": "Bluetooth is off, so tags cannot be heard.", "fix": "BLUETOOTH"}]}},
 ]})  # fmt: skip
 client.send("POST", "heartbeat", {"battery_percent": 80})
 client.send("POST", "events", {"events": [{

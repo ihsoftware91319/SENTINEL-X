@@ -239,7 +239,11 @@ F = [
     ("drill-computer", "drill", "Attack drill on a computer", "LIMITED", "PARTIAL", "agent.drill", None,
      ("Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and "
      "it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested "
-     "on Windows Server, not yet on the laptop.")),
+     "on Windows Server and the laptop.")),
+    ("drill-phone", "drill", "Attack drill on the phone", "LIMITED", "PARTIAL", None, "agent.drill",
+     ("Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular "
+     "rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or "
+     "its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PARTIAL", "system.info", "system.info",
      ("Findings, changes, your decisions and sign-ins to the dashboard in one order, up to 90 days back, with the times "
      "in which a device was silent. A phone sends findings but no list of changes. Tested on Linux and Windows Server, "

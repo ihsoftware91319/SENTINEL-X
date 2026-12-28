@@ -67,6 +67,17 @@ Off until you turn it on under **Around**. It goes on when the app is closed, an
 | From Android 11 on, open the app after a restart | Only then may it look around again |
 | It uses battery | About every 10 minutes it searches for some seconds. How much that costs on an Infinix is not measured. |
 
+## Attack drill
+
+Open **Safety**, then **Attack drill**, then **Start the drill**. It takes about 15 seconds.
+
+- It imitates 20 attacks: apps, Wi-Fi, tracking tags, and theft. Nothing is installed, sent or changed, and no alarm sounds.
+- Orange is missed for now, because something is off or the lookout is still learning. A button leads to the switch.
+- Red gets past in any case, and the drill says what helps instead.
+- At the end one notification must arrive. If it does not, a real warning would not reach you either.
+- It tests how the phone judges, not whether its radio hears a real tag or its sensor feels a real thief. For that, try the guard
+  yourself, and carry a tag of somebody who agrees.
+
 ## Build and install
 
 With JDK 17 or newer and the Android SDK, and the phone connected with USB debugging on:

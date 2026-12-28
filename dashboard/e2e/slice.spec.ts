@@ -693,6 +693,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   await test.step("an attack drill shows what was noticed and what was missed", async () => {
     await page.goto(`${base}/m/drill`);
     await expect(page.getByText("No drill has run on E2E machine yet")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Missed on Stand-in phone" })).toContainText("Bluetooth is off, so tags cannot be heard.");
     const local = await run(join(bin, "sentinel-agent"), ["drill"], { env: agentEnv() });
     expect(local.stdout).toContain("Everything the drill made is removed again.");
     const missed = page.getByRole("list", { name: "Missed on E2E machine" });

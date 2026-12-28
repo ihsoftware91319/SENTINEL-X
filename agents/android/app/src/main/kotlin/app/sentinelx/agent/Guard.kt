@@ -45,7 +45,29 @@ class Alerts(private val context: Context) {
         return true
     }
 
+    /** The end of an attack drill, on the same way as a real warning. False when it did not arrive on the screen. */
+    @SuppressLint("MissingPermission") // allowed() is false without it.
+    fun drill(text: String): Boolean {
+        if (!allowed()) return false
+        val open = PendingIntent.getActivity(
+            context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE,
+        )
+        manager.notify(
+            DRILL,
+            NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_shield).setContentTitle("The attack drill is over").setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(open).setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH).build(),
+        )
+        // Android shows it a moment later.
+        repeat(20) {
+            if (manager.activeNotifications.any { it.id == DRILL }) return true
+            Thread.sleep(100)
+        }
+        return false
+    }
+
     private companion object {
+        const val DRILL = 4
         const val CHANNEL = "findings"
     }
 }

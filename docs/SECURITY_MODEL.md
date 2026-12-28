@@ -21,7 +21,7 @@
 | Changes to a computer | Fixed list, fixed policy, one approval per change, signed, one hour, checked again by the agent |
 | Checks without the backend | The agent judges, records and alerts by itself. A false or silent backend cannot stop that. |
 | Watched files | Off until you choose folders on the computer itself. Read only. Names and contents stay there; the backend gets counts and neutral labels. |
-| Attack drill | Started only by you on the computer. Harmless things of its own, removed again. No protection is turned off, nobody is contacted. Malware cannot hide behind its name, because such findings still alert. |
+| Attack drill | Started only by you on the computer. Harmless things of its own, removed again. No protection is turned off, nobody is contacted. Malware cannot hide behind its name, because such findings still alert. On the phone it works on a copy in memory and records no finding. |
 | Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |

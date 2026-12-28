@@ -92,6 +92,8 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
     val near by around.view.collectAsStateWithLifecycle()
     var at by rememberSaveable { mutableStateOf(Stop.AROUND) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var drill by rememberSaveable { mutableStateOf(false) }
+    fun go(stop: Stop) { at = stop; drill = false }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -105,10 +107,10 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
         }
     }
     val scroll = rememberScrollState()
-    LaunchedEffect(at, near.search == null) { scroll.scrollTo(0) }
+    LaunchedEffect(at, drill, near.search == null) { scroll.scrollTo(0) }
     // The search uses the radio at full power, so it does not outlive a look away.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { around.stopSearch() }
-    BackHandler(at != Stop.AROUND || near.search != null) { if (at == Stop.AROUND) around.stopSearch() else at = Stop.AROUND }
+    BackHandler(drill || at != Stop.AROUND || near.search != null) { if (drill) drill = false else if (at == Stop.AROUND) around.stopSearch() else at = Stop.AROUND }
     val open = ui.events.filter { it.open }
     val checked = ui.checked
     val shield = when {
@@ -123,17 +125,18 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (at != Stop.AROUND) Island(at, shield, open.size) { at = it }
+                if (drill) Spacer(Modifier.statusBarsPadding().height(56.dp))
+                else if (at != Stop.AROUND) Island(at, shield, open.size) { at = it }
                 else if (near.search == null) Sea(near.things, near.scanning, chosen) { chosen = it.id }
                 else Spacer(Modifier.statusBarsPadding().height(56.dp))
                 Column(
                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(22.dp, 4.dp, 22.dp, 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    when (at) {
+                    if (drill) DrillPage(ui.drill, model::drill, ::go) else when (at) {
                         Stop.AROUND -> Around(near, chosen, open.size, actions, { LookoutPart(ui.lookout, near.net, lookout, ui.events.filter { it.rule == "tag.follows" && !it.open }.mapNotNull(Event::tagAddress).toSet()) }) { at = Stop.SAFETY }
-                        Stop.ISLAND -> Home(ui, model, open) { at = it }
-                        Stop.SAFETY -> Safety(ui, model) { tag -> at = Stop.AROUND; around.search(tag) }
+                        Stop.ISLAND -> Home(ui, model, open, { drill = true }) { at = it }
+                        Stop.SAFETY -> Safety(ui, model, { drill = true }) { tag -> at = Stop.AROUND; around.search(tag) }
                         Stop.GUARD -> GuardTab(ui, model)
                         Stop.APPS -> Apps(ui)
                         Stop.LAPTOP -> Laptop(ui, model)
@@ -153,7 +156,7 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
                     .background(Brush.verticalGradient(0.6f to base, 1f to Color.Transparent)).statusBarsPadding().height(12.dp),
             )
         }
-        Horizon(at) { at = it }
+        Horizon(at, ::go)
     }
 }
 
@@ -184,7 +187,7 @@ private fun Horizon(at: Stop, go: (Stop) -> Unit) {
 // --- Island -------------------------------------------------------------------------------
 
 @Composable
-private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, go: (Stop) -> Unit) {
+private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, drill: () -> Unit, go: (Stop) -> Unit) {
     val checked = ui.checked
     Text(status(ui, open), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
     ui.checkError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -201,6 +204,7 @@ private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, go: (Stop
             if (!watch.on) "The anti-theft guard is off" else watch.estimate?.holder?.text ?: "The anti-theft guard is on",
             if (watch.on && watch.estimate != null) "${watch.estimate.confidence} of 100, an estimate" else null,
         ) { go(Stop.GUARD) }
+        Line("Attack drill", ui.drill.last?.let { "${it.summary.trimEnd('.')}, ${ago(it.at)}" } ?: "See what this phone would notice, and what not", go = drill)
         ui.apps?.let { apps ->
             Line("${apps.size} ${if (apps.size == 1) "app" else "apps"} added by you", "${apps.count { it.origin == Origin.OUTSIDE }} not from a known store") { go(Stop.APPS) }
         }
@@ -270,7 +274,7 @@ internal fun Context.openSettings(action: String, app: String? = null) {
 // --- Safety -------------------------------------------------------------------------------
 
 @Composable
-private fun Safety(ui: UiState, model: MainViewModel, find: (Thing) -> Unit) {
+private fun Safety(ui: UiState, model: MainViewModel, drill: () -> Unit, find: (Thing) -> Unit) {
     val open = ui.events.filter { it.open }.sortedBy { it.level != Level.SUSPICIOUS.key }
     val quiet = ui.events.filterNot { it.open }
     val checked = ui.checked
@@ -292,6 +296,11 @@ private fun Safety(ui: UiState, model: MainViewModel, find: (Thing) -> Unit) {
     }
     FilledTonalButton({ model.check() }, enabled = !ui.checking) { Text(if (ui.checking) "Checking…" else "Check now") }
     if (!ui.alertsAllowed) AllowAlerts(model)
+    Part {
+        Text("Would this phone notice an attack?", style = MaterialTheme.typography.titleMedium)
+        Soft(ui.drill.last?.let { "Last drill ${ago(it.at)}: ${it.summary}" } ?: "A drill imitates attacks without doing any harm, and shows what is noticed and what is missed.")
+        FilledTonalButton(drill) { Text("Attack drill") }
+    }
     open.forEach { Finding(it, checked, model, find) }
     BackgroundNote()
     Soft("These are fixed rules about where apps came from and what they may do. They do not look inside apps, so keep Google Play Protect on.")
@@ -532,7 +541,7 @@ private val NAMES = mapOf(
     "system.info" to "System information", "security.config" to "Security settings", "identity.key" to "Device key protection",
     "biometric.prompt" to "Biometrics", "sensors.motion" to "Motion sensors", "sensors.registry" to "Sensor list",
     "presence.estimate" to "Owner presence", "theft.guard" to "Anti-theft guard",
-    "around.lookout" to "Lookout", "bluetooth.companion" to "Bluetooth", "location.gps" to "GPS", "telephony.sim" to "SIM", "notifications.post" to "Notifications",
+    "around.lookout" to "Lookout", "agent.drill" to "Attack drill", "bluetooth.companion" to "Bluetooth", "location.gps" to "GPS", "telephony.sim" to "SIM", "notifications.post" to "Notifications",
     "guard.local" to "Checks on this phone", "apps.inventory" to "Installed apps", "net.vpn" to "Connection monitoring",
     "net.usage" to "Traffic counters", "power.battery" to "Battery",
 )

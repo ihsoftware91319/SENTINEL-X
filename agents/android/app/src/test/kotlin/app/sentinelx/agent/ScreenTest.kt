@@ -397,3 +397,54 @@ class LookoutFindingScreenTest : ScreenTest() {
         waitFor("Listening for AirTag")
     }
 }
+
+/** The drill from the start to its result, on a phone where nothing is turned on yet. */
+class DrillScreenTest : ScreenTest() {
+    @Test
+    fun showsWhatGetsPast() {
+        ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Island").performClick()
+        waitFor("See what this phone would notice, and what not")
+        compose.onNodeWithText("Attack drill").performScrollTo().performClick()
+        waitFor("Nothing is installed, sent or changed")
+        shot("android-drill-start")
+        compose.onNodeWithText("Start the drill").performScrollTo().performClick()
+        waitFor("An app that pretends to be a part of Android")
+        shot("android-drill-running")
+        waitFor("Run it again")
+        waitFor("Missed for now")
+        waitFor("Missed in any case")
+        waitFor("A bad app that came from Google Play")
+        waitFor("The lookout is off, so nothing looks for this")
+        shot("android-drill")
+        compose.onNodeWithText("Missed in any case").performScrollTo()
+        shot("android-drill-missed")
+        compose.onNodeWithText("Noticed (5), show").performScrollTo().performClick()
+        waitFor("It said: the made-up one has no icon but may use sensitive data")
+        // One explanation and one button for everything that the same switch would change.
+        compose.onAllNodesWithText("Open Guard").assertCountEquals(1)
+        compose.onNodeWithText("Open Guard").performScrollTo().performClick()
+        waitFor("Anti-theft is off")
+        compose.onNodeWithText("Safety").performClick()
+        waitFor("Last drill just now: 5 of 20 imitated attacks noticed, 15 missed.")
+    }
+}
+
+/** The ring on a phone where everything is on, with made-up days behind it. */
+class DrillPictureTest : ScreenTest() {
+    @Test
+    fun showsAFullRing() {
+        val owner = ActivityScenario.launch(ComponentActivity::class.java)
+        val now = System.currentTimeMillis()
+        val report = DrillReport(now, drill(DrillTest.eyes(now), now), emptyList())
+        val asked = mutableListOf<Stop>()
+        owner.onActivity { activity ->
+            activity.setContent {
+                Look { Surface { Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 24.dp), Arrangement.spacedBy(16.dp)) { DrillPage(DrillView(last = report), {}) { asked += it } } } }
+            }
+        }
+        waitFor("14 of 20")
+        compose.onAllNodesWithText("Missed for now").assertCountEquals(0)
+        shot("android-drill-full")
+    }
+}

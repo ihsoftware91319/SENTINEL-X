@@ -112,6 +112,10 @@
 
 - [x] Encoded PowerShell commands are noticed while they run, without keeping any command
 
+## Done in 0.20.0
+
+- [x] An attack drill on the phone, which also shows what is switched off
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -129,6 +133,7 @@
 - [ ] On the Infinix: move the guarded phone with the screen off, and hear the alarm
 - [ ] On the Infinix: compare the look around with what you know is there, such as a real camera, headphones and the TV
 - [ ] On the Infinix: keep the lookout on for two days. Note the battery used, false warnings, and whether a visitor's phone is noticed
+- [ ] On the Infinix: run the attack drill, once now and once after the lookout has learned for a day with Bluetooth on
 - [ ] On the Infinix: carry a tracking tag of somebody else, with their consent, through three places
 - [ ] See whether the Qube appears among the paired devices and whether connecting is noticed
 - [ ] On the Windows 10 laptop: run `watch test`, turn `watch on`, and use the laptop for a few days without
@@ -163,7 +168,8 @@ phase 7), so the order is:
 8. **One-click start.** Built in 0.15.0, still to be tried on the Windows 10 laptop. The owner moved it ahead of the vault
    on 2026-12-26.
 9. **Lookout on the phone.** Built in 0.16.0, still to be tried on the Infinix. The owner chose it ahead of the vault on 2026-12-27.
-10. **Attack drill.** Built in 0.17.0 for computers, and it ran on the Windows 10 laptop. Missing: a drill for the phone.
+10. **Attack drill.** Built in 0.17.0 for computers, and it ran on the Windows 10 laptop. The one for the phone was built in 0.20.0,
+    still to be tried on the Infinix.
     One gap it showed, programs that start with Windows from an ordinary folder, was closed in 0.18.0 for programs without a signature.
     Another, encoded PowerShell commands, was closed in 0.19.0 for those that run when the agent looks.
 11. **The vault.** Not started.
