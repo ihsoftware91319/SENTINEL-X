@@ -55,6 +55,10 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         check("telephony.sim") { sim() },
         check("notifications.post") { notifications() },
         check("guard.local") { guard() },
+        check("agent.drill") {
+            DrillState(context).last?.let { result(Status.AVAILABLE, it.summary, it.toJson()) }
+                ?: result(Status.NOT_TESTED, "No attack drill has run on this phone yet.")
+        },
         check("apps.inventory") { apps() },
         check("net.vpn") {
             if (Build.VERSION.SDK_INT >= 29) result(Status.PERMISSION_REQUIRED, "You must approve the local VPN when that module is built.")

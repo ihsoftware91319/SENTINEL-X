@@ -27,7 +27,7 @@
 | Malware that starts with Windows | Rules on folders and commands, and on new entries without a valid signature | Yes, with made-up lists, and with real files and entries on Windows Server | Signed programs, a file swapped under a known entry, entries older than the first look, and up to 15 minutes delay |
 | A hidden PowerShell command | A look at the commands of PowerShell once a minute | Yes, with a harmless real one on Windows Server | What ends within a minute, commands hidden in other ways, and those of other accounts without administrator rights |
 | Ransomware on the computer | Warning after about ten files, on the computer itself | Yes, with made-up files, never with real ransomware | The first files, and the limits in the security model. Keep a backup that is not plugged in. |
-| A protection that quietly does not work | The attack drill, which shows misses too | Yes, on Windows Server | Attacks it does not imitate |
+| A protection that quietly does not work | The attack drill, which shows misses too | Yes, on Windows Server and emulated phones | Attacks it does not imitate. On the phone, a radio or sensor that hears nothing |
 | A program listens or watches secretly | Notice of a first or odd use, from Windows' record | Yes, with made-up entries | Programs that bypass or erase the record, and websites inside the browser |
 | Names of private files reach the backend or the online AI | Rules get neutral labels and counts only | Yes | Labels show that you watch, say, Documents |
 | A compromised device hides or floods events | At most 500 open events per device | Yes | A device can always leave things out |

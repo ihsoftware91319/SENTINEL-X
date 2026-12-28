@@ -145,7 +145,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Attack drill on a computer | Implement with limitations | Partly working | Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server, not yet on the laptop. |
+| Attack drill on a computer | Implement with limitations | Partly working | Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server and the laptop. |
+| Attack drill on the phone | Implement with limitations | Partly working | Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix. |
 
 ## Digital Forensics
 

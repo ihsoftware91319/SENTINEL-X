@@ -30,10 +30,10 @@ function Group({ report, outcome, device }: { report: DrillReport; outcome: Outc
   );
 }
 
-function Computer({ d, now }: { d: Device; now: number }) {
-  const report = drillReport(d);
-  if (report === "old") return <Empty title={`The agent on ${d.name} is too old for this`}>Update SENTINEL X on this computer first.</Empty>;
-  if (!report) return <Empty title={`No drill has run on ${d.name} yet`}>So nothing is known here about what it would notice. Start one on that computer with the command below.</Empty>;
+function Drilled({ d, now }: { d: Device; now: number }) {
+  const report = drillReport(d), phone = d.platform === "android";
+  if (report === "old") return <Empty title={`The ${phone ? "app" : "agent"} on ${d.name} is too old for this`}>{phone ? "Install the new app on this phone first." : "Update SENTINEL X on this computer first."}</Empty>;
+  if (!report) return <Empty title={`No drill has run on ${d.name} yet`}>So nothing is known here about what it would notice. {phone ? "Start one in the app, under Safety." : "Start one on that computer with the command below."}</Empty>;
   const { caught, missed, stopped } = report.results, tried = caught.length + missed.length + stopped.length;
   return (
     <section aria-label={`Drill on ${d.name}`} className="px-4 sm:px-5">
@@ -53,15 +53,14 @@ function Computer({ d, now }: { d: Device; now: number }) {
 
 export function AttackDrill({ devices }: { devices: Device[] }) {
   const now = useNow();
-  const computers = devices.filter((d) => d.platform !== "android");
   return (
     <div className="space-y-12">
-      {computers.length === 0 && <Empty title="No computer is enrolled">Enroll one in the Device Manager.</Empty>}
-      {computers.map((d) => <Computer key={d.id} d={d} now={now} />)}
+      {devices.length === 0 && <Empty title="No device is enrolled">Enroll one in the Device Manager.</Empty>}
+      {devices.map((d) => <Drilled key={d.id} d={d} now={now} />)}
       <div className="max-w-[72ch] space-y-3 px-4 text-soft sm:px-5">
         <h2 className="text-lg font-medium text-ink">Start a drill</h2>
-        <p>Only you can start it, on the computer itself. In Git Bash, in the project folder: <Command>drill</Command></p>
-        <p>It makes harmless files, programs and startup entries of its own, looks at them with the same checks and rules as always, and removes them again. Your files and your protection are not touched.</p>
+        <p>Only you can start it, on the device itself. On the phone: open the app, then Safety, then Attack drill. On a computer: in Git Bash, in the project folder: <Command>drill</Command></p>
+        <p>On a computer it makes harmless files, programs and startup entries of its own, looks at them with the same checks and rules as always, and removes them again. Your files and your protection are not touched. On the phone it installs nothing: it adds made-up attacks to a copy of what the app knows, and the same rules as always judge them.</p>
         <p>With <Command>drill --virus</Command> Microsoft Defender also gets the official test virus, a text that every antivirus knows. Defender then shows a warning and keeps it in its history.</p>
         <p className="text-sm text-faint">Being noticed here is no promise. Real attacks come in more forms than these. If a regular check happens to run during a drill, the Threat Center shows an event that begins with “Drill”. Mark it as expected.</p>
       </div>

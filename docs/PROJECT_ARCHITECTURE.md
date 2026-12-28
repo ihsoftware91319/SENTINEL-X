@@ -180,6 +180,17 @@ flowchart LR
 | The result is sent as the capability `agent.drill` | Only the last drill counts, so no table is needed |
 | No open port, wrong password, camera use or switched off protection | Imitating these would be the real thing. The result lists them as not tried. |
 
+On the phone, `Drill.kt` adds each attack to a copy of the real app list, the lookout's memory and the SIM state, and hands it to the
+regular rules.
+
+| Decision | Reason |
+|---|---|
+| Made-up readings instead of made-up apps, networks and tags | Android installs nothing without a dialog, and a phone cannot hear its own tag |
+| The real memory of the lookout is used, as a copy | A lookout that still learns must show as a gap, and the drill must not teach it anything |
+| A sense that is off is a miss, not "not tried" | A real attack would pass at that moment |
+| Known gaps name no switch, also while something is off | Turning it on would not close them |
+| The last step is a real notification | Whether a warning reaches the screen is part of the protection |
+
 ## Privacy Guard
 
 `privacy.py` reads the registry key `CapabilityAccessManager\ConsentStore`, for the computer and for the account.

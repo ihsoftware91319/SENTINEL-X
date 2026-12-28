@@ -66,6 +66,19 @@ class LookoutOnDeviceTest {
         assertTrue("$rules", "wifi.router_changed" in rules)
         val notes = context.getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }
         assertTrue("$notes", 3 in notes && 1 in notes)
+
+        // The drill, on what this phone really knows. It must not change any of it.
+        val (memory, events) = state.memory to History.of(context).events()
+        val report = Drill(context).run()
+        say("Drill: ${report.summary} ${report.warnings} ${report.results.filter { it.outcome != Outcome.CAUGHT }}")
+        val outcome = report.results.associate { it.id to it.outcome }
+        listOf("spy_app", "screen_app", "certificate", "wifi_stranger", "wifi_router", "wifi_open_copy").forEach { assertEquals(it, Outcome.CAUGHT, outcome[it]) }
+        listOf("store_app", "wifi_closed_copy", "tag").forEach { assertEquals(it, Outcome.MISSED, outcome[it]) }
+        assertEquals("the phone has no Bluetooth", Fix.BLUETOOTH, report.results.single { it.id == "tag" }.fix)
+        assertTrue("its notification arrived", report.warnings.none { "did not show" in it })
+        assertEquals("the lookout keeps what it knew", memory, state.memory)
+        assertEquals("nothing was recorded", events, History.of(context).events())
+
         LookoutService.turnOff(context)
         scanner.remember(net, false)
         screen.close()

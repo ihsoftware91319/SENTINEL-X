@@ -260,7 +260,7 @@ export type Outcome = (typeof OUTCOMES)[number];
 export interface Imitation { id: string; name: string; detail: string }
 export interface DrillReport { at: string; warnings: string[]; left: string[]; results: Record<Outcome, Imitation[]> }
 
-/** The last attack drill on a computer. "old" for an agent that has none, null when none has run. */
+/** The last attack drill on a device. "old" for an agent or app that has none, null when none has run. */
 export function drillReport(device: Device): DrillReport | "old" | null {
   const found = device.capabilities.find((c) => c.key === "agent.drill");
   if (!found) return "old";

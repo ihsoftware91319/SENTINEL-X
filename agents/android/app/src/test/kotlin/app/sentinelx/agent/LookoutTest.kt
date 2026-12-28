@@ -213,6 +213,21 @@ class LookoutOnAndroidTest {
         assertTrue(state.memory.homes.isEmpty() && !state.on)
     }
 
+    /** Written down by app 0.16.0. An update must not make the phone learn again who belongs to its home. */
+    @Test
+    fun stillReadsWhatAnOlderAppNoted() {
+        val old = """{"salt":"00ff","secured":["abc"],"listenedAt":5,"listenedIn":3,"here":3,"joined":{"name":"Maple","lock":"GOOD"},
+            "spots":[{"at":3,"marks":["m1","m2","m3"]}],"trails":[{"address":"AA","name":"AirTag","from":3,"to":5,"spots":[3]}],
+            "homes":[{"name":"Maple","since":$START,"doors":{"02:00:00:00:00:01":"a4:11:22:33:44:01"},"devices":[
+            {"mac":"a4:11:22:33:44:01","ip":"192.168.1.1","name":"","kind":"OTHER","from":$START,"to":$START}]}]}"""
+        app.getSharedPreferences("lookout", 0).edit().putBoolean("on", true).putString("memory", old).commit()
+        assertTrue(state.on)
+        val home = state.memory.home("Maple")!!
+        assertEquals(START + DAY, home.learnedAt)
+        assertEquals("a4:11:22:33:44:01", home.devices.single().mac)
+        assertEquals(state.memory, Memory.of(state.memory.toJson()))
+    }
+
     @Test
     fun warnsOfAnOpenWifiAndSaysWhatItCannotSee() = runBlocking(Dispatchers.IO) {
         join("Corner Cafe", "[ESS]")

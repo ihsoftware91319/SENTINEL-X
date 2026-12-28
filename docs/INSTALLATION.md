@@ -138,6 +138,8 @@ Off until you choose folders. This takes Desktop, Documents and Pictures, wherev
 
 ## Attack drill
 
+For the phone, see [ANDROID_SETUP.md](ANDROID_SETUP.md#attack-drill). On a computer:
+
 ```bash
 .venv/Scripts/sentinel-agent drill
 ```

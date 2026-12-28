@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.20.0 (unreleased)
+
+An attack drill for the phone. Install the new app over the old one: the lookout keeps what it has learned. The computer works without
+an update, but only after one does its dashboard show the phone's result.
+
+- Attack drill, under Safety and on the Island: imitates 20 attacks through apps, Wi-Fi, tracking tags and theft, and shows which
+  were noticed and which got past.
+- It installs nothing, sends nothing and sounds no alarm. It adds made-up attacks to a copy of what the phone knows at that moment,
+  and the same rules as always judge them.
+- What is switched off counts as missed, with a button that leads to the switch. So does a stranger on your Wi-Fi while the lookout is still learning.
+- Six attacks get past in any case, such as a bad app from Google Play or a tag that changes its address. The drill says why.
+- It ends with a real notification, and says so if Android did not show it.
+- The Attack Drill page of the dashboard shows phones too.
+
 ## 0.19.0 (unreleased)
 
 PowerShell commands that hide what they do are noticed while they run. Update the computer with "Update SENTINEL X" in the
