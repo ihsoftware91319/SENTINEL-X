@@ -20,7 +20,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Calm mode and sounds | Implement now | Partly working | Needs the dashboard to be open. Sounds are off by default. Not yet tried on the laptop. |
 | Ask bar | Implement now | Partly working | Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop. |
 
-## Device Intelligence
+## Capability Center
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
@@ -74,14 +74,15 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Data breach checks | Implement with limitations | Partly working | Says whether a password is in a known leak. Only 5 of 40 characters of its fingerprint leave the browser. Watching an email address needs a paid key, so it is not built. Tested against a stand-in, not yet with the real service. |
 | Investigation workspace | Implement now | Partly working | One incident with its evidence, what happened around it, notes and the AI. Not yet tried on the laptop. |
 
-## Biometric Security
+## Biometric Security Center
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
+| What the devices report | Implement now | Partly working | Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told. |
 | Biometric app gate | Implement with limitations | Not built yet | The OS returns only success or failure. Templates are never available to apps. |
 | Device unlock events | Implement with limitations | Not built yet | Failed unlock counts need the device admin role. |
 
-## Sensor Intelligence
+## Sensor Fusion Studio
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
@@ -117,7 +118,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | SIM change notice | Implement with limitations | Partly working | Notices a card taken out, put in, or from another operator. Android hides which card it is, so another card of the same operator is not noticed. Tested with made-up cards only. |
 | Device location | Implement with limitations | Not built yet | Needs location permission, power and a connection. Left out until you decide on it. |
 
-## Application Security
+## Application Intelligence
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|

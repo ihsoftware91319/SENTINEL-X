@@ -353,6 +353,31 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await shot(page, "27-command-center");
   });
 
+  await test.step("posture, capabilities, programs, sensors and biometrics put the reports together", async () => {
+    await page.goto(`${base}/posture`);
+    await expect(page.getByRole("region", { name: "In one sentence" })).toContainText(/protections? (is|are) off that should be on/);
+    const phone = page.getByRole("region", { name: "Stand-in phone" });
+    await expect(phone.getByText("Screen lock", { exact: true })).toBeVisible();
+    await expect(page.getByText("With it, a stolen password is not enough to get in.")).toBeVisible();
+    await shot(page, "78-posture");
+    await page.goto(`${base}/devices`);
+    await page.getByRole("button", { name: "Available", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Capability matrix" }).last().getByRole("rowheader").first()).toBeVisible();
+    await shot(page, "79-capabilities");
+    await page.goto(`${base}/m/apps`);
+    const pc = page.getByRole("region", { name: "Stand-in PC", exact: true });
+    await pc.getByRole("button", { name: /^Connected \(/ }).click();
+    await expect(pc.getByRole("list", { name: "Running programs" }).getByText(/^Connected to /).first()).toBeVisible();
+    await expect(page.getByText("The list of apps stays on the phone")).toBeVisible();
+    await shot(page, "80-programs");
+    await page.goto(`${base}/m/sensors`);
+    await expect(page.getByRole("list", { name: "Weight of each sign" }).getByRole("listitem")).toHaveCount(4);
+    await shot(page, "81-signals");
+    await page.goto(`${base}/m/biometric`);
+    await expect(page.getByText("No fingerprint, face or voice is ever read, stored or sent.")).toBeVisible();
+    await shot(page, "82-biometrics");
+  });
+
   await test.step("flying in, asking, and flying out again", async () => {
     await page.goto(base);
     const panel = page.getByRole("complementary", { name: "Details" }), trail = page.getByRole("navigation", { name: "Where you are" });
@@ -724,15 +749,15 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(37);
+    expect(await links.count()).toBe(38);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 37; n++) {
+    for (let n = 0; n < 38; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-      if (["Smartwatch Integration", "Device Intelligence", "Settings"].includes(name)) await shot(page, `06-${name}`);
+      if (["Smartwatch Integration", "Settings"].includes(name)) await shot(page, `06-${name}`);
     }
   });
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.28.0 (unreleased)
+
+The screens that were still missing.
+
+- Security Posture, under Threats: which protections are on, which are off, and what to do about each, for every device and for
+  SENTINEL X itself. In words, without a score.
+- Application Intelligence, under Programs: each running program once, with who it talks to, whether it starts by itself and whether it
+  used the camera or microphone. What was installed, updated or removed stands below.
+- Capability Center, under Devices: what you can still allow, and what a device can never do.
+- Sensor Fusion Studio, under You: what each sensor of the phone can tell, and how the signs add up.
+- Biometric Security Center, under You: what your devices report, and what no program ever gets.
+- `scripts/measure.py` measures how fast it answers with 90 days of records, and whether its memory grows.
+
 ## 0.27.0 (unreleased)
 
 Stronger locks. Update with "Update SENTINEL X" in the Start menu. The first start takes a little longer, because it encrypts what is there.

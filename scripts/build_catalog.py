@@ -23,7 +23,7 @@ MODULES = [
         "Command Center",
         "Your devices, their protection and their connections as islands, or ask.",
     ),
-    ("devices", "Device Intelligence", "What each enrolled device is and can do."),
+    ("devices", "Capability Center", "What each enrolled device is and can do."),
     ("android", "Android Security", "Security posture of enrolled Android phones."),
     ("windows", "Windows Security", "Processes, services, startup and Defender state."),
     ("network", "Network Radar", "Live connections, attribution and discovery."),
@@ -32,8 +32,16 @@ MODULES = [
         "Threat Center",
         "What the detection rules found, why it matters and what to do.",
     ),
-    ("biometric", "Biometric Security", "Biometric gates for sensitive actions."),
-    ("sensors", "Sensor Intelligence", "Sensor inventory and fused motion signals."),
+    (
+        "biometric",
+        "Biometric Security Center",
+        "Fingerprint and face, handled by the device alone.",
+    ),
+    (
+        "sensors",
+        "Sensor Fusion Studio",
+        "What the sensors can tell, and what they add up to.",
+    ),
     (
         "presence",
         "Owner Presence",
@@ -45,7 +53,11 @@ MODULES = [
         "Anti-Theft",
         "An alarm when your guarded phone is moved, and SIM changes.",
     ),
-    ("apps", "Application Security", "Installed apps, permissions and changes."),
+    (
+        "apps",
+        "Application Intelligence",
+        "What runs, connects, starts by itself and changes.",
+    ),
     ("firewall", "Firewall", "Windows Defender Firewall rules with approval."),
     (
         "files",
@@ -178,6 +190,8 @@ F = [
     ("emergency", "firewall", "Emergency: cut off the internet", "NOW", "PARTIAL", "firewall.manage", None,
      ("Two rules in Windows Firewall, after your password. The home network stays open. The rules were tried on Windows Server "
      "for one program, never yet on a whole computer.")),
+    ("bio-state", "biometric", "What the devices report", "NOW", "PARTIAL", "biometric.hello", "biometric.prompt",
+     "Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told."),
     ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",
      "The OS returns only success or failure. Templates are never available to apps."),
     ("bio-events", "biometric", "Device unlock events", "LIMITED", "PLANNED", None, "security.config",

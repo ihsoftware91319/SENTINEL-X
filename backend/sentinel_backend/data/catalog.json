@@ -7,7 +7,7 @@
   },
   {
    "id": "devices",
-   "name": "Device Intelligence",
+   "name": "Capability Center",
    "summary": "What each enrolled device is and can do."
   },
   {
@@ -32,13 +32,13 @@
   },
   {
    "id": "biometric",
-   "name": "Biometric Security",
-   "summary": "Biometric gates for sensitive actions."
+   "name": "Biometric Security Center",
+   "summary": "Fingerprint and face, handled by the device alone."
   },
   {
    "id": "sensors",
-   "name": "Sensor Intelligence",
-   "summary": "Sensor inventory and fused motion signals."
+   "name": "Sensor Fusion Studio",
+   "summary": "What the sensors can tell, and what they add up to."
   },
   {
    "id": "presence",
@@ -57,8 +57,8 @@
   },
   {
    "id": "apps",
-   "name": "Application Security",
-   "summary": "Installed apps, permissions and changes."
+   "name": "Application Intelligence",
+   "summary": "What runs, connects, starts by itself and changes."
   },
   {
    "id": "firewall",
@@ -584,6 +584,18 @@
     "android": null
    },
    "note": "Two rules in Windows Firewall, after your password. The home network stays open. The rules were tried on Windows Server for one program, never yet on a whole computer."
+  },
+  {
+   "id": "bio-state",
+   "module": "biometric",
+   "name": "What the devices report",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "biometric.hello",
+    "android": "biometric.prompt"
+   },
+   "note": "Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told."
   },
   {
    "id": "bio-gate",

@@ -140,6 +140,11 @@
 
 - [x] Encrypted database and history, a second step at sign-in, and updates that must be signed by GitHub
 
+## Done in 0.28.0 (computer only)
+
+- [x] Screens for the security posture, programs, capabilities, sensors and biometrics
+- [x] A measurement with 90 days of records, and the documents that were missing
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -182,6 +187,7 @@
 - [ ] On the Windows 10 laptop: check an old password under Leak Check
 - [ ] On the Windows 10 laptop: update to 0.27.0, see that everything from before is still there, and that Diagnostics says "encrypted"
 - [ ] On the Windows 10 laptop: turn on the second step under Settings with an authenticator app, sign out, and sign in with a code
+- [ ] On the Windows 10 laptop: open Security Posture and Application Intelligence, and compare them with Windows Security and Task Manager
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -213,8 +219,8 @@ phase 7), so the order is:
 14. **Investigation workspace and AI reports.** Built in 0.25.0, still to be tried on the Windows 10 laptop.
 15. **Emergency, leak check and policies.** Built in 0.26.0, still to be tried on the Windows 10 laptop.
 16. **Stronger locks.** Built in 0.27.0: encryption, a second step at sign-in and checked updates. Still to be tried on the Windows 10 laptop.
-17. **Design pass:** the screens that are still missing. Screens for a
-   new module are built with that module.
+17. **The missing screens.** Built in 0.28.0, still to be tried on the Windows 10 laptop.
+18. **The rest of the phone:** a lock for the app with your fingerprint, more sensors and the phone's own traffic.
 
 ## The whole master plan
 
@@ -247,8 +253,8 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 15. Flagship experiences | Partly | Command Center, Live Map and Network Radar are built. The device page has the hardware, and an incident has a workspace. |
 | 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals, AI answers, search and notices |
 | 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the phone's history by the app itself |
-| 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
-| 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
+| 18. Testing | Partly | Unit, integration, browser, offline, synchronization, and speed with 90 days of records. Missing: runs of several days, and most checks on your own devices |
+| 19. Workflow, phases 1 to 5 | Done | |
 | 19. Phase 6 | Partly | Both built. Android has not run on a real phone. |
 | 19. Phases 7 to 9 | Partly | Threat detection is built. The rest is in the order above. |
 | 20. Documents | Partly | See the table below |
@@ -266,14 +272,14 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | Screen | State | Today |
 |---|---|---|
 | 1. Main Command Center | Done | Everything the plan lists |
-| 2. Security Posture | Partly | "Needs attention" on the Command Center and the Live Map |
+| 2. Security Posture | Built | Every protection in words, without a score, on purpose |
 | 3. Live Activity Feed | Done | The last 24 hours, new records as they arrive |
 | 4. Global Search | Done | Everything stored on the computer. The apps of a phone stay on the phone |
 | 5. Device Manager | Done | |
 | 6. Device Detail | Done | Readings, capabilities and hardware |
 | 7. Hardware Intelligence | Built | Tested on Linux and with sample answers of Windows |
-| 8. Capability Center | Partly | Per device, on its page |
-| 9. Application Intelligence | Partly | Software list for Windows. The app list of a phone is on the phone. |
+| 8. Capability Center | Built | What can be allowed, what is limited, what is impossible |
+| 9. Application Intelligence | Built | For computers. The app list of a phone stays on the phone |
 | 10. Network Radar | Done | Map and table of live connections, for computers |
 | 11. Traffic Inspector | Built | By device and hour, not by program |
 | 12. DNS Intelligence | Built | Without lookups that browsers encrypt themselves |
@@ -283,8 +289,8 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 16. Firewall Control | Done | |
 | 17. Privacy Guard | Done | For computers. Android does not tell which other app uses the camera. Permissions are changed in Windows |
 | 18. Ransomware and File Integrity | Done | Folders are chosen on the computer, not here |
-| 19. Biometric Security Center | Not started | |
-| 20. Sensor Fusion Studio | Partly | Sensor list, and which sensors answered on the phone |
+| 19. Biometric Security Center | Partly | What the devices report. A lock for the phone app is missing |
+| 20. Sensor Fusion Studio | Partly | What each sensor tells and how the signs add up. Turning, light and compass are not used yet |
 | 21. Owner Presence Intelligence | Partly | The state, its confidence and every sign, as last reported. No history |
 | 22. Anti-Theft Command | Partly | State of the guard, the last run and what to review. It is controlled on the phone only |
 | 23. Security Policy Editor | Built | Five fixed policies to switch on or off. Writing your own is not possible, on purpose |
@@ -306,13 +312,13 @@ A screen that is not started has at most a page that says so. None shows made-up
 
 | Document in the plan | State | Today |
 |---|---|---|
-| PROJECT_STATUS.md | Not started | This page holds the same facts |
+| PROJECT_STATUS.md | Done | [PROJECT_STATUS.md](PROJECT_STATUS.md) |
 | FEATURE_COMPATIBILITY.md | Partly | [FEATURE_MATRIX.md](FEATURE_MATRIX.md) and [COMPATIBILITY.md](COMPATIBILITY.md) |
-| ENGINEERING_DECISIONS.md | Partly | "Decisions" in [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md). Missing: rejected approaches. |
+| ENGINEERING_DECISIONS.md | Done | [ENGINEERING_DECISIONS.md](ENGINEERING_DECISIONS.md), with what was rejected |
 | README.md, INSTALLATION.md, API_DOCUMENTATION.md, CHANGELOG.md | Done | |
-| SECURITY.md | Partly | [SECURITY_MODEL.md](SECURITY_MODEL.md) and [THREAT_MODEL.md](THREAT_MODEL.md). Missing: how to report a flaw. |
+| SECURITY.md | Done | [SECURITY.md](../SECURITY.md), [SECURITY_MODEL.md](SECURITY_MODEL.md) and [THREAT_MODEL.md](THREAT_MODEL.md) |
 | TESTING.md | Done | [TESTING_GUIDE.md](TESTING_GUIDE.md) |
-| CONTRIBUTING.md | Not started | |
+| CONTRIBUTING.md | Done | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
 ## Technical debt
 

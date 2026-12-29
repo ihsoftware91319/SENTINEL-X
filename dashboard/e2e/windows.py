@@ -155,8 +155,15 @@ firewall.is_elevated = lambda: True
 runner.detect = detect
 guard.WINDOWS = False  # The real state of this machine is not part of the test.
 inventory.COLLECTORS["connections"] = inventory.Collector(connections, 60)
+inventory.COLLECTORS["processes"] = inventory.Collector(
+    lambda: inventory.Listing([
+        {"key": f"{1000 + n}:0", "name": name, "pid": 1000 + n, "user": "PC#sam".replace("#", "\\"),
+         "path": REAL_PATHS["browser"].replace("#", "\\") if name == "browser.exe" else None,
+         "started_at": START.isoformat(), "memory_bytes": 50_000_000 + n}
+        for n, (name, *_) in enumerate(TALK) if name
+    ], "Stand-in.", "LIMITED"), 60)  # fmt: skip
 guard.COLLECTORS = {
-    k: inventory.COLLECTORS[k] for k in ("firewall", "connections", "privacy")
+    k: inventory.COLLECTORS[k] for k in ("firewall", "connections", "privacy", "processes")
 }
 if sys.platform != "win32":
     inventory.COLLECTORS["firewall"] = inventory.Collector(firewall.firewall, 900)

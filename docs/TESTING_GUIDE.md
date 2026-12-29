@@ -30,6 +30,38 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Speed with 90 days of records
+
+```bash
+.venv/Scripts/python scripts/measure.py
+```
+
+It takes about a minute, in a temporary folder with made-up records. On a Linux server on 2026-12-29, with 74 MB for two computers
+and a browser test running beside it:
+
+| What | Middle of 5 |
+|---|---|
+| Devices, open findings, notices, changes, data used | 10 to 16 ms |
+| One day of readings | 67 ms |
+| Timeline of 30 days | 172 ms |
+| Connections of 3 days | 215 ms |
+| Diagnostics, with the whole audit log | 349 ms |
+| Search in everything | 506 ms |
+| A report from an agent | 12 ms |
+
+Memory stayed at 165 MB over 3,000 reports, about a day of one computer. Not measured: the Windows 10 laptop, and runs of several days.
+
+## Report for 0.28.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 523 passed, 3 skipped (Windows only) | runs in CI |
+| Agent | 224 passed, 37 skipped (Windows only) | runs in CI |
+| Dashboard unit | 76 passed | runs in CI |
+| End to end, with the five new screens | passed | runs in CI |
+
+Not tested: the Windows 10 laptop, and a real phone's sensors on the new screens.
+
 ## Report for 0.27.0
 
 | Suite | Linux | Windows Server |

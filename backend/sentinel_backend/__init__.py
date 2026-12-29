@@ -2,7 +2,7 @@
 
 from importlib.util import find_spec
 
-__version__ = "0.27.0"
+__version__ = "0.28.0"
 
 # Checked here because everything else in this package needs it. After `git pull` alone the code is
 # new while the installed parts are still old.
