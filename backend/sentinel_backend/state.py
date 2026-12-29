@@ -16,6 +16,7 @@ from .services.analyst import Analyst
 from .services.intel import Queue
 from .services.online import Preview
 from .services.ratelimit import RateLimiter
+from .services.vault import Vault
 
 if TYPE_CHECKING:
     from .phone import Door
@@ -50,3 +51,7 @@ class AppState:
     # Held in memory and printed to the console. Proves the person claiming a fresh install
     # controls the machine it runs on. None once an owner exists.
     setup_token: str | None = field(default_factory=lambda: secrets.token_urlsafe(18))
+    vault: Vault = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.vault = Vault(self.settings.data_dir / "vault")

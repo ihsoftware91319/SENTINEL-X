@@ -23,6 +23,7 @@
 | Watched files | Off until you choose folders on the computer itself. Read only. Names and contents stay there; the backend gets counts and neutral labels. |
 | Attack drill | Started only by you on the computer. Harmless things of its own, removed again. No protection is turned off, nobody is contacted. Malware cannot hide behind its name, because such findings still alert. On the phone it works on a copy in memory and records no finding. |
 | Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
+| Vault | Off until you make it. Files and names encrypted on this computer, key only in memory, for one session, 10 minutes after the last use. No name reaches the database, a log or the AI. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
@@ -131,6 +132,14 @@
 - **Reports and evidence files are not encrypted** and name programs, accounts and addresses. Once saved, they are ordinary
   files. The fingerprint shows a later change. It does not show who made it, and it is no legal proof.
 - **A computer's own report has no fingerprint in the audit log,** because it is written without the dashboard.
+- **The vault cannot be opened without its password or code.** There is no back door, so losing both loses the files.
+- **An open vault is open to malware that runs as you.** It could read the key from memory, or the password from the keyboard. Python
+  cannot promise to wipe a key from memory, and Windows may write memory to its page file or hibernation file. BitLocker covers those.
+- **The vault shows how many files it has, their rough sizes and when they were stored.** It does not notice a deleted file, or an older
+  copy put in its place.
+- **Changing the vault password does not change older copies.** They still open with the old password or code.
+- **Originals and downloads are ordinary files.** SENTINEL X does not delete them, and a deleted file can often be restored.
+- **Ransomware can destroy the vault like any other file.** Keep a copy on a drive that is not plugged in.
 - **A backup holds `server.key` next to the database,** so whoever has it can read the API keys.
 
 ## Never collected

@@ -383,6 +383,15 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "report.saved": ["Saved a security report"],
   "evidence.saved": ["Saved an evidence file"],
   "history.deleted": ["Deleted the connection history"],
+  "vault.created": ["Made the vault"],
+  "vault.opened": ["Opened the vault", "Wrong password or code for the vault"],
+  "vault.locked": ["Locked the vault"],
+  "vault.file_added": ["Put a file into the vault"],
+  "vault.file_taken": ["Took a file out of the vault"],
+  "vault.file_deleted": ["Deleted a file in the vault"],
+  "vault.password_changed": ["Changed the vault password"],
+  "vault.recovered": ["Opened the vault with the recovery code and set a new password"],
+  "vault.set_aside": ["Set the vault aside to start a new one"],
 };
 
 const TITLED: Record<string, string> = {

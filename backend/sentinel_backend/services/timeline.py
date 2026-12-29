@@ -101,6 +101,13 @@ _SYSTEM = {
     "device.enroll": "A device was enrolled", "device.revoked": "A device was revoked",
     "device.deleted": "A device and its data were deleted",
     "history.deleted": "The connection history was deleted",
+    "vault.created": "The vault was made", "vault.opened": "The vault was opened",
+    "vault.locked": "The vault was locked", "vault.file_added": "A file was put into the vault",
+    "vault.file_taken": "A file was taken out of the vault",
+    "vault.file_deleted": "A file in the vault was deleted",
+    "vault.password_changed": "The vault password was changed",
+    "vault.recovered": "The vault was opened with its recovery code and got a new password",
+    "vault.set_aside": "The vault was set aside to start a new one",
     "report.saved": "A security report was saved", "evidence.saved": "An evidence file was saved",
 }  # fmt: skip
 _READS = [
@@ -128,6 +135,7 @@ def describe_audit(e: AuditLog) -> tuple[EntryKind, str, str]:
     if denied:
         title = {
             "auth.login": "A sign-in to the dashboard failed",
+            "vault.opened": "The vault stayed shut, because the password or code was wrong",
             "device.enroll": "A device was refused, because its code was not accepted",
         }.get(e.action, f"{title} (refused)")
     elif about := (e.actor_label if e.action == "device.enroll" else d.get("name")):

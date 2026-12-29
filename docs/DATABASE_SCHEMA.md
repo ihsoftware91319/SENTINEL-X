@@ -64,7 +64,9 @@ The agent has its own SQLite file, `history.db`, in its data folder.
 
 Added with the module that needs them, so no empty tables exist: `sensor_inventory`,
 `sensor_events`, `applications`, `application_permissions`, `risk_assessments`,
-`wearable_devices`, `notifications`, `vault_metadata`.
+`wearable_devices`, `notifications`.
+
+The vault has no table on purpose: its folder holds everything, so that a copy of it is complete.
 
 Every table with facts for the screen carries the `evidence` column: `REAL_OBSERVATION`,
 `EXTERNAL_INTEL`, `INFERRED` or `DEMO`. An incident has none: its events carry their own, and the

@@ -14,6 +14,7 @@ import { PhoneGuard } from "@/components/phone-guard";
 import { Forensics } from "@/components/forensics";
 import { PrivacyGuard } from "@/components/privacy-guard";
 import { Reports } from "@/components/reports";
+import { SecureVault } from "@/components/vault";
 import { SensorTable } from "@/components/sensor-table";
 import { sensors } from "@/lib/facts";
 import { useCatalog, useDevices } from "@/lib/hooks";
@@ -69,6 +70,7 @@ function PlainModule({ id }: { id: string }) {
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
       {(id === "presence" || id === "antitheft") && devices.data && <div className="mb-5"><PhoneGuard devices={active} view={id} /></div>}
       {id === "reports" && devices.data && <div className="mb-5"><Reports devices={active} /></div>}
+      {id === "vault" && <div className="mb-5"><SecureVault /></div>}
       {id === "analyst" && <div className="mb-5"><AnalystModule /></div>}
       {listed.map((d) => (
         <div key={d.id} className="mb-5"><Panel title={`Sensors in ${d.name}`} flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel></div>

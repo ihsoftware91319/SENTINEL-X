@@ -165,6 +165,23 @@ Nothing to turn on. While the agent runs, it reads Windows' own record every min
 - To take access away, use Windows: Settings, Privacy, Camera or Microphone. SENTINEL X does not change it.
 - For desktop programs Windows 10 has one switch for all of them together.
 
+## Secure Vault
+
+In the dashboard, open **Files**, then **Secure Vault**.
+
+1. Choose a password of at least 12 characters that you use nowhere else.
+2. Write the recovery code on paper. It is shown once. If you lose both, nobody can open the vault.
+3. Drop files onto the open door. Download one again and look at it before you delete the original yourself.
+
+The vault is the folder `.sentinel-x/vault` in your user folder. Copy it to a USB drive now and then. To open a copy, also without
+the dashboard, with a name for a new folder:
+
+```bash
+.venv/Scripts/sentinel-backend open-vault "E:/vault" my-files
+```
+
+Add `--recovery` to use the recovery code. Restoring a copy: stop SENTINEL X and put the folder back in its place.
+
 ## Threat databases (optional)
 
 1. In the dashboard, open **Threat Center** and scroll to **Threat databases**.
@@ -278,7 +295,7 @@ Environment variables, read at start:
 
 | Task | Command |
 |---|---|
-| Back up while running | `sentinel-backend backup path/to/new-folder` |
+| Back up while running, with the vault | `sentinel-backend backup path/to/new-folder` |
 | Restore | Stop the backend and point `SENTINEL_DATA_DIR` at a copy of the backup |
 | Forgotten password | `sentinel-backend reset-password USERNAME` on the backend computer |
 | Check the audit log | `sentinel-backend verify-audit` |

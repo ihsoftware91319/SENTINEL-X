@@ -15,7 +15,19 @@ from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__, errors
-from .api import actions, agent, analyst, auth, devices, events, incidents, intel, system, timeline
+from .api import (
+    actions,
+    agent,
+    analyst,
+    auth,
+    devices,
+    events,
+    incidents,
+    intel,
+    system,
+    timeline,
+    vault,
+)
 from .config import Settings
 from .db import Database
 from .errors import ApiError
@@ -114,11 +126,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tasks = [
             asyncio.create_task(maintenance.run_forever(state)),
             asyncio.create_task(maintenance.look_up_forever(state)),
+            asyncio.create_task(maintenance.lock_vault_forever(state)),
         ]
         if state.setup_token:
             # Printed, not logged, so it does not end up in a log file.
             print(f"\n  First run. Setup token: {state.setup_token}\n", flush=True)
         yield
+        state.vault.lock()
         await state.analyst.close()
         for task in tasks:
             task.cancel()
@@ -146,6 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         actions,
         analyst,
         timeline,
+        vault,
         system,
     ):
         app.include_router(module.router, prefix="/api/v1")
@@ -168,7 +183,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return dashboard.response("/" + path if path else "/index.html")
 
     # Last added runs first: reject bad Host headers before anything reads the body.
-    app.add_middleware(BodyLimit, max_bytes=settings.max_body_bytes)
+    # Files for the vault are encrypted while they arrive, and counted there.
+    app.add_middleware(
+        BodyLimit, max_bytes=settings.max_body_bytes, streamed={("POST", "/api/v1/vault/files")}
+    )
     app.add_middleware(SecurityHeaders, csp_for=csp_for, tls=settings.tls_enabled)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.host_names)
     return app

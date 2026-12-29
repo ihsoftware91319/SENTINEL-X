@@ -159,7 +159,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Encrypted vault | Implement now | Not built yet | AES-256-GCM. |
+| Encrypted vault on this computer | Implement now | Partly working | Files of up to 2 GB, encrypted with their names (AES-256-GCM). It has a password of its own and a recovery code, and locks after 10 minutes without use. A copy opens without the dashboard. It cannot keep out malware that runs while it is open. Tested on Linux and Windows Server, not yet on the laptop. |
+| Vault on the phone | Implement now | Not built yet | A separate vault in the app, so that the phone needs no computer for it. |
 
 ## AI Analyst
 

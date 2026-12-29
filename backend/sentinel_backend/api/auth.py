@@ -118,6 +118,7 @@ def login(data: LoginIn, request: Request, response: Response, state: State, _: 
 
 @router.post("/auth/logout", tags=["auth"], status_code=204)
 def logout(user: CurrentUser, state: State, response: Response) -> None:
+    state.vault.lock(user.session_id)
     with state.db.write() as db:
         db.execute(delete(UserSession).where(UserSession.id == user.session_id))
         audit.record(db, state.key, user.actor, "auth.logout")

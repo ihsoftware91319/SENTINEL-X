@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.21.0 (unreleased)
+
+An encrypted vault for documents, on the computer. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+The phone app stays at 0.20.0.
+
+- Secure Vault, under Files: drop files of up to 2 GB onto the open door. They are encrypted while they arrive, with their names, and
+  nothing goes to the internet.
+- It has a password of its own, and a recovery code that is shown once. Without both, nobody can open it, SENTINEL X included.
+- It locks after 10 minutes without use, when you sign out, and when SENTINEL X stops. Only the browser that opened it gets in.
+- The audit log and the timeline say that a file was stored, taken out or deleted, never which one.
+- Damaged or shortened files are noticed and not handed out.
+- `sentinel-backend backup` includes the vault, still encrypted. `sentinel-backend open-vault` opens a copy without the dashboard.
+- `reset-password` no longer waits forever in a Git Bash window that cannot hide what you type.
+
 ## 0.20.0 (unreleased)
 
 An attack drill for the phone. Install the new app over the old one: the lookout keeps what it has learned. The computer works without

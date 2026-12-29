@@ -116,6 +116,10 @@
 
 - [x] An attack drill on the phone, which also shows what is switched off
 
+## Done in 0.21.0 (computer only)
+
+- [x] An encrypted vault for files, with its own password, a recovery code and copies that open without the dashboard
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -147,6 +151,7 @@
 - [ ] On the Windows 10 laptop: sail through the timeline, save a report, print it, and run `sentinel-agent report`
 - [ ] On the Windows 10 laptop: make the icon, restart, and see SENTINEL X open with one click and update from the Start menu
 - [ ] On the Infinix: change the laptop's address in the router, and see the phone report again by itself
+- [ ] On the Windows 10 laptop: make the vault, store a file, download it again, copy the folder to a USB drive and open the copy
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -172,7 +177,7 @@ phase 7), so the order is:
     still to be tried on the Infinix.
     One gap it showed, programs that start with Windows from an ordinary folder, was closed in 0.18.0 for programs without a signature.
     Another, encoded PowerShell commands, was closed in 0.19.0 for those that run when the agent looks.
-11. **The vault.** Not started.
+11. **The vault.** Built in 0.21.0 for computers, still to be tried on the Windows 10 laptop. One for the phone is not started.
 12. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
@@ -197,7 +202,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: written reports, comparison over longer times |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
-| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports. Missing: the others. |
+| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports, vault on the computer. Missing: the others. |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
 | 13. Colours | Replaced | The owner chose a new look on 2026-12-24. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). |
@@ -284,4 +289,5 @@ A screen that is not started has at most a page that says so. None shows made-up
 - An agent that starts by itself has no administrator rights, so sign-ins are then not checked
 - Python dependencies are not locked to exact versions
 - PostgreSQL untested
+- Files in the vault cannot be renamed or sorted into folders
 - No second factor for sign-in
