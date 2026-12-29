@@ -3,7 +3,6 @@
 import json
 import logging
 import random
-import sqlite3
 import threading
 import time
 from collections.abc import Callable
@@ -11,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 import httpx
+from sentinel_core.private import dbapi2 as sqlite3
 
 from . import __version__, drill, firewall
 from .capabilities import ProbeError, detect

@@ -1,7 +1,7 @@
 # Database
 
 SQLite now, designed to move to PostgreSQL. PostgreSQL has not been tested. Alembic migrations run
-at start, and a test fails if the models and migrations disagree.
+at start, and a test fails if the models and migrations disagree. The file is encrypted with SQLCipher.
 
 ```mermaid
 erDiagram
@@ -26,7 +26,7 @@ erDiagram
 
 | Table | Holds | Kept for |
 |---|---|---|
-| `users` | Name, Argon2id hash, role | Until removed |
+| `users` | Name, Argon2id hash, role. With the second step on, its secret (encrypted) and the hashes of the spare codes | Until removed |
 | `user_sessions` | Hash of the session token, address, browser | Until expiry |
 | `devices` | Identity, public key, status | Until you delete it |
 | `enrollment_codes` | Keyed hash of the code | 1 day after expiry |

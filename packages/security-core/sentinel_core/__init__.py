@@ -4,4 +4,4 @@ Only the standard library is used, and nothing here reads a database or the netw
 and the fonts of a report are read from the disk, and they are part of this package.
 """
 
-__version__ = "0.26.0"
+__version__ = "0.27.0"

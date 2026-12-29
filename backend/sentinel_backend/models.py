@@ -131,6 +131,11 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     # Notices up to this moment are no longer new to them.
     notices_seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # The second step at sign-in: its secret (encrypted), the time step of the last code, so that
+    # none works twice, and MACs of the spare codes that are left. None while it is off.
+    second_step: Mapped[str | None] = mapped_column(String(200))
+    second_step_used: Mapped[int | None] = mapped_column(BigInteger)
+    spare_codes: Mapped[list[str] | None] = mapped_column(JSON)
 
 
 class UserSession(Base):

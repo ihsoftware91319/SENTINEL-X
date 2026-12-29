@@ -402,6 +402,18 @@ stores nothing of its own, so the timeline cannot disagree with the other pages.
 | The audit log holds the SHA-256 of each saved file, not the file | A change is noticed later without keeping a copy |
 | A silence is reported as a silence | A computer that is off looks the same as one that was silenced |
 
+## Stronger locks
+
+| Decision | Reason |
+|---|---|
+| SQLCipher for whole files, not encrypted columns | Search and rules keep working on ordinary SQL, and no column can be forgotten |
+| The key is protected by Windows for the account, without a question at start | The agent and server start by themselves. A password at each start would end that. |
+| The server refuses to start when it cannot open its key | A new, empty database would hide that the records are out of reach |
+| The agent starts a new history when it cannot open its key, and keeps the old one aside | Checking the computer matters more than the past |
+| An authenticator app, not a text message | Works without a service, a phone number or a network |
+| `reset-password` turns the second step off | Whoever runs programs on the computer owns the data anyway, and a lost phone must not lock the owner out |
+| GitHub's signature on the merge, not a key of our own | There is no safe place for a private key of the project. Rejected: a key in the repository's secrets, which anybody with the account could use too |
+
 ## Planned boundaries
 
 - **Other engines** read stored events and write findings. They have no network or shell access.

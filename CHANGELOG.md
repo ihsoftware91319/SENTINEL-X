@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.27.0 (unreleased)
+
+Stronger locks. Update with "Update SENTINEL X" in the Start menu. The first start takes a little longer, because it encrypts what is there.
+
+- The database of the server and the history on the computer are encrypted. A copy of those files is unreadable without its key, and
+  Windows opens the key only for your account on that computer. Malware that runs as you can still read them.
+- A second step at sign-in, under Settings, off at first: after the password, a code from an authenticator app on your phone.
+  Eight spare codes open the door without the phone. If both are lost, `reset-password` on the computer itself turns it off.
+- "Update SENTINEL X" installs a new version only if GitHub signed it, and otherwise changes nothing.
+- Diagnostics tells whether the database is encrypted.
+
 ## 0.26.0 (unreleased)
 
 What to do when something is wrong. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.

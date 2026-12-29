@@ -1,7 +1,6 @@
 """Checks this computer and raises alerts. Works the same with, without or far from a backend."""
 
 import logging
-import sqlite3
 import threading
 import time
 from collections.abc import Callable, Iterable, Mapping
@@ -9,6 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from sentinel_core.events import gather
+from sentinel_core.private import dbapi2 as sqlite3
 from sentinel_core.rules import FIRST_USE, PROTECTION, RULES, Lists
 
 from . import alerts, newcomers, shells

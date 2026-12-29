@@ -121,7 +121,8 @@ def test_diagnostics_of_a_healthy_system(owner, state, device, beats):  # noqa: 
     maintenance.note_run(state, "Deleting old records")
     server, own = checks(owner)
     assert {n: c["state"] for n, c in server.items()} == {
-        "Database": "ok", "Database layout": "ok", "Audit log": "ok", "Disk space": "ok",
+        "Database": "ok", "Encryption on disk": "ok", "Database layout": "ok",
+        "Audit log": "ok", "Disk space": "ok",
         "Background work": "ok", "Live updates": "warn", "Phones at home": "unknown",
         "Services on the internet": "ok",
     }  # fmt: skip

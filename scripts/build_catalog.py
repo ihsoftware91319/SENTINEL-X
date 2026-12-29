@@ -300,6 +300,14 @@ F = [
      "One-time code plus a private key that never leaves the device."),
     ("revoke", "manager", "Rename, revoke and delete", "NOW", "WORKING", None, None, ""),
     ("account", "settings", "Account and sessions", "NOW", "WORKING", None, None, ""),
+    ("second-step", "settings", "Second step at sign-in", "NOW", "PARTIAL", None, None,
+     ("Off until you turn it on. After the password, a code from an authenticator app, or one of eight spare codes. "
+     "Not yet tried with a real app.")),
+    ("disk-encryption", "settings", "Encryption on disk", "NOW", "PARTIAL", None, None,
+     ("The database and the history of the agent, with a key that Windows opens only for your account. It does not stop malware "
+     "that runs as you. Tested on Linux and Windows Server, not yet on the laptop.")),
+    ("signed-updates", "settings", "Checked updates", "NOW", "PARTIAL", None, None,
+     ("The update installs only a version that GitHub signed. It cannot notice a taken-over GitHub account.")),
     ("diagnostics", "settings", "Diagnostics", "NOW", "PARTIAL", None, None,
      "Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop."),
     ("audit", "settings", "Tamper-evident audit log", "NOW", "WORKING", None, None, ""),

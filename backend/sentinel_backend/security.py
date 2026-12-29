@@ -3,7 +3,6 @@
 import base64
 import hashlib
 import hmac
-import os
 import secrets
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +13,7 @@ from cryptography.exceptions import InvalidSignature, InvalidTag
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from sentinel_core import private
 
 _hasher = PasswordHasher()
 # Verified when the username does not exist, so both cases cost the same time.
@@ -61,8 +61,9 @@ def normalize_code(code: str) -> str:
 class ServerKey:
     """A 256-bit key kept outside the database.
 
-    MACs audit entries and enrollment codes, encrypts the owner's API keys, and signs the changes
-    that computers are asked to make.
+    On Windows only the account that runs the backend can open it. It MACs audit entries and
+    enrollment codes, encrypts the database and the owner's API keys, and signs the changes that
+    computers are asked to make.
     """
 
     def __init__(self, key: bytes) -> None:
@@ -72,14 +73,16 @@ class ServerKey:
 
     @classmethod
     def load_or_create(cls, path: Path) -> "ServerKey":
-        try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:
-            return cls(path.read_bytes())
-        key = secrets.token_bytes(32)
-        with os.fdopen(fd, "wb") as f:
-            f.write(key)
-        return cls(key)
+        return cls(private.load_or_create_key(path))
+
+    def raw(self) -> bytes:
+        """The key itself, for a backup that must open on another computer."""
+        return self._key
+
+    @property
+    def database(self) -> bytes:
+        """The key of the database file."""
+        return bytes.fromhex(self.mac("database", b""))
 
     def mac(self, purpose: str, message: bytes) -> str:
         return hmac.new(self._key, purpose.encode() + b"\0" + message, hashlib.sha256).hexdigest()

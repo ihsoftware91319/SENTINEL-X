@@ -8,9 +8,21 @@ from sqlalchemy import delete, func, select
 from .. import __version__
 from ..errors import ApiError, too_many
 from ..models import User, UserSession
-from ..schemas import Health, LoginIn, PasswordChangeIn, SessionOut, SetupIn, UserOut
+from ..schemas import (
+    CodeIn,
+    ConfirmIn,
+    Health,
+    LoginIn,
+    PasswordChangeIn,
+    SecondStepOut,
+    SecondStepStartOut,
+    SessionOut,
+    SetupIn,
+    SpareCodesOut,
+    UserOut,
+)  # fmt: skip
 from ..security import hash_password, hash_token, new_token, utcnow, verify_password
-from ..services import audit
+from ..services import audit, second_step
 from ..services.audit import Actor
 from ..state import AppState
 from .deps import COOKIE, CurrentUser, State, check_csrf, client_ip, confirm_password
@@ -97,23 +109,89 @@ def login(data: LoginIn, request: Request, response: Response, state: State, _: 
         raise too_many(wait)
     with state.db.read() as db:
         user = db.scalar(select(User).where(func.lower(User.username) == name))
-    ok = verify_password(user.password_hash if user else None, data.password)
+    right = verify_password(user.password_hash if user else None, data.password)
+    if right and user and user.second_step and data.code is None:
+        # Said only after the right password, so a stranger does not learn that there is one.
+        raise ApiError(401, "code_needed", "Enter the code from your authenticator app.")
+    ok, detail = right, {}
     with state.db.write() as db:
+        if right and user and user.second_step:
+            user = db.get_one(User, user.id)
+            kind = second_step.accept(state.key, user, data.code or "", utcnow())
+            ok = kind is not None
+            detail = {"second_step": kind} if ok else {"wrong_code": True}
         if ok and user:
             _open_session(db, state, user, request, response)
             actor = Actor("user", user.id, user.username, ip)
-            audit.record(db, state.key, actor, "auth.login")
+            audit.record(db, state.key, actor, "auth.login", detail=detail)
         else:
             # The typed name is not logged: people paste passwords into the wrong box.
             audit.record(
                 db, state.key, Actor("anonymous", None, "Unknown", ip), "auth.login",
-                outcome="denied", detail={"known_account": user is not None},
+                outcome="denied", detail={"known_account": user is not None, **detail},
             )  # fmt: skip
     state.hub.publish("audit")
+    if right and not ok:
+        raise ApiError(
+            401, "wrong_code", "That code is not correct, or it was used before. Wait for the next."
+        )
     if not ok or user is None:
         raise ApiError(401, "bad_credentials", "Username or password is not correct.")
     state.login_limit.reset(key)
     return UserOut.model_validate(user)
+
+
+@router.get("/auth/second-step", tags=["auth"])
+def second_step_state(user: CurrentUser, state: State) -> SecondStepOut:
+    with state.db.read() as db:
+        row = db.get_one(User, user.user_id)
+        return SecondStepOut(
+            enabled=row.second_step is not None, spare_codes_left=len(row.spare_codes or [])
+        )
+
+
+@router.post("/auth/second-step", tags=["auth"])
+def second_step_start(data: ConfirmIn, user: CurrentUser, state: State) -> SecondStepStartOut:
+    """A new secret for the app. The old one, if any, works until a code from the new one came."""
+    confirm_password(state, user, data.password)
+    secret = second_step.new_secret()
+    state.second_steps[user.user_id] = (secret, utcnow() + second_step.PENDING)
+    return SecondStepStartOut(secret=secret, link=second_step.link(secret, user.username))
+
+
+@router.post("/auth/second-step/confirm", tags=["auth"])
+def second_step_confirm(data: CodeIn, user: CurrentUser, state: State) -> SpareCodesOut:
+    """Turn it on, because the app showed the right code. Every other browser is signed out."""
+    if wait := state.login_limit.hit(f"code:{user.user_id}"):
+        raise too_many(wait)
+    now = utcnow()
+    secret, until = state.second_steps.get(user.user_id, ("", now))
+    if until <= now:
+        raise ApiError(409, "start_again", "That took too long. Start again.")
+    step = second_step.matching(secret, data.code, now)
+    if step is None:
+        raise ApiError(
+            403, "wrong_code", "That code is not correct. Is the time on your phone right?"
+        )
+    with state.db.write() as db:
+        spare = second_step.turn_on(state.key, db.get_one(User, user.user_id), secret, step)
+        db.execute(
+            delete(UserSession).where(
+                UserSession.user_id == user.user_id, UserSession.id != user.session_id
+            )
+        )
+        audit.record(db, state.key, user.actor, "auth.second_step_on")
+    state.second_steps.pop(user.user_id, None)
+    state.login_limit.reset(f"code:{user.user_id}")
+    return SpareCodesOut(spare_codes=spare)
+
+
+@router.post("/auth/second-step/off", tags=["auth"], status_code=204)
+def second_step_off(data: ConfirmIn, user: CurrentUser, state: State) -> None:
+    confirm_password(state, user, data.password)
+    with state.db.write() as db:
+        second_step.turn_off(db.get_one(User, user.user_id))
+        audit.record(db, state.key, user.actor, "auth.second_step_off")
 
 
 @router.post("/auth/logout", tags=["auth"], status_code=204)

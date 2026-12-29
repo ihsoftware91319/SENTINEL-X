@@ -136,6 +136,10 @@
 
 - [x] Cutting a computer off the internet, a leak check for passwords, a policy editor with one automatic policy, and a list of integrations
 
+## Done in 0.27.0 (computer only)
+
+- [x] Encrypted database and history, a second step at sign-in, and updates that must be signed by GitHub
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -176,6 +180,8 @@
 - [ ] On the Windows 10 laptop, with the agent started as administrator: cut the laptop off the internet under Emergency. See a website
   stop loading and the phone still report, then undo it
 - [ ] On the Windows 10 laptop: check an old password under Leak Check
+- [ ] On the Windows 10 laptop: update to 0.27.0, see that everything from before is still there, and that Diagnostics says "encrypted"
+- [ ] On the Windows 10 laptop: turn on the second step under Settings with an authenticator app, sign out, and sign in with a code
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -206,7 +212,8 @@ phase 7), so the order is:
 13. **The network and the hardware of the computer.** Built in 0.24.0, still to be tried on the Windows 10 laptop.
 14. **Investigation workspace and AI reports.** Built in 0.25.0, still to be tried on the Windows 10 laptop.
 15. **Emergency, leak check and policies.** Built in 0.26.0, still to be tried on the Windows 10 laptop.
-16. **Design pass:** the screens that are still missing. Screens for a
+16. **Stronger locks.** Built in 0.27.0: encryption, a second step at sign-in and checked updates. Still to be tried on the Windows 10 laptop.
+17. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan
@@ -239,7 +246,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 14. The 34 screens | Partly | See the table below |
 | 15. Flagship experiences | Partly | Command Center, Live Map and Network Radar are built. The device page has the hardware, and an incident has a workspace. |
 | 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals, AI answers, search and notices |
-| 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
+| 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the phone's history by the app itself |
 | 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
 | 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
 | 19. Phase 6 | Partly | Both built. Android has not run on a real phone. |
@@ -290,7 +297,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 30. Audit Logs | Done | |
 | 31. Integrations Hub | Built | Every outside service, its state and what it gets |
 | 32. Device Enrollment | Done | A dialog |
-| 33. System Settings | Partly | Account, sessions and system facts |
+| 33. System Settings | Built | Account, second step, sessions and system facts |
 | 34. System Diagnostics | Done | The server and each device |
 
 A screen that is not started has at most a page that says so. None shows made-up data.
@@ -318,4 +325,3 @@ A screen that is not started has at most a page that says so. None shows made-up
 - Python dependencies are not locked to exact versions
 - PostgreSQL untested
 - Files in the vault cannot be renamed or sorted into folders
-- No second factor for sign-in

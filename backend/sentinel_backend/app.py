@@ -11,6 +11,7 @@ from pathlib import Path, PurePath
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, Response
+from sentinel_core import private
 from sqlalchemy import func, select
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -32,7 +33,7 @@ from .api import (
     vault,
 )
 from .config import Settings
-from .db import Database
+from .db import Database, sqlite_file
 from .errors import ApiError
 from .middleware import BodyLimit, SecurityHeaders
 from .models import User
@@ -115,9 +116,17 @@ class Dashboard:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     settings.ensure_data_dir()
-    db = Database(settings.db_url)
+    key = ServerKey.load_or_create(settings.data_dir / "server.key")
+    if (file := sqlite_file(settings.db_url)) and file.exists():
+        try:
+            if private.encrypt(file, key.database):
+                log.info("the database is encrypted from now on")
+        except (private.dbapi2.Error, OSError) as exc:
+            # Better readable than not running. Diagnostics says so, and the next start tries again.
+            log.error("the database could not be encrypted: %s", type(exc).__name__)
+    db = Database(settings.db_url, key.database)
     db.migrate()
-    state = AppState(settings, db, ServerKey.load_or_create(settings.data_dir / "server.key"))
+    state = AppState(settings, db, key)
     with db.read() as session:
         if session.scalar(select(func.count()).select_from(User)):
             state.setup_token = None

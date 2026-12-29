@@ -13,7 +13,8 @@ Session cookie required, except where noted. Anything other than GET also needs 
 |---|---|
 | `GET /health` | Version and whether setup is needed. Public. |
 | `POST /auth/setup` | Create the owner with the console token. Public, works once. |
-| `POST /auth/login` | Sign in. Public. |
+| `POST /auth/login` | Sign in. Public. With the second step on, it answers `code_needed` until `code` is sent too. |
+| `GET`, `POST /auth/second-step`, `POST /auth/second-step/confirm`, `/off` | The second step at sign-in. Audited, and changes take the password. |
 | `POST /auth/logout`, `GET /auth/me`, `POST /auth/password` | Account |
 | `GET /auth/sessions`, `DELETE /auth/sessions/{id}` | Sessions |
 | `POST /enrollment/codes`, `GET /enrollment/codes/{id}` | Issue a code and watch it. Owner. |

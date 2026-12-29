@@ -7,6 +7,7 @@ from pathlib import Path
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from sentinel_core.private import WINDOWS
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -46,6 +47,19 @@ def _database(state: AppState, db: Session) -> DiagnosticCheck:
     return _check(
         name, BAD, f"It is damaged: {said[0]}",
         "Stop SENTINEL X and go back to your newest backup. See docs/INSTALLATION.md.",
+    )  # fmt: skip
+
+
+def _encrypted(state: AppState, db: Session) -> DiagnosticCheck:
+    name = "Encryption on disk"
+    if state.db.engine.dialect.name != "sqlite":
+        return _check(name, UNKNOWN, "Only the built-in database can be checked from here.")
+    if state.db.encrypted:
+        who = "Only this Windows account" if WINDOWS else "Only this user"
+        return _check(name, OK, f"The database is encrypted. {who} can open its key.")
+    return _check(
+        name, WARN, "The database could not be encrypted, so anybody with the disk can read it.",
+        "Stop SENTINEL X, close every other program that uses it, and start it again.",
     )  # fmt: skip
 
 
@@ -132,7 +146,7 @@ def _services(state: AppState, db: Session) -> DiagnosticCheck:
 
 
 SERVER: tuple[Callable[[AppState, Session], DiagnosticCheck], ...] = (
-    _database, _layout, _log, _disk, _jobs, _dashboard_updates, _door, _services,
+    _database, _encrypted, _layout, _log, _disk, _jobs, _dashboard_updates, _door, _services,
 )  # fmt: skip
 
 

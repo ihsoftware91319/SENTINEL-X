@@ -4,7 +4,6 @@ The private key is encrypted with DPAPI on Windows (bound to the signed-in Windo
 kept in a 0600 file elsewhere. It is never sent anywhere.
 """
 
-import ctypes
 import json
 import os
 import sys
@@ -13,6 +12,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from sentinel_core.private import protect, unprotect
 
 KEY_STORAGE = "windows_dpapi" if sys.platform == "win32" else "file_0600"
 
@@ -35,36 +35,6 @@ class Enrollment:
     # Changes to this computer are accepted only when signed with the matching key. Missing after
     # an update from a version that made no changes, until the backend's first answer.
     server_key: str | None = None
-
-
-class _Blob(ctypes.Structure):
-    _fields_ = [("size", ctypes.c_uint32), ("data", ctypes.POINTER(ctypes.c_char))]
-
-
-def _dpapi(function: str, data: bytes) -> bytes:
-    """Call CryptProtectData or CryptUnprotectData for the current user, without any UI."""
-    crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel32.LocalFree.argtypes = [ctypes.c_void_p]
-    buffer = ctypes.create_string_buffer(data, len(data))
-    source = _Blob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_char)))
-    result = _Blob()
-    ui_forbidden = 0x1
-    call = getattr(crypt32, function)
-    if not call(ctypes.byref(source), None, None, None, None, ui_forbidden, ctypes.byref(result)):
-        raise ctypes.WinError(ctypes.get_last_error())
-    try:
-        return ctypes.string_at(result.data, result.size)
-    finally:
-        kernel32.LocalFree(result.data)
-
-
-def protect(data: bytes) -> bytes:
-    return _dpapi("CryptProtectData", data) if sys.platform == "win32" else data
-
-
-def unprotect(data: bytes) -> bytes:
-    return _dpapi("CryptUnprotectData", data) if sys.platform == "win32" else data
 
 
 class Store:

@@ -60,9 +60,34 @@ class SetupIn(In):
     password: NewPassword
 
 
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=20)]
+
+
 class LoginIn(In):
     username: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
     password: Password
+    # Only with the second step on: from the app, or a spare one.
+    code: Code | None = None
+
+
+class SecondStepOut(Out):
+    enabled: bool
+    spare_codes_left: int
+
+
+class SecondStepStartOut(Out):
+    """Not on yet. It is once a code from the app proves that the app has the secret."""
+
+    secret: str
+    link: str
+
+
+class CodeIn(In):
+    code: Code
+
+
+class SpareCodesOut(Out):
+    spare_codes: list[str]
 
 
 class PasswordChangeIn(In):

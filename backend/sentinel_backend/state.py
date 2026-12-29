@@ -3,6 +3,7 @@
 import json
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime
 from importlib.resources import files
 from typing import TYPE_CHECKING, Any
 
@@ -56,6 +57,8 @@ class AppState:
     leaks_limit: RateLimiter = field(default_factory=lambda: RateLimiter(30, 60))
     # For phones on the home network. None when it was not asked for.
     door: "Door | None" = None
+    # Secrets shown to a user who has not typed a first code yet. In memory only.
+    second_steps: dict[str, tuple[str, datetime]] = field(default_factory=dict)
     # What the owner is looking at before it is sent. In memory only.
     previews: dict[str, Preview] = field(default_factory=dict)
     # Held in memory and printed to the console. Proves the person claiming a fresh install

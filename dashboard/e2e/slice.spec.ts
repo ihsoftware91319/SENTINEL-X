@@ -3,7 +3,7 @@
  * machine, real browser. Only the threat databases and the AI on the internet, Ollama (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
@@ -21,6 +21,16 @@ let backend: ChildProcess, agent: ChildProcess | undefined, windows: ChildProces
 let database: Server;
 let dir: string, base: string, token: string;
 const agentEnv = () => ({ ...process.env, SENTINEL_AGENT_DIR: join(dir, "agent") });
+
+/** What an authenticator app shows for this setup key, some half minutes from now. */
+const codeOf = (key: string, ahead = 0) => {
+  const bits = [...key.replace(/\s/g, "")].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+  const secret = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + ahead));
+  const mac = createHmac("sha1", secret).update(time).digest();
+  return String((mac.readUInt32BE(mac.at(-1)! & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+};
 
 const freePort = () =>
   new Promise<number>((done) => {
@@ -285,9 +295,10 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
     await page.goto(`${base}/m/automation`);
     await expect(page.getByRole("heading", { name: "Undo: Block 93.184.216.34" })).toBeVisible();
+    await shot(page, "22-automation");
+    await page.getByRole("link", { name: "Policy Editor", exact: true }).last().click();
     await page.getByRole("button", { name: "Turn off: Suggest turning Windows Firewall back on" }).click();
     await expect(page.getByRole("button", { name: "Turn on: Suggest turning Windows Firewall back on" })).toBeVisible();
-    await shot(page, "22-automation");
   });
 
   await test.step("the radar draws who each program talks to, and marks the address of an open event", async () => {
@@ -998,6 +1009,42 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  });
+
+  await test.step("a second step at sign-in asks for the code of the phone", async () => {
+    await page.goto(`${base}/settings`);
+    const panel = page.getByRole("region", { name: "Second step at sign-in" });
+    await panel.getByRole("button", { name: "Turn on" }).click();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("img", { name: /^Square code/ })).toBeVisible();
+    await shot(page, "76-second-step");
+    await page.getByText("I cannot scan it").click();
+    const key = await page.getByRole("dialog").locator("p.font-mono").innerText();
+    await page.getByLabel("The six digits the app shows now").fill(codeOf(key));
+    await page.getByRole("button", { name: "Turn on" }).last().click();
+    await expect(page.getByRole("list", { name: "Spare codes" }).getByRole("listitem")).toHaveCount(8);
+    await page.getByRole("button", { name: "I wrote them down" }).click();
+    await expect(panel.getByText("On. 8 of 8 spare codes are left.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByLabel("Username").fill("owner");
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Code from your authenticator app").fill("000000");
+    await shot(page, "77-code");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText(/That code is not correct/)).toBeVisible();
+    await page.getByLabel("Code from your authenticator app").fill(codeOf(key, 1));
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  });
+
+  await test.step("nothing of it can be read from the disk", async () => {
+    const files = readdirSync(join(dir, "data")).filter((f) => f.startsWith("sentinel.db"));
+    expect(files.length).toBeGreaterThan(0);
+    const bytes = Buffer.concat(files.map((f) => readFileSync(join(dir, "data", f))));
+    for (const text of ["SQLite format", "Stand-in PC", "free-game.exe"]) expect(bytes.includes(text), text).toBe(false);
   });
 
   // Wrong passwords, wrong keys, private addresses and asking an AI that is not there are refused on purpose.

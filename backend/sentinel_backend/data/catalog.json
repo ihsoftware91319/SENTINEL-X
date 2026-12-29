@@ -1090,6 +1090,42 @@
    "note": ""
   },
   {
+   "id": "second-step",
+   "module": "settings",
+   "name": "Second step at sign-in",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Off until you turn it on. After the password, a code from an authenticator app, or one of eight spare codes. Not yet tried with a real app."
+  },
+  {
+   "id": "disk-encryption",
+   "module": "settings",
+   "name": "Encryption on disk",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "The database and the history of the agent, with a key that Windows opens only for your account. It does not stop malware that runs as you. Tested on Linux and Windows Server, not yet on the laptop."
+  },
+  {
+   "id": "signed-updates",
+   "module": "settings",
+   "name": "Checked updates",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "The update installs only a version that GitHub signed. It cannot notice a taken-over GitHub account."
+  },
+  {
    "id": "diagnostics",
    "module": "settings",
    "name": "Diagnostics",

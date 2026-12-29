@@ -371,6 +371,7 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "auth.login": ["Signed in", "Failed sign-in attempt"],
   "auth.logout": ["Signed out"],
   "auth.password_changed": ["Changed the password"],
+  "auth.second_step_on": ["Turned on the second step at sign-in"], "auth.second_step_off": ["Turned off the second step at sign-in"],
   "auth.password_reset_locally": ["Password was reset from the backend computer"],
   "auth.session_ended": ["Ended another session"],
   "auth.other_sessions_ended": ["Signed out every other browser"],

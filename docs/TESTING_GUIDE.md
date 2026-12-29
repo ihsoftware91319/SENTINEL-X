@@ -30,6 +30,18 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.27.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 523 passed, 3 skipped (Windows only) | runs in CI |
+| Agent | 224 passed, 37 skipped (Windows only) | runs in CI |
+| Dashboard unit | 70 passed | runs in CI |
+| End to end, with a sign-in by code, and a look for readable text in the database file | passed | runs in CI |
+| Update from the version before, with its data, and a version without a signature | runs in CI | runs in CI |
+
+Not tested: the Windows 10 laptop, a real authenticator app, and a history of months being encrypted.
+
 ## Report for 0.26.0, with 0.25.0
 
 | Suite | Linux | Windows Server |

@@ -138,6 +138,8 @@ export interface Action {
   can_undo: boolean;
 }
 export interface Actions { waiting: Action[]; blocks: Action[]; history: Action[] }
+export interface SecondStep { enabled: boolean; spare_codes_left: number }
+export interface SecondStepStart { secret: string; link: string }
 export interface Policy { id: string; name: string; about: string; enabled: boolean; /** Makes changes without asking. */ automatic: boolean }
 
 export type AnalystSubject = { subject: "question"; question: string } | { subject: "event" | "incident"; subject_id: number } | { /** The id is the number of days. */ subject: "report"; subject_id: 7 | 30 };

@@ -201,5 +201,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Account and sessions | Implement now | Working |  |
+| Second step at sign-in | Implement now | Partly working | Off until you turn it on. After the password, a code from an authenticator app, or one of eight spare codes. Not yet tried with a real app. |
+| Encryption on disk | Implement now | Partly working | The database and the history of the agent, with a key that Windows opens only for your account. It does not stop malware that runs as you. Tested on Linux and Windows Server, not yet on the laptop. |
+| Checked updates | Implement now | Partly working | The update installs only a version that GitHub signed. It cannot notice a taken-over GitHub account. |
 | Diagnostics | Implement now | Partly working | Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop. |
 | Tamper-evident audit log | Implement now | Working |  |

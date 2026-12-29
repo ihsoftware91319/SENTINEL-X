@@ -52,19 +52,18 @@ bash scripts/icon.sh
 With the icon, choose **Update SENTINEL X** in the Start menu. Without it, press `Ctrl+C` in every window where SENTINEL X runs, then:
 
 ```bash
-git pull
-```
-
-```bash
-bash scripts/setup.sh
+bash scripts/update.sh
 ```
 
 Wait for **Ready** before you start anything, also in another window. `git pull` alone changes the
-code but does not install its new parts. If setup prints **STOPPED**, SENTINEL X still runs: close what
+code, does not install its new parts, and does not check who made them. If setup prints **STOPPED**, SENTINEL X still runs: close what
 it names. Automatic start may stay on. If it prints **NOT FINISHED**, the reason is above it.
 
 If an update was interrupted, choose **Update SENTINEL X** again. It notices that and finishes the installation, also
 when there is no newer version. To install the same version once more, run `bash scripts/update.sh --again`.
+
+The update checks that GitHub signed the new version. **was not signed by GitHub** means: do not install it. **it could not be checked**
+means that the key of GitHub was out of reach, so try again later. `bash scripts/update.sh --unsigned` installs without the check.
 
 ## Agent commands
 
