@@ -192,8 +192,12 @@ see "Before an app reaches a server"
 tap ' text="Turn it on"'
 see "Turn it off"
 "$adb" shell ping -c 1 -W 1 example.com || true
-tap ' text="Search for a name"'
-"$adb" shell input text "example.com"
-see "^example.com$"
+# Without typing into the search: Android 9 cannot read the screen while a field has the cursor.
+tap ' text="example.com"'
+tap ' text="Block"'
+if "$adb" shell ping -c 1 -W 1 www.example.com 2>&1 | grep "^PING"; then
+  echo "a blocked name was still found" >&2
+  exit 1
+fi
 "$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api-names.png"
 if "$adb" logcat -d | grep -A15 "FATAL EXCEPTION"; then exit 1; fi
