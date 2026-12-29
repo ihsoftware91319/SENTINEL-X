@@ -109,7 +109,7 @@ tap() {
   local spot left top right bottom
   for _ in $(seq 14); do
     read_screen
-    spot=$("$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | grep -E -- "$1" | sed -n 's/.* bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | sed -n "${2:-1}p")
+    spot=$("$adb" shell cat /sdcard/screen.xml | tr '>' '\n' | grep -E -- "$1" | sed -n 's/.* bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' | sed -n "${2:-1}p" || true)
     read -r left top right bottom <<<"$spot" || true
     if [ -n "$spot" ] && [ $((bottom - top)) -gt 8 ]; then
       "$adb" shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
@@ -126,7 +126,7 @@ tap() {
 see() {
   for _ in $(seq 25); do
     read_screen
-    ! words | grep -q -- "$1" || return 0
+    ! words | grep -- "$1" >/dev/null || return 0
     sleep 1
   done
   echo "never seen: $1" >&2
@@ -153,6 +153,8 @@ sleep 8
 tap ' text="Island"'
 tap ' text="Secure Vault"'
 see "It has a password of its own"
+# Without the keyboard on the screen, which would hide half of this small one. Typing works all the same.
+"$adb" shell 'for i in $(ime list -s); do ime disable $i; done'
 tap 'class="android.widget.EditText"' 1
 "$adb" shell input text "correct%shorse%sbattery"
 tap 'class="android.widget.EditText"' 2
