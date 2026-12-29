@@ -5,6 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
 from sentinel_core.events import Found
+from sentinel_core.kinds import InventoryKind
 from sentinel_core.rules import Finding
 from sqlalchemy import delete, select, update
 
@@ -30,7 +31,7 @@ from ..schemas import (
     SignedVerdicts,
 )
 from ..security import key_fingerprint, load_device_key, normalize_code, utcnow, verify_signature
-from ..services import actions, audit, detection, intel, inventory
+from ..services import actions, audit, detection, home, intel, inventory
 from ..services.audit import Actor
 from .deps import CurrentDevice, Signed, State, client_ip
 
@@ -125,11 +126,13 @@ def heartbeat(data: HeartbeatIn, device: CurrentDevice, state: State) -> Heartbe
         db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
         platform = db.get_one(Device, device.id).platform
         waiting = actions.due(db, device.id, now)
+        optional = home.wanted(db)
     state.hub.publish("devices")
     return HeartbeatAck(
         heartbeat_interval_seconds=state.settings.report_interval(platform),
         actions_waiting=waiting,
         server_key=state.key.public,
+        optional_lists=optional,
     )
 
 
@@ -215,7 +218,11 @@ def put_inventory(data: InventoryIn, device: CurrentDevice, state: State) -> Non
     """Replace one list and record what changed since the previous one."""
     now = utcnow()
     with state.db.write() as db:
+        if data.kind in home.OPTIONAL and data.kind not in home.wanted(db):
+            return  # Switched off while the list was on its way.
         result = inventory.store(db, device.id, data, now)
+        if data.kind == InventoryKind.NEIGHBORS:
+            home.record(db, [i.model_dump(mode="json") for i in data.items], now)
         db.execute(update(Device).where(Device.id == device.id).values(last_seen_at=now))
         suggested = actions.suggest(db, state, device.id, now)
     state.hub.publish("inventory")

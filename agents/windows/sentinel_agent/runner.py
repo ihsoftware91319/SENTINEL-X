@@ -163,6 +163,8 @@ class Link:
             self._capabilities_due = time.monotonic() + CAPABILITY_REFRESH_SECONDS
         answer = self.client.send("POST", "heartbeat", reading())
         self.interval = answer["heartbeat_interval_seconds"]
+        # An older backend does not name any, so none is read.
+        self.guard.want(answer.get("optional_lists", ()))
         if self.client.server_key is None and (key := answer.get("server_key")):
             self.client.server_key = key
             self._remember(key)

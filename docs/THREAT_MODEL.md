@@ -19,6 +19,7 @@
 | A hidden camera or tracking tag near you | The look around lists devices that give themselves away, with reasons | Yes, with made-up devices | Cameras without a radio or on another network, tags that copy an ordinary device |
 | A hidden tag travels with you | The lookout, after three different places | Yes, with made-up tags and places | Tags with other formats, trackers with a SIM card, phones stopped by battery saving |
 | A stranger joins your Wi-Fi | The lookout knows hardware addresses | Yes, on emulated phones with one router | A copied address, Android 13 and later |
+| The same, seen from the computer | Network Discovery tells of devices that arrive after the first day | Yes, with made-up devices | One that was there from the start, a copied address, a sleeping or silent device |
 | A fake or open Wi-Fi | The lookout compares name and protection when you join | Yes, with made-up networks, and an open one on emulated phones | A copy that knows the password |
 | A spying app on the phone | Rules on origin, special access and hidden icons | Yes, on emulated phones | Apps from a store, and preinstalled ones |
 | Lost or stolen device | Revoke | Yes | Data already on the device |

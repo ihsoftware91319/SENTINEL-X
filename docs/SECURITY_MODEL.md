@@ -23,6 +23,7 @@
 | Watched files | Off until you choose folders on the computer itself. Read only. Names and contents stay there; the backend gets counts and neutral labels. |
 | Attack drill | Started only by you on the computer. Harmless things of its own, removed again. No protection is turned off, nobody is contacted. Malware cannot hide behind its name, because such findings still alert. On the phone it works on a copy in memory and records no finding. |
 | Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
+| Names looked up and devices at home | Two switches, off at first. The newest names only. Off deletes them. Never on a network that Windows treats as public. Names the owner gives do not reach the audit log. |
 | Vault | Off until you make it. Files and names encrypted on this computer, key only in memory, for one session, 10 minutes after the last use. No name reaches the database, a log or the AI. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |

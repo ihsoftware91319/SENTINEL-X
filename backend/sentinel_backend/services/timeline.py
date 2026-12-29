@@ -100,6 +100,7 @@ _SYSTEM = {
     "auth.session_ended": "A session of the dashboard was ended",
     "device.enroll": "A device was enrolled", "device.revoked": "A device was revoked",
     "device.deleted": "A device and its data were deleted",
+    "home.device_known": "A device on the home network was named",
     "history.deleted": "The connection history was deleted",
     "vault.created": "The vault was made", "vault.opened": "The vault was opened",
     "vault.locked": "The vault was locked", "vault.file_added": "A file was put into the vault",
@@ -111,7 +112,8 @@ _SYSTEM = {
     "report.saved": "A security report was saved", "evidence.saved": "An evidence file was saved",
 }  # fmt: skip
 _READS = [
-    *_DECIDED, *_SYSTEM, "event.reviewed", "policy.changed", "history.switched", "device.renamed",
+    *_DECIDED, *_SYSTEM, "event.reviewed", "policy.changed", "history.switched", "list.switched",
+    "device.renamed",
 ]  # fmt: skip
 
 
@@ -125,6 +127,13 @@ def describe_audit(e: AuditLog) -> tuple[EntryKind, str, str]:
     if e.action == "history.switched":
         word = "on" if d.get("enabled") else "off"
         return EntryKind.SYSTEM, f"The connection history was turned {word}", ""
+    if e.action == "list.switched":
+        word = "on" if d.get("enabled") else "off"
+        what = (
+            "The list of names looked up" if d.get("list") == "names"
+            else "Looking for devices on the home network"
+        )  # fmt: skip
+        return EntryKind.SYSTEM, f"{what} was turned {word}", ""
     if e.action == "device.renamed":
         return EntryKind.SYSTEM, f"{d.get('from')} was renamed to {d.get('to')}", ""
     if e.action in _DECIDED:

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.24.0 (unreleased)
+
+The network around your laptop, and what the laptop is made of. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+
+- Traffic Inspector, under Network: data received and sent in each hour, for every device. It is not split by program, because Windows
+  gives that only with a driver or administrator rights.
+- DNS Intelligence, under Network: the names Windows remembers having looked up, and programs connected to those addresses now. Off until
+  you turn it on. Only the newest list is kept, and turning it off deletes it.
+- Network Discovery, under Network: devices on your home network. After a first day of learning, new ones ring the bell until you name them.
+  Off until you turn it on, and never on a network that Windows treats as public. One empty packet to each address, no ports are tried.
+- Hardware Intelligence, under Devices, and on each computer's own page: processor, memory, disks with their health, network adapters,
+  Secure Boot and the security chip. Serial numbers and hardware addresses are not read.
+
 ## 0.23.0 (unreleased)
 
 Finding your way: search, notices, live activity and diagnostics. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.

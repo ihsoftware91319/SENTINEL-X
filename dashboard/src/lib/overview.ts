@@ -7,7 +7,7 @@ export const GROUP: Record<SearchKind, string> = {
   found: "Findings", note: "Your notes", item: "On your devices now", changed: "Changes", connected: "Earlier connections", decided: "Decisions", log: "Audit log",
 };
 
-const LIST_PAGE: Partial<Record<InventoryKind, string>> = { connections: "/m/network", firewall: "/m/firewall", privacy: "/m/privacy", defender: "/m/threats", security_log: "/m/threats" };
+const LIST_PAGE: Partial<Record<InventoryKind, string>> = { connections: "/m/network", firewall: "/m/firewall", privacy: "/m/privacy", defender: "/m/threats", security_log: "/m/threats", names: "/names", neighbors: "/home", hardware: "/hardware" };
 
 export function hitHref(h: Pick<SearchHit, "kind" | "id" | "list">): string {
   switch (h.kind) {
@@ -25,7 +25,7 @@ export function noticeHref(n: Pick<Notice, "kind" | "device_id" | "event_id">): 
   if (n.kind === "found" && n.device_id && n.event_id) return placeHref({ device: n.device_id, event: n.event_id });
   if (n.kind === "decision" || n.kind === "failed") return "/m/automation";
   if (n.kind === "silent" && n.device_id) return `/devices/view?id=${n.device_id}`;
-  return "/audit";
+  return n.kind === "arrived" ? "/home" : "/audit";
 }
 
 /** One sentence over all checks. What could not be checked is said, and is not counted as fine. */

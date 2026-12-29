@@ -178,3 +178,13 @@ def test_incidents_expire_with_their_events_and_go_with_the_device(
         assert db.scalars(select(Incident)).all() == []
         for table in ("incident_events", "incident_notes"):
             assert db.execute(text(f"SELECT count(*) FROM {table}")).scalar() == 0
+
+
+def test_one_incident_can_be_read_by_its_id(owner, send):
+    send("startup", task(BAD))
+    [event] = owner.get(f"{API}/events").json()["items"]
+    made = owner.post(f"{API}/events/{event['id']}/incident").json()
+    owner.post(f"{API}/incidents/{made['id']}/close", json={"state": "expected"})
+    got = owner.get(f"{API}/incidents/{made['id']}").json()
+    assert got["events"][0]["id"] == event["id"] and got["open"] is False
+    assert owner.get(f"{API}/incidents/999").status_code == 404

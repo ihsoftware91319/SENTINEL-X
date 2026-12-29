@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleX, Hourglass, KeyRound, ShieldAlert, WifiOff, type LucideIcon } from "lucide-react";
+import { Bell, CircleX, Hourglass, KeyRound, ShieldAlert, Wifi, WifiOff, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { api, type Notice, type Notices } from "@/lib/api";
@@ -11,12 +11,12 @@ import { noticeHref } from "@/lib/overview";
 import { Button, cx, Dialog, ErrorNote, Loading } from "./ui";
 
 const LOOK: Record<Notice["kind"], [LucideIcon, string]> = {
-  found: [ShieldAlert, "text-bad"], decision: [Hourglass, "text-accent"], failed: [CircleX, "text-warn"], silent: [WifiOff, "text-faint"], sign_in: [KeyRound, "text-warn"],
+  found: [ShieldAlert, "text-bad"], decision: [Hourglass, "text-accent"], failed: [CircleX, "text-warn"], silent: [WifiOff, "text-faint"], sign_in: [KeyRound, "text-warn"], arrived: [Wifi, "text-warn"],
 };
 
 function List({ data, close }: { data: Notices; close: () => void }) {
   const now = useNow();
-  if (!data.items.length) return <p className="text-soft">Nothing needs you right now. Findings, decisions that wait, silent devices and refused sign-ins appear here.</p>;
+  if (!data.items.length) return <p className="text-soft">Nothing needs you right now. Findings, decisions that wait, new devices at home, silent devices and refused sign-ins appear here.</p>;
   return (
     <ul className="-mx-2 max-h-[60dvh] overflow-y-auto">
       {data.items.map((n) => {

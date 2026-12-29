@@ -4,7 +4,7 @@ import logging
 import sqlite3
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -46,6 +46,8 @@ def words(events: list[Event]) -> tuple[str, str]:
 class Guard:
     def __init__(self, history: History, alert: Callable[[str, str], None] = alerts.show) -> None:
         self.history, self._alert = history, alert
+        # Private lists that the owner switched on. None before the backend said so.
+        self.wanted: frozenset[str] = frozenset()
         # The newest list of each kind, until the backend has it.
         self.outbox: dict[str, dict[str, Any]] = {}
         self._due: dict[str, float] = {}
@@ -54,6 +56,15 @@ class Guard:
         # The files are watched by a thread of their own, which raises alerts too.
         self._alerting = threading.Lock()
         self.files: Watch | None = None
+
+    def want(self, kinds: Iterable[str]) -> None:
+        """What was read before the owner switched a list off is not sent any more."""
+        now = frozenset(k for k in kinds if k in COLLECTORS and COLLECTORS[k].optional)
+        for k in self.wanted - now:
+            self.outbox.pop(k, None)
+        for k in now - self.wanted:
+            self.soon(k)
+        self.wanted = now
 
     def soon(self, kind: str) -> None:
         self._due[kind] = 0.0
@@ -64,7 +75,10 @@ class Guard:
     def _kinds(self, linked: bool) -> list[str]:
         """Lists that no rule reads are for the dashboard only."""
         return [
-            *(k for k in COLLECTORS if linked or k in JUDGED),
+            *(
+                k for k, c in COLLECTORS.items()
+                if (k in self.wanted if c.optional else True) and (linked or k in JUDGED)
+            ),
             *([PROTECTION] if WINDOWS else []), "purge",
         ]  # fmt: skip
 

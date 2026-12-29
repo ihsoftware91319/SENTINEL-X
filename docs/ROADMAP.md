@@ -124,6 +124,10 @@
 
 - [x] Search in everything that is recorded, notices, live activity, and diagnostics of SENTINEL X itself
 
+## Done in 0.24.0 (computer only)
+
+- [x] Data used by hour, names looked up, devices on the home network, and hardware
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -157,6 +161,9 @@
 - [ ] On the Infinix: change the laptop's address in the router, and see the phone report again by itself
 - [ ] On the Windows 10 laptop: make the vault, store a file, download it again, copy the folder to a USB drive and open the copy
 - [ ] On the Windows 10 laptop: open the bell, Live Activity, Search and Diagnostics, and compare Diagnostics with what you know
+- [ ] On the Windows 10 laptop: turn on Network Discovery and compare the devices with the list in your router, then connect a new one
+  on the next day and see the notice
+- [ ] On the Windows 10 laptop: turn on DNS Intelligence, open a website and find its name. Compare Hardware Intelligence with Task Manager
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -204,7 +211,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Of network (C), only the lookout. Missing: the rest of C, biometric workflows (D), and the gyroscope, light and compass in E |
 | 6. Windows application | Partly | 10 of 12 modules, and the AI analyst in the dashboard. Incident response is limited to firewall changes. |
-| 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
+| 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Since 0.24.0 also data used, names looked up and devices at home. Missing: bandwidth per program, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: written reports, comparison over longer times |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
@@ -242,13 +249,13 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 4. Global Search | Done | Everything stored on the computer. The apps of a phone stay on the phone |
 | 5. Device Manager | Done | |
 | 6. Device Detail | Partly | Readings and capabilities |
-| 7. Hardware Intelligence | Not started | |
+| 7. Hardware Intelligence | Built | Tested on Linux and with sample answers of Windows |
 | 8. Capability Center | Partly | Per device, on its page |
 | 9. Application Intelligence | Partly | Software list for Windows. The app list of a phone is on the phone. |
 | 10. Network Radar | Done | Map and table of live connections, for computers |
-| 11. Traffic Inspector | Not started | |
-| 12. DNS Intelligence | Not started | |
-| 13. Network Discovery | Partly | On the phone, for its owner's Wi-Fi. Not in the dashboard |
+| 11. Traffic Inspector | Built | By device and hour, not by program |
+| 12. DNS Intelligence | Built | Without lookups that browsers encrypt themselves |
+| 13. Network Discovery | Built | From the computer. The phone has its own |
 | 14. Threat Center | Done | |
 | 15. Threat Investigation | Partly | Incidents with evidence and notes |
 | 16. Firewall Control | Done | |

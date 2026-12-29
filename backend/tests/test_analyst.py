@@ -18,7 +18,7 @@ from test_inventory import body
 
 from sentinel_backend.app import create_app
 from sentinel_backend.config import Settings
-from sentinel_backend.models import AnalystAnswer, AuditLog, Base
+from sentinel_backend.models import AnalystAnswer, AuditLog, Base, SecurityEvent
 from sentinel_backend.schemas import RecordOut
 from sentinel_backend.security import utcnow
 from sentinel_backend.services import analyst, evidence, maintenance
@@ -192,6 +192,46 @@ def test_an_event_is_explained_with_its_records(owner, ollama, ask, event):
     assert all(json.dumps(r["text"], ensure_ascii=False) in prompt for r in a["records"])
     with_ids = request["format"]["properties"]["summary"]["properties"]["evidence"]["items"]
     assert with_ids["enum"] == [r["id"] for r in a["records"]]
+
+
+def test_a_report_compares_with_the_days_before(owner, state, ollama, ask, event):
+    with state.db.write() as db:
+        [first] = db.scalars(select(SecurityEvent)).all()
+        same = {c.key: getattr(first, c.key) for c in SecurityEvent.__table__.columns}
+        at = utcnow() - timedelta(days=9)
+        old = {"id": 99, "fingerprint": "f" * 64, "first_at": at, "last_at": at, "noticed_at": at}
+        db.add(SecurityEvent(**{**same, **old}))
+    ollama.answer = {**GOOD, "summary": {"text": "2 events wait.", "evidence": ["E1"]}}
+    a = ask(subject="report", subject_id=7)
+    assert a["state"] == "done", a["problem"]
+    assert a["title"] == "Report on the last 7 days" and a["subject_id"] == 7
+    count = a["records"][0]["text"]
+    assert "in these 7 days: 1 (0 malicious, 1 suspicious, 0 unusual)" in count
+    assert "In the 7 days before: 1 (" in count and "review: 2." in count
+    texts = " ".join(r["text"] for r in a["records"])
+    assert "so the period before cannot be compared" in texts
+    assert "Decisions of the owner in these 7 days: none." in texts
+    # The same kind of event was there before, so it is not called a new kind.
+    assert "were not there" not in texts
+    [request] = ollama.asked
+    assert request["format"]["properties"]["statements"]["maxItems"] == 7
+    ask(422, subject="report", subject_id=5)
+    ask(422, subject="report")
+
+
+def test_an_answer_becomes_a_file_with_its_records(owner, ollama, ask, send):
+    send("startup", task(LOADER, name="<script>x</script>"))
+    [event] = owner.get(f"{API}/events").json()["items"]
+    a = ask(subject="event", subject_id=event["id"])
+    saved = owner.post(f"{API}/analyst/answers/{a['id']}/file").json()
+    page = saved["content"]
+    assert "<script" not in page and "An AI can be wrong" in page and 'href="#E1"' in page
+    assert all(f'id="{r["id"]}"' in page for r in a["records"])
+    check = owner.post(f"{API}/files/check", json={"sha256": saved["sha256"]}).json()
+    assert check["known"] is True and check["kind"] == "report"
+    ollama.answer = "nonsense"
+    failed = ask(subject="event", subject_id=event["id"])
+    assert owner.post(f"{API}/analyst/answers/{failed['id']}/file").status_code == 409
 
 
 def test_an_incident_and_the_owners_note(owner, ollama, ask, send, event):

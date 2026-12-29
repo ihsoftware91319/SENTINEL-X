@@ -630,13 +630,48 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await bar.getByRole("button", { name: "Close" }).click();
   });
 
+  await test.step("an incident has a workspace, and the AI writes a report that can be saved", async () => {
+    await page.goto(`${base}/m/threats`);
+    await page.getByRole("button", { name: /^Incidents \(\d+\)$/ }).click();
+    await page.getByRole("listitem").filter({ hasText: "You started this incident." }).getByRole("link", { name: /^Open the workspace/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /^Port \d+ is open/ })).toBeVisible();
+    const notes = page.getByRole("list", { name: "Notes" }), near = page.getByRole("region", { name: "Around the incident" });
+    await expect(notes).toContainText("Opened by the browser test");
+    await near.getByRole("button", { name: /^A device was enrolled: E2E machine/ }).click();
+    await near.getByRole("button", { name: "Keep it in this incident" }).click();
+    await expect(notes).toContainText(/Kept from .*: A device was enrolled: E2E machine/);
+    await expect(near.getByText("Kept in your notes.")).toBeVisible();
+    await page.getByRole("button", { name: "Explain this incident" }).click();
+    await expect(page.getByText("A program on this computer accepts connections from other devices.").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Explain this incident" })).toBeEnabled({ timeout: 30_000 });
+    await shot(page, "68-workspace");
+    const evidence = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the evidence as a file" }).click();
+    expect((await evidence).suggestedFilename()).toMatch(/evidence.*\.json$/);
+
+    await page.goto(`${base}/m/reports`);
+    await page.getByRole("button", { name: "Write about the last 7 days" }).click();
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save as a file: Report on the last 7 days" }).click({ timeout: 30_000 });
+    await shot(page, "69-ai-report");
+    const written = join(dir, "ai-report.html");
+    await (await file).saveAs(written);
+    const alone = await page.context().newPage();
+    alone.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    await alone.goto(pathToFileURL(written).href);
+    await expect(alone.getByRole("heading", { name: "The records behind it" })).toBeVisible();
+    await expect(alone.getByText(/An AI can be wrong/)).toBeVisible();
+    await shot(alone, "70-ai-report-file");
+    await alone.close();
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(28);
+    expect(await links.count()).toBe(33);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 28; n++) {
+    for (let n = 0; n < 33; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
@@ -864,6 +899,41 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     agent!.kill();
     await stopped;
     await expect(run(join(bin, "sentinel-agent"), ["run", "--once"], { env: agentEnv() })).rejects.toThrow(/revoked/);
+  });
+
+  // After the revocation, so that only the stand-in looks for devices, and it asks nobody.
+  await test.step("private lists are off, and show names, devices at home and hardware once wanted", async () => {
+    await page.goto(`${base}/names`);
+    await expect(page.getByText("The list of names is off")).toBeVisible();
+    await page.getByRole("button", { name: "Turn on", exact: true }).click();
+    const asked = page.getByRole("row", { name: /search\.example/ });
+    await expect(asked.getByText("browser.exe")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText("No such name")).toBeVisible();
+    await shot(page, "64-names");
+
+    await page.goto(`${base}/home`);
+    await page.getByRole("button", { name: "Turn on", exact: true }).click();
+    const list = page.getByRole("list", { name: "Devices on Stand-in Wi-Fi" });
+    await expect(list.getByText("Your router")).toBeVisible({ timeout: 40_000 });
+    await page.getByRole("button", { name: "Name Device without a name, 192.168.1.20" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Test phone");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(list.getByText("Test phone")).toBeVisible();
+    await expect(list.getByText("Named by you")).toBeVisible();
+    await shot(page, "65-home");
+    await page.getByRole("button", { name: "Turn off and delete" }).click();
+    await expect(page.getByText("Looking for devices is off")).toBeVisible();
+    await expect(list).toBeHidden();
+
+    await page.goto(`${base}/hardware`);
+    await expect(page.getByRole("list", { name: "Disks" }).getByText("512 GB, SSD, SATA, Windows says: healthy")).toBeVisible();
+    await shot(page, "66-hardware");
+
+    await page.goto(`${base}/traffic`);
+    await expect(page.getByRole("heading", { name: "Received" })).toBeVisible();
+    await page.getByText("Every hour as a table").click();
+    await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
+    await shot(page, "67-traffic");
   });
 
   await test.step("audit log verifies", async () => {

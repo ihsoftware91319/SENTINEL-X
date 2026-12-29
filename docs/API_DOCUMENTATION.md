@@ -58,6 +58,9 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `GET /vault/files/{id}`, `DELETE /vault/files/{id}` | Download it decrypted, or delete it for good. Audited without the name. |
 | `POST /search` | Finds the words in `text` in everything recorded. Not GET, so that no log holds them. |
 | `GET /notices`, `POST /notices/seen` | What needs the owner, and which of it is new. Send `as_of` back to mark it as seen. |
+| `GET /devices/{id}/traffic?days=1` | Data received and sent in each hour, 1 to 7 days |
+| `GET /network/options`, `PUT /network/options/{names or neighbors}` | The two private lists. Off at first, and off deletes them. Owner. |
+| `GET /network/home`, `PATCH /network/home/{id}` | Devices on the home network, and the owner's name for one |
 | `GET /diagnostics` | Whether SENTINEL X itself works, and each active device. Owner. |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
@@ -76,7 +79,8 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /agent/actions` | Collect approved changes. Each has a `payload` text and its Ed25519 `signature`. |
 | `POST /agent/actions/{id}/result` | `ok` and `detail` |
 
-The heartbeat answer says with `actions_waiting` whether there is something to collect.
+The heartbeat answer says with `actions_waiting` whether there is something to collect, and with `optional_lists` which private lists
+the owner wants. The agent reads no other private list.
 
 Headers: `X-Sentinel-Device`, `X-Sentinel-Timestamp`, `X-Sentinel-Nonce` (16 to 64 characters from
 `A-Z a-z 0-9 _ -`) and `X-Sentinel-Signature`. The signed text is defined in the

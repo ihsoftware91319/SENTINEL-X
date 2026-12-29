@@ -102,6 +102,9 @@ F = [
      "Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop."),
     ("capabilities", "devices", "Capability detection", "NOW", "PARTIAL", "system.info", "system.info",
      "Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone."),
+    ("hardware", "devices", "Hardware", "NOW", "PARTIAL", "system.info", None,
+     ("Processor, memory, disks and their health, Secure Boot and the security chip. No serial numbers. Not yet tried "
+     "on the Windows 10 laptop.")),
     ("history", "devices", "Resource history", "NOW", "WORKING", "system.info", "system.info",
      "Up to 24 hours. Gaps are shown as gaps."),
     ("android-info", "android", "Device and OS facts", "NOW", "PARTIAL", None, "system.info",
@@ -140,14 +143,16 @@ F = [
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
      "A map and a table. Computers only, one snapshot a minute. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",
-     "Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone."),
-    ("dns", "network", "DNS visibility", "LIMITED", "PLANNED", "net.dns", "net.vpn",
-     "Apps that use their own encrypted DNS are not visible."),
+     "By hour for up to 7 days, not split by program. Not yet seen from a real phone or on the Windows 10 laptop."),
+    ("dns", "network", "DNS visibility", "LIMITED", "PARTIAL", "net.dns", "net.vpn",
+     ("Off until you turn it on. Apps that use their own encrypted DNS are not visible. Not yet tried on the "
+     "Windows 10 laptop.")),
     ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,
      "Needs Npcap. Encrypted payloads stay unreadable."),
     ("discovery", "network", "Unknown devices on your network", "LIMITED", "PARTIAL", None, "around.lookout",
-     ("The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on "
-     "a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone.")),
+     ("Off until you turn it on, and only on a network that Windows calls private. The phone app does it too, also when "
+     "it is closed. Both learn for a day who is there, and then tell you of new devices. The phone does it only on "
+     "a Wi-Fi that you call yours, and up to Android 12. Not yet tried on the Windows 10 laptop.")),
     ("honeypot", "network", "Decoy services", "LIMITED", "PLANNED", None, None,
      "Isolated listeners on private addresses only."),
     ("intel", "threats", "Threat intelligence lookups", "NOW", "PARTIAL", None, None,

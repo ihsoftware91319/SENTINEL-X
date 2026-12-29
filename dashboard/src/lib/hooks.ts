@@ -53,6 +53,8 @@ export function useLive(enabled: boolean): boolean {
         if (topic === "inventory") {
           void client.invalidateQueries({ queryKey: ["inventory"] });
           void client.invalidateQueries({ queryKey: ["changes"] });
+          void client.invalidateQueries({ queryKey: ["home"] });
+          void client.invalidateQueries({ queryKey: ["notices"] });
           void client.invalidateQueries({ queryKey: ["activity"] });
           return;
         }

@@ -16,7 +16,10 @@ from sentinel_agent import (
     capabilities,
     firewall,
     guard,
+    hardware,
     inventory,
+    listing,
+    neighbors,
     privacy,
     runner,
 )
@@ -157,6 +160,30 @@ guard.COLLECTORS = {
 if sys.platform != "win32":
     inventory.COLLECTORS["firewall"] = inventory.Collector(firewall.firewall, 900)
     guard.COLLECTORS["firewall"] = inventory.COLLECTORS["firewall"]
+
+inventory.COLLECTORS["names"] = inventory.Collector(
+    lambda: listing.Listing([
+        {"key": "search.example", "name": "search.example", "exists": True,
+         "addresses": "142.250.0.40, 142.250.1.41"},
+        {"key": "typo.example", "name": "typo.example", "exists": False, "addresses": None},
+    ], "2 names. Stand-in.", "LIMITED"), 5, optional=True)  # fmt: skip
+HOME = neighbors.Place("Stand-in Wi-Fi", "192.168.1.7", 24, "192.168.1.1")
+# Nobody is really asked: a test must not look around in the network of the machine it runs on.
+inventory.COLLECTORS["neighbors"] = inventory.Collector(
+    lambda: listing.Listing(neighbors.items_of(HOME, [
+        {"address": "192.168.1.1", "mac": "10-00-00-00-00-01"},
+        {"address": "192.168.1.20", "mac": "0A-00-00-00-00-02"},
+    ]), "2 devices answered on Stand-in Wi-Fi.", "LIMITED"), 5, optional=True)  # fmt: skip
+inventory.COLLECTORS["hardware"] = inventory.Collector(
+    lambda: listing.Listing(hardware.from_windows({
+        "cpu": [{"name": "Stand-in processor", "cores": 2, "threads": 4, "mhz": 2400}],
+        "memory": [{"bytes": 8 * 1024**3, "mhz": 1600, "slot": "DIMM A"}],
+        "disks": [{"name": "Stand-in disk", "kind": "SSD", "bus": "SATA", "bytes": 512 * 10**9,
+                   "health": "Healthy"}],
+        "secure_boot": [0],
+    }), "Stand-in."), 3600)  # fmt: skip
+for kind in ("names", "neighbors", "hardware"):
+    guard.COLLECTORS[kind] = inventory.COLLECTORS[kind]
 
 privacy.read_consent = consent
 privacy.running = lambda: [

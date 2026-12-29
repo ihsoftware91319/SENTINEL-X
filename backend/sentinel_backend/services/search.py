@@ -31,7 +31,8 @@ LISTS = {
     InventoryKind.SERVICES: "Service", InventoryKind.STARTUP: "Starts with the computer",
     InventoryKind.SOFTWARE: "Installed program", InventoryKind.SECURITY_LOG: "Sign-ins",
     InventoryKind.DEFENDER: "Found by Microsoft Defender", InventoryKind.FIREWALL: "Firewall rule",
-    InventoryKind.PRIVACY: "Privacy record",
+    InventoryKind.PRIVACY: "Privacy record", InventoryKind.NAMES: "Name looked up",
+    InventoryKind.NEIGHBORS: "On the home network", InventoryKind.HARDWARE: "Hardware",
 }  # fmt: skip
 
 

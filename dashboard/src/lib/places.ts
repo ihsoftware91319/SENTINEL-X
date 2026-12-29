@@ -3,14 +3,15 @@
 export interface Room { id: string; title: string; about: string }
 export interface Spot { id: string; name: string; about: string; rooms: Room[] }
 
-const HREF: Record<string, string> = { overview: "/", map: "/map", devices: "/devices", manager: "/manager", settings: "/settings", audit: "/audit", search: "/search", activity: "/activity", diagnostics: "/diagnostics" };
+const HREF: Record<string, string> = { overview: "/", map: "/map", devices: "/devices", manager: "/manager", settings: "/settings", audit: "/audit", search: "/search", activity: "/activity", diagnostics: "/diagnostics", traffic: "/traffic", names: "/names", home: "/home", hardware: "/hardware", investigate: "/investigate" };
 export const moduleHref = (id: string) => HREF[id] ?? `/m/${id}`;
 
 const room = (id: string, title: string, about: string): Room => ({ id, title, about });
 
 export const SPOTS: Spot[] = [
   { id: "network", name: "Network", about: "The radio mast. It listens to who your programs talk to. Around an island, every boat is one address.", rooms: [
-    room("network", "Network Radar", "Every connection, with its address and port"), room("map", "Live Map", "The earlier main screen, with everything at once")] },
+    room("network", "Network Radar", "Every connection, with its address and port"), room("traffic", "Traffic Inspector", "How much data each device sent and received"),
+    room("names", "DNS Intelligence", "Which names your computer looked up"), room("home", "Network Discovery", "Who else is on your home network"), room("map", "Live Map", "The earlier main screen, with everything at once")] },
   { id: "firewall", name: "Firewall", about: "The gate. It decides who may knock on your computers.", rooms: [
     room("firewall", "Firewall", "Block an address, a port or a program, and undo it")] },
   { id: "files", name: "Files", about: "The vault. It notices when files are made unreadable.", rooms: [
@@ -23,12 +24,12 @@ export const SPOTS: Spot[] = [
     room("windows", "Windows Security", "Programs, services, startup items and changes"), room("android", "Android Security", "The security of your phones"),
     room("apps", "Application Security", "What the apps on your phone may do"), room("privacy", "Privacy Guard", "Who used the camera, the microphone and the location")] },
   { id: "threats", name: "Threats", about: "The watchtower. Fixed rules look for trouble and say what they saw.", rooms: [
-    room("threats", "Threat Center", "Events to review, incidents and the rules"), room("activity", "Live Activity", "What is being recorded, as it happens"), room("drill", "Attack Drill", "Harmless imitations of attacks, and what was missed"), room("forensics", "Digital Forensics", "Evidence, kept so that it can be checked later")] },
+    room("threats", "Threat Center", "Events to review, incidents and the rules"), room("investigate", "Investigation Workspace", "One incident, with everything around it"), room("activity", "Live Activity", "What is being recorded, as it happens"), room("drill", "Attack Drill", "Harmless imitations of attacks, and what was missed"), room("forensics", "Digital Forensics", "Evidence, kept so that it can be checked later")] },
   { id: "analyst", name: "Analyst", about: "The observatory. It explains your records, and nothing changes before you agree.", rooms: [
     room("analyst", "AI Analyst", "Answers with the records behind them"), room("automation", "Automation Center", "Changes that wait for your decision"),
     room("reports", "Reports", "What happened in a period"), room("search", "Search", "Find a word in everything that was recorded")] },
   { id: "devices", name: "Devices", about: "The harbour office. Which devices belong to you, and how SENTINEL X is set up.", rooms: [
-    room("devices", "Device Intelligence", "What each device can do"), room("manager", "Device Manager", "Add a device or remove one"),
+    room("devices", "Device Intelligence", "What each device can do"), room("hardware", "Hardware Intelligence", "What your computers are built from"), room("manager", "Device Manager", "Add a device or remove one"),
     room("settings", "Settings", "Privacy, history, sounds and sessions"), room("audit", "Audit log", "Who did what, and when"),
     room("diagnostics", "Diagnostics", "Whether SENTINEL X itself works")] },
 ];

@@ -14,6 +14,7 @@ test("every search result leads to the page that holds it", () => {
 test("a finding in the notices leads to its place on the island", () => {
   expect(noticeHref({ kind: "found", device_id: "d", event_id: 3 })).toContain("event=3");
   expect(noticeHref({ kind: "silent", device_id: "d", event_id: null })).toBe("/devices/view?id=d");
+  expect(noticeHref({ kind: "arrived", device_id: null, event_id: null })).toBe("/home");
   expect(noticeHref({ kind: "sign_in", device_id: null, event_id: null })).toBe("/audit");
 });
 

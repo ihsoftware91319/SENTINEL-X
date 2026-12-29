@@ -30,6 +30,7 @@ erDiagram
 | `user_sessions` | Hash of the session token, address, browser | Until expiry |
 | `devices` | Identity, public key, status | Until you delete it |
 | `enrollment_codes` | Keyed hash of the code | 1 day after expiry |
+| `home_devices` | Devices seen on the home network, and the owner's names for them. Only while that is on | 90 days after the last time, named ones until it is turned off |
 | `device_capabilities` | Latest status per capability | With the device |
 | `device_heartbeats` | Readings, with nulls for unmeasured values | 7 days |
 | `device_inventories` | Newest list of each kind | Replaced by the next report |

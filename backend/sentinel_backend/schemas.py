@@ -9,6 +9,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    IPvAnyAddress,
     StringConstraints,
     field_validator,
     model_validator,
@@ -144,6 +145,8 @@ class HeartbeatAck(Out):
     # Whether to ask for approved changes.
     actions_waiting: bool
     server_key: str
+    # Private lists the owner switched on. The agent reads no other private list.
+    optional_lists: list[InventoryKind]
 
 
 class CapabilityIn(In):
@@ -298,6 +301,33 @@ class PrivacyItem(Item):
     first_use_at: AwareDatetime | None
 
 
+class NameItem(Item):
+    """A name this computer looked up, as long as Windows remembers it."""
+
+    name: Label
+    exists: bool
+    addresses: Line | None
+
+
+class NeighborItem(Item):
+    """A device that answered on the home network."""
+
+    mac: Annotated[str, StringConstraints(pattern=r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")]
+    address: IPvAnyAddress
+    name: Label | None
+    router: bool
+    made_up: bool
+    network: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class HardwareItem(Item):
+    group: Literal["processor", "memory", "graphics", "disk", "network", "system", "security"]
+    name: Label
+    value: Line
+    # Null when it is neither.
+    good: bool | None
+
+
 KindT = TypeVar("KindT")
 ItemT = TypeVar("ItemT", bound=Item)
 
@@ -332,7 +362,10 @@ InventoryIn = Annotated[
     | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem]
     | _InventoryIn[Literal[InventoryKind.DEFENDER], DefenderItem]
     | _InventoryIn[Literal[InventoryKind.FIREWALL], FirewallItem]
-    | _InventoryIn[Literal[InventoryKind.PRIVACY], PrivacyItem],
+    | _InventoryIn[Literal[InventoryKind.PRIVACY], PrivacyItem]
+    | _InventoryIn[Literal[InventoryKind.NAMES], NameItem]
+    | _InventoryIn[Literal[InventoryKind.NEIGHBORS], NeighborItem]
+    | _InventoryIn[Literal[InventoryKind.HARDWARE], HardwareItem],
     Field(discriminator="kind"),
 ]
 
@@ -726,7 +759,8 @@ class DeviceRenameIn(In):
 
 
 class AskIn(In):
-    subject: Literal["question", "event", "incident"]
+    subject: Literal["question", "event", "incident", "report"]
+    # For a report, how many days it covers.
     subject_id: Annotated[int, Field(ge=1, lt=2**31)] | None = None
     question: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
@@ -739,6 +773,8 @@ class AskIn(In):
         wants_id = self.subject != "question"
         if (self.subject_id is not None) != wants_id or (self.question is not None) == wants_id:
             raise ValueError("send a question, or the id of an event or incident")
+        if self.subject == "report" and self.subject_id not in (7, 30):
+            raise ValueError("a report covers 7 or 30 days")
         return self
 
 
@@ -783,7 +819,7 @@ class AnswerOut(Out):
     id: int
     asked_at: datetime
     asked_by: str
-    subject: Literal["question", "event", "incident"]
+    subject: Literal["question", "event", "incident", "report"]
     subject_id: int | None
     title: str
     model: str
@@ -925,7 +961,7 @@ class SearchOut(Out):
 
 class Notice(Out):
     id: str
-    kind: Literal["found", "decision", "failed", "silent", "sign_in"]
+    kind: Literal["found", "decision", "failed", "silent", "sign_in", "arrived"]
     at: datetime
     title: str
     detail: str
@@ -1051,6 +1087,57 @@ class SystemOut(Out):
     event_retention_days: int
     session_idle_minutes: int
     session_absolute_hours: int
+
+
+# --- Network -------------------------------------------------------------------------------
+
+
+class TrafficHour(Out):
+    at: datetime
+    received: int
+    sent: int
+
+
+class TrafficOut(Out):
+    since: datetime
+    # False means no report in this period had the counters.
+    measured: bool
+    restarts: int
+    # Moved while no report came, so it is not known in which hour.
+    unplaced_received: int
+    unplaced_sent: int
+    hours: list[TrafficHour]
+
+
+class OptionIn(In):
+    enabled: bool
+
+
+class OptionsOut(Out):
+    names: bool
+    neighbors: bool
+
+
+class HomeDeviceIn(In):
+    label: Name
+
+
+class HomeDeviceOut(Out):
+    id: int
+    network: str
+    mac: str
+    address: str
+    name: str | None
+    label: str | None
+    router: bool
+    made_up: bool
+    state: Literal["first", "new", "known"]
+    first_at: datetime
+    last_at: datetime
+
+
+class HomeNetworkOut(Out):
+    items: list[HomeDeviceOut]
 
 
 # --- Vault ---------------------------------------------------------------------------------

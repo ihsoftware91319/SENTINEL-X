@@ -30,6 +30,17 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.24.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 490 passed, 3 skipped (Windows only) | runs in CI |
+| Agent | 220 passed, 36 skipped (Windows only) | runs in CI |
+| Dashboard unit | 66 passed | runs in CI |
+| End to end, with names, devices at home, hardware and data used | runs in CI, with a stand-in for the home network | runs in CI |
+
+Not tested: a real home network, the Windows 10 laptop, disks that report a problem, and a real phone's data in the Traffic Inspector.
+
 ## Report for 0.23.0
 
 | Suite | Linux | Windows Server |

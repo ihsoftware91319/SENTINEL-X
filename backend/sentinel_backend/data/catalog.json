@@ -238,6 +238,18 @@
    "note": "Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone."
   },
   {
+   "id": "hardware",
+   "module": "devices",
+   "name": "Hardware",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": "system.info",
+    "android": null
+   },
+   "note": "Processor, memory, disks and their health, Secure Boot and the security chip. No serial numbers. Not yet tried on the Windows 10 laptop."
+  },
+  {
    "id": "history",
    "module": "devices",
    "name": "Resource history",
@@ -427,19 +439,19 @@
     "windows": "net.bandwidth",
     "android": "net.usage"
    },
-   "note": "Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone."
+   "note": "By hour for up to 7 days, not split by program. Not yet seen from a real phone or on the Windows 10 laptop."
   },
   {
    "id": "dns",
    "module": "network",
    "name": "DNS visibility",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": "net.dns",
     "android": "net.vpn"
    },
-   "note": "Apps that use their own encrypted DNS are not visible."
+   "note": "Off until you turn it on. Apps that use their own encrypted DNS are not visible. Not yet tried on the Windows 10 laptop."
   },
   {
    "id": "capture",
@@ -463,7 +475,7 @@
     "windows": null,
     "android": "around.lookout"
    },
-   "note": "The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone."
+   "note": "Off until you turn it on, and only on a network that Windows calls private. The phone app does it too, also when it is closed. Both learn for a day who is there, and then tell you of new devices. The phone does it only on a Wi-Fi that you call yours, and up to Android 12. Not yet tried on the Windows 10 laptop."
   },
   {
    "id": "honeypot",

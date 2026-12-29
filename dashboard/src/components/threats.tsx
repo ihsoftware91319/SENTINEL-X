@@ -74,7 +74,7 @@ export function EventRow({ e, device: found, owner, now }: { e: SecurityEvent; d
             </div>
           )}
           <p className="mt-2 text-sm"><Link href={`/m/forensics?entry=event-${e.id}`} className="text-accent underline underline-offset-4">What else happened around then</Link></p>
-          {e.incident_id !== null && <p className="mt-2 text-sm text-faint">Part of an incident, listed under Incidents in the Threat Center.</p>}
+          {e.incident_id !== null && <p className="mt-2 text-sm"><Link href={`/investigate?id=${e.incident_id}`} className="text-accent underline underline-offset-4">Part of an incident</Link></p>}
           <ErrorNote error={review.error ?? follow.error} />
         </div>
       </div>

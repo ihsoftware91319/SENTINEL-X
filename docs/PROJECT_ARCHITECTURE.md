@@ -370,6 +370,20 @@ opened the notices is kept.
 | Seeing a notice is not a verdict on the finding | Opening a menu must not hide a threat |
 | A diagnostic that breaks says "cannot say" | One broken check must not hide the others, or look fine |
 
+## The network around the computer
+
+| Decision | Reason |
+|---|---|
+| Names and home devices are off until the owner turns them on | They say which sites somebody visits and who is at home |
+| The backend tells the agent which private lists are wanted, and throws away others | An old or altered agent cannot bring in what the owner refused |
+| Off deletes the list | Otherwise the switch would only hide it |
+| Nobody is asked on a network that Windows treats as public | Such a network belongs to somebody else |
+| One empty packet to each of at most 254 addresses, no ports | It is enough for the system to learn hardware addresses, and it opens nothing |
+| A first day of learning | Many devices sleep, so one look would call half the home new. Somebody who was there from the start is not noticed, which the page says |
+| Data used is shown by device and hour | Windows gives numbers per program only with a driver or administrator rights. A guess would be a made-up number |
+| Data that moved while no report came is in the total only | Its hour is not known |
+| No serial numbers or own hardware addresses | They identify the computer and help nobody here |
+
 ## Looking back
 
 `backend/services/timeline.py` reads four tables that existed before: findings, changes, the audit log and the times of reports. It

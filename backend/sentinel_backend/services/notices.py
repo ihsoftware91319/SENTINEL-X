@@ -16,6 +16,7 @@ from ..models import (
     AuditLog,
     Device,
     EventState,
+    HomeDevice,
     SecurityEvent,
     User,
 )
@@ -72,6 +73,15 @@ def read(db: Session, settings: Settings, user_id: str, now: datetime) -> Notice
                     detail="It may be off or away from home. That alone means nothing bad.",
                 )
             )  # fmt: skip
+    for h in db.scalars(select(HomeDevice).where(HomeDevice.state == "new")):
+        out.append(
+            Notice(
+                id=f"arrived-{h.id}", kind="arrived", at=h.first_at,
+                title=f"A new device is on {h.network}: {h.name or h.address}",
+                detail="A visitor or a new phone looks the same. Say whose it is, or change the "
+                "Wi-Fi password.",
+            )
+        )  # fmt: skip
     refused = db.scalars(
         select(AuditLog)
         .where(
