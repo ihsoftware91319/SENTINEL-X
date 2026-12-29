@@ -455,7 +455,11 @@ def letter(
     ]
     notes = [_e(u) for u in unknown]
     if dropped:
-        notes.append(f"{plural(dropped, 'statement')} of the AI had no support and was left out.")
+        were = "was" if dropped == 1 else "were"
+        notes.append(
+            f"{plural(dropped, 'statement')} of the AI had no support in the records "
+            f"and {were} left out."
+        )
     if left_out:
         notes.append(f"{plural(left_out, 'more record')} did not fit and was not given to the AI.")
     return f"""<!DOCTYPE html>

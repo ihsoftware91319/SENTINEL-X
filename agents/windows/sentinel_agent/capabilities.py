@@ -24,7 +24,9 @@ log = logging.getLogger("sentinel.capabilities")
 WINDOWS = sys.platform == "win32"
 
 # Every change firewall.py can make. The backend asks for nothing that is not in this list.
-ACTIONS = ("block_address", "block_port", "block_program", "firewall_on", "unblock")
+ACTIONS = (
+    "block_address", "block_port", "block_program", "firewall_on", "cut_internet", "unblock",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)

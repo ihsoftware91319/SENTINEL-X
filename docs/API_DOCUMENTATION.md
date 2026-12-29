@@ -27,22 +27,26 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /events/{id}/review` | Set `state` to `open`, `expected` or `resolved`. Owner. Audited. |
 | `GET /detection` | Open events per level, the rules, and what each computer let them read |
 | `GET /incidents?closed=false&limit=20&before=` | Incidents with their events and notes, newest first |
+| `GET /incidents/{id}` | One incident |
 | `POST /events/{id}/incident` | Follow one event as an incident. Owner. Audited. |
 | `POST /incidents/{id}/close`, `/reopen`, `/notes` | Close with `state` `expected` or `resolved`, open again, add `text`. Owner. Audited. |
 | `GET /intel` | Threat databases and their state. Keys are never returned. |
 | `PUT /intel/{id}`, `DELETE /intel/{id}` | Save `key` and `every_address`, or turn off. Ids: `abuseipdb`, `urlhaus`, `otx`. Owner. Audited. |
 | `POST /intel/check` | Look up one public `address` now. Owner. |
 | `GET /actions` | Changes that wait, blocks in place and the last 50 others |
-| `POST /actions` | Ask for a `change` on `device_id`. Kinds: `block_address`, `block_port`, `block_program`, `firewall_on`. Owner. Audited. |
+| `POST /actions` | Ask for a `change` on `device_id`. Kinds: `block_address`, `block_port`, `block_program`, `firewall_on`, `cut_internet`. Owner. Audited. |
 | `POST /actions/{id}/approve` | Owner, password required again. Audited. |
 | `POST /actions/{id}/decline`, `/undo` | Decline, or ask to take a block back. Owner. Audited. |
-| `GET /policies`, `PUT /policies/{id}` | Optional policies. Changing one: owner, audited. |
+| `GET /policies`, `PUT /policies/{id}` | Optional policies. Changing one: owner, audited. Turning on one that is `automatic` also takes `password`. |
+| `POST /leaks/passwords` | `prefix`: the first 5 characters of a password's SHA-1. Returns the rest of every leaked one that begins so, with its count. Nothing is stored. |
+| `DELETE /auth/sessions` | Sign out every other browser. Audited. |
 | `GET /analyst` | Whether Ollama runs here, which local models it has, and whether the online AI is on |
 | `PUT /analyst/online`, `DELETE /analyst/online` | Turn the online AI on with a `key`, which is tried first and never returned, or delete the key. Owner. Audited. |
 | `POST /analyst/previews` | The same body as an answer, without `model`. Returns exactly what the online AI would get, and a `token`. Sends nothing. Owner. |
 | `POST /analyst/previews/{token}/send` | Send that, once, within 10 minutes. Returns an answer. Owner. Audited. |
 | `GET /analyst/answers?limit=20` | Answers with their records, newest first |
-| `POST /analyst/answers` | Ask the model on this computer. `subject` is `question` with `question`, or `event` or `incident` with `subject_id`. Optional `model`. Returns at once with state `running`. Owner. Audited. |
+| `POST /analyst/answers` | Ask the model on this computer. `subject` is `question` with `question`, `event` or `incident` with `subject_id`, or `report` with `subject_id` 7 or 30 for the days. Optional `model`. Returns at once with state `running`. Owner. Audited. |
+| `POST /analyst/answers/{id}/file` | The answer with its records as one HTML file to keep, like `POST /report`. Owner. Audited with the fingerprint. |
 | `POST /analyst/answers/{id}/stop`, `DELETE /analyst/answers/{id}` | Stop or delete. Owner. |
 | `PATCH /devices/{id}` | Rename. Owner. |
 | `POST /devices/{id}/revoke`, `POST /devices/{id}/delete` | Owner, password required again |

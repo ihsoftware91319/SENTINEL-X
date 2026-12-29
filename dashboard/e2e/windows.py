@@ -59,7 +59,8 @@ def powershell(script, argument=None):
             "direction": 1 if r["Direction"] == "Inbound" else 2, "action": 0, "program": "*",
             "service": "*", "protocol": 6 if "Protocol" in r else 256, "remote_ports": "*",
             "local_ports": r.get("LocalPort", "*"),
-            "remote_addresses": f"{r['RemoteAddress']}/255.255.255.255"
+            "remote_addresses": ", ".join(r["RemoteAddress"]) if isinstance(r.get("RemoteAddress"), list)
+            else f"{r['RemoteAddress']}/255.255.255.255"
             if "RemoteAddress" in r else "*", "group": "SENTINEL X",
         })  # fmt: skip
     return {"good": len(argument["rules"]), "off": [], "ignored": []}

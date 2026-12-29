@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import os
 import shutil
@@ -105,6 +106,36 @@ def test_backend_address_is_never_blocked(calls):
 def test_a_rule_without_effect_is_not_called_protection(calls):
     said = firewall.apply(ID, "block_address", {"address": "93.184.216.34"}, SERVER)
     assert "no effect on Public networks" in said
+
+
+def test_cutting_the_internet_leaves_the_home_network(calls):
+    assert "2 new blocking rules" in firewall.apply(ID, "cut_internet", {}, "https://127.0.0.1:1")
+    [(_, sent)] = calls
+    assert [r["Direction"] for r in sent["rules"]] == ["Outbound", "Inbound"]
+    ranges = []
+    for r in sent["rules"][0]["RemoteAddress"]:
+        if "-" in r:
+            ranges.append(tuple(map(ipaddress.ip_address, r.split("-"))))
+        else:
+            net = ipaddress.ip_network(r)
+            ranges.append((net[0], net[-1]))
+
+    def cut(address):
+        a = ipaddress.ip_address(address)
+        return any(lo.version == a.version and lo <= a <= hi for lo, hi in ranges)
+
+    for a in ("1.1.1.1", "8.8.8.8", "100.64.0.1", "172.15.0.1", "172.32.0.1", "192.167.1.1",
+              "192.169.1.1", "11.0.0.1", "223.255.255.255", "2606:4700::1111"):  # fmt: skip
+        assert cut(a), a
+    for a in ("127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1",
+              "169.254.7.7", "224.0.0.251", "255.255.255.255", "fe80::1", "::1"):  # fmt: skip
+        assert not cut(a), a
+
+
+def test_a_computer_whose_backend_is_far_away_is_not_cut_off(calls):
+    with pytest.raises(firewall.Refused, match="could not be undone"):
+        firewall.apply(ID, "cut_internet", {}, "https://93.184.216.34:1")
+    assert calls == []
 
 
 def test_needs_administrator(calls, monkeypatch):
@@ -267,6 +298,26 @@ def test_windows_keeps_one_program_off_the_network(firewall_on, tmp_path):
 
 
 @ON_WINDOWS
+def test_windows_accepts_the_ranges_of_the_internet(firewall_on, tmp_path):
+    """For one copy of curl only. Cutting off the whole test machine would end the test."""
+    curl = tmp_path / "curl.exe"
+    shutil.copy(r"C:\Windows\System32\curl.exe", curl)
+    command = [str(curl), "-sS", "-m", "8", "-o", "NUL", "https://github.com"]
+    assert subprocess.run(command).returncode == 0, "this test needs the internet"
+    here = socket.create_server(("127.0.0.1", 0))
+    fields = {"RemoteAddress": firewall.INTERNET, "Program": str(curl)}
+    said = firewall._block(ID, "cut off", *firewall._both_ways(fields))
+    assert said == "Windows has 2 new blocking rules."
+    assert subprocess.run(command, capture_output=True).returncode != 0
+    local = [str(curl), "-sS", "-m", "3", f"http://127.0.0.1:{here.getsockname()[1]}"]
+    result = subprocess.run(local, capture_output=True, text=True)
+    # 28: connected, and then nobody answered. 7 would be: not connected.
+    assert result.returncode == 28, result.stderr
+    here.close()
+    assert firewall.remove_all() == 2
+
+
+@ON_WINDOWS
 def test_windows_program_refusals():
     for path in (r"C:\Windows\explorer.exe", r"C:\PROGRA~1\Windows Defender\MpCmdRun.exe",
                  sys.executable, r"C:\no\such.exe"):  # fmt: skip
@@ -297,5 +348,6 @@ def test_actions_match_the_code():
         "block_port",
         "block_program",
         "firewall_on",
+        "cut_internet",
         "unblock",
     }

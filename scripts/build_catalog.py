@@ -170,8 +170,14 @@ F = [
      "serious detection by Microsoft Defender. Country alone is never a reason.")),
     ("incidents", "threats", "Incident tracking", "NOW", "PARTIAL", None, None,
      "Joins events about the same file, address, account or app. Tested with made-up events, not yet with a real incident."),
-    ("breach", "threats", "Data breach checks", "LIMITED", "PLANNED", None, None,
-     "Passwords use k-anonymity range queries. Email lookups need a paid provider key."),
+    ("breach", "threats", "Data breach checks", "LIMITED", "PARTIAL", None, None,
+     ("Says whether a password is in a known leak. Only 5 of 40 characters of its fingerprint leave the browser. Watching an "
+     "email address needs a paid key, so it is not built. Tested against a stand-in, not yet with the real service.")),
+    ("workspace", "threats", "Investigation workspace", "NOW", "PARTIAL", None, None,
+     "One incident with its evidence, what happened around it, notes and the AI. Not yet tried on the laptop."),
+    ("emergency", "firewall", "Emergency: cut off the internet", "NOW", "PARTIAL", "firewall.manage", None,
+     ("Two rules in Windows Firewall, after your password. The home network stays open. The rules were tried on Windows Server "
+     "for one program, never yet on a whole computer.")),
     ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",
      "The OS returns only success or failure. Templates are never available to apps."),
     ("bio-events", "biometric", "Device unlock events", "LIMITED", "PLANNED", None, "security.config",
@@ -276,8 +282,11 @@ F = [
     ("ai-cloud", "analyst", "Online AI", "LIMITED", "PARTIAL", None, None,
      ("Optional and off until you add your own key for Groq. Shows what will be sent before each question, with "
      "private names replaced. Tested against a stand-in, not yet with the real service.")),
+    ("ai-report", "analyst", "Written AI reports", "LIMITED", "PARTIAL", None, None,
+     ("The last 7 or 30 days compared with the time before, each statement with its records. What has no support is left out. "
+     "Tested with a stand-in for the model.")),
     ("policies", "automation", "Policies and approvals", "NOW", "PARTIAL", None, None,
-     ("Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. "
+     ("Fixed rules decide what may be asked, and only you can approve. Four optional policies prepare requests, and one, off at first, may block listed addresses. "
      "So far the only changes are to the firewall. AI output never triggers an action.")),
     ("wipe", "automation", "Remote wipe", "LIMITED", "PLANNED", None, "security.config",
      "Always needs approval. Recent Android versions limit it to managed devices."),

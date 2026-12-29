@@ -32,6 +32,12 @@ def answer(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"data": data})
 
 
+def leaked(request: httpx.Request) -> httpx.Response:
+    """Knows one password: "password"."""
+    assert len(request.url.path) == len("/range/") + 5, "only five characters may leave"
+    return httpx.Response(200, text="1E4C9B93F3F0682250B6CF8331B7EE68FD8:12\r\n" + "0" * 35 + ":0")
+
+
 async def groq_answer(request: httpx.Request) -> httpx.Response:
     if "machine" in request.content.decode().lower().split("steps you may")[0]:
         raise AssertionError("the name of the device was sent")
@@ -97,6 +103,7 @@ def create_app(settings):
     app.state.sentinel.analyst_transport = stand_in
     app.state.sentinel.online_transport = httpx.MockTransport(groq)
     app.state.sentinel.intel_transport = httpx.MockTransport(answer)
+    app.state.sentinel.leaks_transport = httpx.MockTransport(leaked)
     return app
 
 

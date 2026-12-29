@@ -373,6 +373,7 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "auth.password_changed": ["Changed the password"],
   "auth.password_reset_locally": ["Password was reset from the backend computer"],
   "auth.session_ended": ["Ended another session"],
+  "auth.other_sessions_ended": ["Signed out every other browser"],
   "enrollment.code_created": ["Created an enrollment code"],
   "device.enroll": ["Enrolled", "Enrollment refused"],
   "device.renamed": ["Renamed a device"],

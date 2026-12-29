@@ -71,7 +71,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Phones have their own rules in the app. The rules for computers have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10. |
 | Threat classification | Implement now | Partly working | Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a serious detection by Microsoft Defender. Country alone is never a reason. |
 | Incident tracking | Implement now | Partly working | Joins events about the same file, address, account or app. Tested with made-up events, not yet with a real incident. |
-| Data breach checks | Implement with limitations | Not built yet | Passwords use k-anonymity range queries. Email lookups need a paid provider key. |
+| Data breach checks | Implement with limitations | Partly working | Says whether a password is in a known leak. Only 5 of 40 characters of its fingerprint leave the browser. Watching an email address needs a paid key, so it is not built. Tested against a stand-in, not yet with the real service. |
+| Investigation workspace | Implement now | Partly working | One incident with its evidence, what happened around it, notes and the AI. Not yet tried on the laptop. |
 
 ## Biometric Security
 
@@ -127,6 +128,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
+| Emergency: cut off the internet | Implement now | Partly working | Two rules in Windows Firewall, after your password. The home network stays open. The rules were tried on Windows Server for one program, never yet on a whole computer. |
 | View firewall state and rules | Implement now | Partly working | Every rule in Windows Firewall, read every 15 minutes. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Block, undo and turn on | Implement with limitations | Partly working | Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on Windows 11. |
 
@@ -171,12 +173,13 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 |---|---|---|---|
 | Explain recorded evidence | Implement with limitations | Partly working | Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop. |
 | Online AI | Implement with limitations | Partly working | Optional and off until you add your own key for Groq. Shows what will be sent before each question, with private names replaced. Tested against a stand-in, not yet with the real service. |
+| Written AI reports | Implement with limitations | Partly working | The last 7 or 30 days compared with the time before, each statement with its records. What has no support is left out. Tested with a stand-in for the model. |
 
 ## Automation Center
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Policies and approvals | Implement now | Partly working | Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. So far the only changes are to the firewall. AI output never triggers an action. |
+| Policies and approvals | Implement now | Partly working | Fixed rules decide what may be asked, and only you can approve. Four optional policies prepare requests, and one, off at first, may block listed addresses. So far the only changes are to the firewall. AI output never triggers an action. |
 | Remote wipe | Implement with limitations | Not built yet | Always needs approval. Recent Android versions limit it to managed devices. |
 
 ## Reports

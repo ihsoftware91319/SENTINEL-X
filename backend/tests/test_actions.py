@@ -1,6 +1,7 @@
 """Approvals and policies: what may be asked, who decides, and what a computer is handed."""
 
 import base64
+import hashlib
 import json
 from datetime import timedelta
 
@@ -21,7 +22,7 @@ from sentinel_backend.models import (
     IntelService,
 )
 from sentinel_backend.security import utcnow
-from sentinel_backend.services import maintenance
+from sentinel_backend.services import maintenance, policy
 
 BAD = "93.184.216.34"
 KINDS = [k.value for k in ActionKind]
@@ -304,7 +305,9 @@ def test_a_block_removed_in_windows_is_noticed(owner, computer, ask, approve):
 
 def listed(state, address=BAD):
     with state.db.write() as db:
-        db.add(IntelService(id="abuseipdb", sealed_key="", every_address=False, used_on="", used=0))
+        db.merge(
+            IntelService(id="abuseipdb", sealed_key="", every_address=False, used_on="", used=0)
+        )
         db.flush()
         db.add(
             IntelAnswer(
@@ -343,8 +346,9 @@ def test_policy_suggests_turning_the_firewall_on(owner, computer, state, approve
 
 
 def test_policy_can_be_turned_off(owner, computer, state):
+    on = {p["id"] for p in owner.get(f"{API}/policies").json() if p["enabled"]}
+    assert on == {"suggest_address", "suggest_firewall", "suggest_cut"}
     for p in owner.get(f"{API}/policies").json():
-        assert p["enabled"] is True
         r = owner.put(f"{API}/policies/{p['id']}", json={"enabled": False})
         assert r.json()["enabled"] is False
     listed(state)
@@ -352,6 +356,85 @@ def test_policy_can_be_turned_off(owner, computer, state):
     computer.send("PUT", "capabilities", capabilities(profiles={"Public": False}))
     assert groups(owner)["waiting"] == []
     assert owner.put(f"{API}/policies/nope", json={"enabled": True}).status_code == 404
+
+
+def test_blocking_without_asking_takes_the_password_once(owner, computer, state):
+    url = f"{API}/policies/auto_address"
+    assert owner.put(url, json={"enabled": True}).status_code == 422
+    wrong = owner.put(url, json={"enabled": True, "password": "wrong password here"})
+    assert wrong.status_code == 403
+    listed(state)
+    send = lambda *a: computer.send(  # noqa: E731
+        "PUT", "inventory", body(*(peer("x.exe", x) for x in a), kind="connections")
+    )
+    r = owner.put(url, json={"enabled": True, "password": PASSWORD})
+    assert r.json()["enabled"] and r.json()["automatic"]
+    send(BAD)
+    [found] = groups(owner)["waiting"]
+    assert (found["state"], found["decided_by"]) == ("approved", "SENTINEL X")
+    [change] = collect(computer)
+    assert json.loads(change["payload"])["target"] == {"address": BAD}
+    answer(computer, found)
+    assert [b["id"] for b in groups(owner)["blocks"] if b["can_undo"]] == [found["id"]]
+    # A wrong list cannot block everything: the rest waits for the owner.
+    many = [f"93.184.216.{n}" for n in range(100, 100 + policy.MAX_AUTOMATIC)]
+    for a in many:
+        listed(state, a)
+    send(*many)
+    states = [a["state"] for a in groups(owner)["waiting"]]
+    assert states.count("approved") == policy.MAX_AUTOMATIC - 1 and states.count("waiting") == 1
+
+
+def scrambled(computer, day="2026-12-01", mark=""):
+    found = {
+        "fingerprint": hashlib.sha256((day + mark).encode()).hexdigest(),
+        "rule": "files.scrambled", "level": "suspicious", "evidence": "INFERRED",
+        "title": f"{mark}Files are being made unreadable in: Documents", "reason": "r",
+        "action": "a", "facts": [], "seen": [], "subjects": [],
+        "first_at": utcnow().isoformat(), "last_at": utcnow().isoformat(),
+        "noticed_at": utcnow().isoformat(),
+    }  # fmt: skip
+    r = computer.send("POST", "events", {"events": [found]})
+    assert r.status_code == 200, r.text
+
+
+def test_scrambled_files_suggest_cutting_the_internet(owner, computer, approve):
+    scrambled(computer, mark="Drill: ")
+    assert groups(owner)["waiting"] == [], "a drill is no reason"
+    scrambled(computer)
+    [found] = groups(owner)["waiting"]
+    assert (found["kind"], found["state"], found["target"]) == ("cut_internet", "waiting", {})
+    approve(found)
+    collect(computer)
+    answer(computer, found)
+    [block] = groups(owner)["blocks"]
+    undo = owner.post(f"{API}/actions/{block['id']}/undo").json()
+    approve(undo)
+    collect(computer)
+    answer(computer, undo)
+    scrambled(computer)
+    assert groups(owner)["waiting"] == [], "the same attack was already dealt with"
+    scrambled(computer, day="2026-12-02")
+    assert len(groups(owner)["waiting"]) == 1, "a new attack is a new reason"
+
+
+def test_an_older_agent_cannot_cut_the_internet(owner, device):
+    old = [k for k in KINDS if k != "cut_internet"]
+    device.send("PUT", "capabilities", capabilities(actions=old))
+    r = owner.post(
+        f"{API}/actions", json={"device_id": device.id, "change": {"kind": "cut_internet"}}
+    )
+    assert r.status_code == 409 and "Update the agent" in r.json()["error"]["message"]
+
+
+def test_open_ports_are_suggested_only_when_asked_for(owner, computer):
+    send = lambda: computer.send("PUT", "inventory", body(listening(3389), kind="connections"))  # noqa: E731
+    send()
+    assert groups(owner)["waiting"] == []
+    owner.put(f"{API}/policies/suggest_port", json={"enabled": True})
+    send()
+    [found] = groups(owner)["waiting"]
+    assert found["target"] == {"port": 3389, "protocol": "tcp"} and found["state"] == "waiting"
 
 
 def test_events_offer_a_fitting_change(owner, computer, ask, state):

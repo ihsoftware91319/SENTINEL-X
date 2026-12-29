@@ -169,6 +169,18 @@ def sessions(user: CurrentUser, state: State) -> list[SessionOut]:
     ]  # fmt: skip
 
 
+@router.delete("/auth/sessions", tags=["auth"], status_code=204)
+def end_other_sessions(user: CurrentUser, state: State) -> None:
+    """Sign out every other browser. The one that asks stays signed in."""
+    with state.db.write() as db:
+        gone = db.execute(
+            delete(UserSession).where(
+                UserSession.user_id == user.user_id, UserSession.id != user.session_id
+            )
+        ).rowcount
+        audit.record(db, state.key, user.actor, "auth.other_sessions_ended", detail={"count": gone})
+
+
 @router.delete("/auth/sessions/{session_id}", tags=["auth"], status_code=204)
 def end_session(session_id: str, user: CurrentUser, state: State) -> None:
     with state.db.write() as db:

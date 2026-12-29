@@ -257,9 +257,12 @@ def put_events(data: FoundReportIn, device: CurrentDevice, state: State) -> Sign
     with state.db.write() as db:
         noticed = {e.fingerprint: e.noticed_at for e in data.events}
         result = detection.record(db, device.id, found, now, noticed)
+        suggested = actions.suggest(db, state, device.id, now)
         verdicts = detection.verdicts(db, device.id)
     if result.news:
         state.hub.publish("events")
+    if suggested:
+        state.hub.publish("actions")
     intel.enqueue_found(state, device.id, result.addresses)
     payload = json.dumps(
         {

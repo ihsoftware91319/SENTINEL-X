@@ -52,6 +52,8 @@ class AppState:
     # Works for both kinds of client, like httpx.MockTransport.
     analyst_transport: Any = None
     online_transport: Any = None
+    leaks_transport: httpx.BaseTransport | None = None
+    leaks_limit: RateLimiter = field(default_factory=lambda: RateLimiter(30, 60))
     # For phones on the home network. None when it was not asked for.
     door: "Door | None" = None
     # What the owner is looking at before it is sent. In memory only.

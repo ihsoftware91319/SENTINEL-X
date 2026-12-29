@@ -28,7 +28,8 @@
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
-| Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
+| Internet use | None by default. Threat databases need a key you add, and receive addresses only. The leak check sends 5 of 40 characters of a password's fingerprint, and only when you press its button. Redirects are refused, answers limited in size. |
+| Automatic changes | One policy, off at first, may block an address that a threat database lists as malicious. Turning it on takes the password, it stops at 10 a day for each computer, and each block is audited and can be undone. |
 | AI analyst | Optional. Runs on this computer only, gets numbered records, returns text that is checked. No tools, no commands, no route to an action. |
 | Saved reports and evidence | One file without scripts that may load nothing. Its SHA-256 goes into the audit log, and a check reads the file in the browser only. |
 | API keys | Encrypted with `server.key`, never shown again, never logged |
@@ -80,6 +81,10 @@
   the key together with the one-time code.
 - **A block stops an address, port or program, not an attacker.** Malware can use another address or
   file name. A program that updates into another folder is no longer covered.
+- **Cutting off the internet leaves your home network open,** so that you can still use SENTINEL X. A harmful program could still
+  reach other devices at home, or send something out through one that has internet. It also does not stop the program.
+- **An automatic block is only as good as the threat database.** A wrong entry blocks a harmless website until you undo it.
+- **The leak check knows only leaks that became public** and that Pwned Passwords collected.
 - **Blocks stay when you revoke or delete a device.** Undo them first, or run
   `sentinel-agent remove-blocks` on that computer as administrator.
 - **The phone app judges by origin and access, not by content.** It does not scan files or look inside

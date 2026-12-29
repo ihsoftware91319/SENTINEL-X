@@ -30,6 +30,17 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.26.0, with 0.25.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 510 passed, 3 skipped (Windows only) | runs in CI |
+| Agent | 222 passed, 37 skipped (Windows only) | runs in CI, with the ranges of the internet blocked for one program |
+| Dashboard unit | 70 passed | runs in CI |
+| End to end, with the workspace, an AI report, a cut internet connection, the leak check and policies | passed, with stand-ins for Windows, the AI and Pwned Passwords | runs in CI |
+
+Not tested: cutting a whole real computer off, because that would end the test itself. The real Pwned Passwords service. The Windows 10 laptop.
+
 ## Report for 0.24.0
 
 | Suite | Linux | Windows Server |

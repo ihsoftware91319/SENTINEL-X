@@ -311,6 +311,10 @@ agent's `firewall.py` is the only code that changes a computer.
 | Undo needs approval too | Taking a block back lowers protection |
 | Carrying out twice equals once | An answer can be lost, so an approved change is offered again until answered |
 | Home network addresses cannot be blocked | Blocking the router would cut the computer off |
+| Cutting off the internet spares the home network | The phone and the undo button must still reach the backend |
+| It is refused when the backend is on the internet | Nobody could undo it from the dashboard |
+| One policy may approve, for single listed addresses only | The master plan allows reversible blocks that the owner configured. Everything larger still asks |
+| A policy never repeats what was declined | Asking again and again teaches people to click yes |
 
 To add a change, extend `ActionKind`, `policy.py`, the `Change` schema and the agent's `apply`.
 

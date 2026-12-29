@@ -665,13 +665,58 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await alone.close();
   });
 
+  await test.step("an emergency cuts a computer off, and a leaked password is found", async () => {
+    await page.goto(`${base}/emergency`);
+    await expect(page.getByText("No computer is cut off")).toBeVisible();
+    await page.getByRole("button", { name: "Cut off Stand-in PC" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Your home network keeps working");
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await shot(page, "71-emergency");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByRole("heading", { name: "Cut off right now" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/In place, seen in Windows' own list/)).toBeVisible({ timeout: 30_000 });
+    await shot(page, "72-cut-off");
+    await page.getByRole("button", { name: "Undo: Cut this computer off the internet" }).click();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText("No computer is cut off")).toBeVisible({ timeout: 30_000 });
+
+    await page.goto(`${base}/leaks`);
+    const candidate = page.getByLabel("Password to check"), asked: string[] = [];
+    page.on("request", (r) => { if (r.url().endsWith("/leaks/passwords")) asked.push(r.postData() ?? ""); });
+    await candidate.fill("password");
+    await page.getByRole("button", { name: "Check this password" }).click();
+    await expect(page.getByText("This password has leaked, 12 times.")).toBeVisible();
+    await expect(candidate).toHaveValue("");
+    expect(asked).toEqual(['{"prefix":"5BAA6"}']);
+    await shot(page, "73-leaks");
+    await candidate.fill("nobody leaked this one");
+    await page.getByRole("button", { name: "Check this password" }).click();
+    await expect(page.getByText("This password is in no leak that Pwned Passwords knows.")).toBeVisible();
+
+    await page.goto(`${base}/policies`);
+    await page.getByRole("button", { name: "Turn on: Block known malicious addresses without asking" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByRole("dialog"), "it takes the password").toBeVisible();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByRole("button", { name: "Turn off: Block known malicious addresses without asking" })).toBeVisible();
+    await shot(page, "74-policies");
+    await page.getByRole("button", { name: "Turn off: Block known malicious addresses without asking" }).click();
+    await expect(page.getByRole("button", { name: "Turn on: Block known malicious addresses without asking" })).toBeVisible();
+
+    await page.goto(`${base}/integrations`);
+    await expect(page.getByRole("heading", { name: "Pwned Passwords" })).toBeVisible();
+    await shot(page, "75-integrations");
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(33);
+    expect(await links.count()).toBe(37);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 33; n++) {
+    for (let n = 0; n < 37; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();

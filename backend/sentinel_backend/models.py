@@ -60,6 +60,7 @@ class ActionKind(StrEnum):
     BLOCK_PORT = "block_port"
     BLOCK_PROGRAM = "block_program"
     FIREWALL_ON = "firewall_on"
+    CUT_INTERNET = "cut_internet"
     UNBLOCK = "unblock"
 
 

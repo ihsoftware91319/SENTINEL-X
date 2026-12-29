@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.26.0 (unreleased)
+
+What to do when something is wrong. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+
+- Emergency, under Firewall: what to do first, in order. One button cuts a computer off the internet while your home network keeps
+  working, after your password, and can be undone at any time. It needs the agent to run as administrator. Another button signs out
+  every other browser.
+- When many files are being made unreadable, that cut is now prepared by itself and waits for your decision.
+- Leak Check, under You: whether a password was stolen from some website. The password stays in the browser. Only 5 of the 40
+  characters of its fingerprint go out, to Pwned Passwords, and nothing about the check is stored.
+- Policy Editor, under Analyst: five rules for what may be prepared or done. One of them, off at first, blocks addresses that a threat
+  database lists as malicious without asking each time. Turning it on takes your password, it stops at 10 a day, and each block can be undone.
+- Integrations, under Devices: every outside service, whether it is on, and what it gets to see.
+
+## 0.25.0 (unreleased)
+
+A workspace for one incident, and reports in the AI's words.
+
+- Investigation Workspace, under Threats: an incident with its evidence, what else happened on that device around then, your notes, and
+  what the AI makes of it. Anything around it can be kept in the notes, and all of it saved as an evidence file.
+- Under Reports, the AI can write about the last 7 or 30 days and compare them with the time before. Each statement names the records
+  behind it, and those are printed below. What has no support in them is left out.
+- Such a report can be saved as one file, like the other reports.
+
 ## 0.24.0 (unreleased)
 
 The network around your laptop, and what the laptop is made of. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.

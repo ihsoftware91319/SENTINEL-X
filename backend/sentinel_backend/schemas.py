@@ -532,9 +532,14 @@ class FirewallOn(In):
     profile: Literal["Domain", "Private", "Public"]
 
 
+class CutInternet(In):
+    kind: Literal[ActionKind.CUT_INTERNET]
+
+
 # UNBLOCK is missing on purpose: it exists only as the undo of an earlier block.
 Change = Annotated[
-    BlockAddress | BlockPort | BlockProgram | FirewallOn, Field(discriminator="kind")
+    BlockAddress | BlockPort | BlockProgram | FirewallOn | CutInternet,
+    Field(discriminator="kind"),
 ]
 
 
@@ -595,10 +600,25 @@ class PolicyOut(Out):
     name: str
     about: str
     enabled: bool
+    # True when it makes changes by itself, so that turning it on takes the password.
+    automatic: bool
 
 
 class PolicyIn(In):
     enabled: bool
+    password: Password | None = None
+
+
+class LeakIn(In):
+    """The first 5 of 40 characters of a password's SHA-1 fingerprint, made in the browser."""
+
+    prefix: Annotated[str, StringConstraints(pattern=r"^[0-9A-F]{5}$")]
+
+
+class LeakOut(Out):
+    """Every leaked fingerprint with that beginning: the rest of it, and how often it leaked."""
+
+    found: dict[str, int]
 
 
 class ChangeOffer(Out):

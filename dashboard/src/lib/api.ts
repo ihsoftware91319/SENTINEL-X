@@ -125,7 +125,8 @@ export interface Detection {
 
 export type ActionChange =
   | { kind: "block_address"; address: string } | { kind: "block_port"; port: number; protocol: "tcp" | "udp" }
-  | { kind: "block_program"; path: string } | { kind: "firewall_on"; profile: "Domain" | "Private" | "Public" };
+  | { kind: "block_program"; path: string } | { kind: "firewall_on"; profile: "Domain" | "Private" | "Public" }
+  | { kind: "cut_internet" };
 export interface Action {
   id: string; device_id: string; kind: ActionChange["kind"] | "unblock"; title: string; effects: string[];
   target: Record<string, string | number>; origin: "owner" | "policy"; reason: string | null;
@@ -137,7 +138,7 @@ export interface Action {
   can_undo: boolean;
 }
 export interface Actions { waiting: Action[]; blocks: Action[]; history: Action[] }
-export interface Policy { id: string; name: string; about: string; enabled: boolean }
+export interface Policy { id: string; name: string; about: string; enabled: boolean; /** Makes changes without asking. */ automatic: boolean }
 
 export type AnalystSubject = { subject: "question"; question: string } | { subject: "event" | "incident"; subject_id: number } | { /** The id is the number of days. */ subject: "report"; subject_id: 7 | 30 };
 export interface Analyst {
