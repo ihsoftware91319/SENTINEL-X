@@ -24,6 +24,7 @@ from .api import (
     events,
     incidents,
     intel,
+    overview,
     system,
     timeline,
     vault,
@@ -161,6 +162,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         analyst,
         timeline,
         vault,
+        overview,
         system,
     ):
         app.include_router(module.router, prefix="/api/v1")

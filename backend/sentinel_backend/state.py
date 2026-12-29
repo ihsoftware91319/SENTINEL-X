@@ -27,6 +27,14 @@ def load_catalog() -> dict[str, Any]:
 
 
 @dataclass
+class Job:
+    """Work that repeats in the background, and how its last run went."""
+
+    name: str
+    problem: str | None = None
+
+
+@dataclass
 class AppState:
     settings: Settings
     db: Database
@@ -52,6 +60,7 @@ class AppState:
     # controls the machine it runs on. None once an owner exists.
     setup_token: str | None = field(default_factory=lambda: secrets.token_urlsafe(18))
     vault: Vault = field(init=False)
+    jobs: dict[str, Job] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.vault = Vault(self.settings.data_dir / "vault")

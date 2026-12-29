@@ -92,6 +92,10 @@ F = [
      "Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop."),
     ("replay", "overview", "Threat replay", "NOW", "PARTIAL", "net.connections", None,
      "Only recorded moments. Which program started another is not recorded. Not yet tried on the laptop."),
+    ("search", "overview", "Search", "NOW", "PARTIAL", None, None,
+     "Finds words in everything that was recorded, on this computer only. Phones keep their app list to themselves. Not yet tried on the laptop."),
+    ("live-activity", "overview", "Live activity and notices", "NOW", "PARTIAL", None, None,
+     "New records as they arrive, and one list of what needs you. Needs the dashboard to be open. Not yet tried on the laptop."),
     ("calm", "overview", "Calm mode and sounds", "NOW", "PARTIAL", None, None,
      "Needs the dashboard to be open. Sounds are off by default. Not yet tried on the laptop."),
     ("ask", "overview", "Ask bar", "NOW", "PARTIAL", None, None,
@@ -282,6 +286,8 @@ F = [
      "One-time code plus a private key that never leaves the device."),
     ("revoke", "manager", "Rename, revoke and delete", "NOW", "WORKING", None, None, ""),
     ("account", "settings", "Account and sessions", "NOW", "WORKING", None, None, ""),
+    ("diagnostics", "settings", "Diagnostics", "NOW", "PARTIAL", None, None,
+     "Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop."),
     ("audit", "settings", "Tamper-evident audit log", "NOW", "WORKING", None, None, ""),
 ]  # fmt: skip
 

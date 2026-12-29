@@ -178,6 +178,30 @@
    "note": "Only recorded moments. Which program started another is not recorded. Not yet tried on the laptop."
   },
   {
+   "id": "search",
+   "module": "overview",
+   "name": "Search",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Finds words in everything that was recorded, on this computer only. Phones keep their app list to themselves. Not yet tried on the laptop."
+  },
+  {
+   "id": "live-activity",
+   "module": "overview",
+   "name": "Live activity and notices",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "New records as they arrive, and one list of what needs you. Needs the dashboard to be open. Not yet tried on the laptop."
+  },
+  {
    "id": "calm",
    "module": "overview",
    "name": "Calm mode and sounds",
@@ -1016,6 +1040,18 @@
     "android": null
    },
    "note": ""
+  },
+  {
+   "id": "diagnostics",
+   "module": "settings",
+   "name": "Diagnostics",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop."
   },
   {
    "id": "audit",

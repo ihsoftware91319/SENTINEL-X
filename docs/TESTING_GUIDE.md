@@ -30,6 +30,17 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.23.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 476 passed, 3 skipped (Windows only) | runs in CI |
+| Agent | 208 passed, 33 skipped (Windows only) | runs in CI |
+| Dashboard unit | 63 passed | runs in CI |
+| End to end, with notices, live activity, search and diagnostics | runs in CI | runs in CI |
+
+Not tested: the Windows 10 laptop, and a search in 90 real days.
+
 ## Report for 0.21.0
 
 | Suite | Linux | Windows Server |

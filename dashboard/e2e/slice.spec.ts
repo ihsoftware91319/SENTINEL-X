@@ -633,16 +633,47 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(25);
+    expect(await links.count()).toBe(28);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 25; n++) {
+    for (let n = 0; n < 28; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
       if (["Smartwatch Integration", "Device Intelligence", "Settings"].includes(name)) await shot(page, `06-${name}`);
     }
+  });
+
+  await test.step("notices, live activity, search and diagnostics show what was recorded", async () => {
+    await page.goto(base);
+    await page.getByRole("button", { name: /^Notices/ }).click();
+    const notices = page.getByRole("dialog", { name: "Notices" });
+    await expect(notices.getByRole("link").first()).toBeVisible();
+    await shot(page, "60-notices");
+    await notices.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("button", { name: "Notices", exact: true })).toBeVisible();
+
+    await page.goto(`${base}/activity`);
+    await expect(page.getByRole("list", { name: "Earlier" }).getByRole("button").first()).toBeVisible();
+    await shot(page, "61-activity");
+
+    await page.keyboard.press("/");
+    const bar = page.getByRole("dialog", { name: "Ask or find anything" });
+    await bar.getByLabel("Your question").fill("enroll");
+    await bar.getByRole("button", { name: /in everything that was recorded/ }).click();
+    await expect(page.getByLabel("Words to look for")).toHaveValue("enroll");
+    await expect(page.getByRole("list", { name: "Audit log" }).getByText("Device enroll").first()).toBeVisible();
+    await shot(page, "62-search");
+    await page.getByLabel("Words to look for").fill("no such thing anywhere");
+    await expect(page.getByText("Nothing recorded holds “no such thing anywhere”")).toBeVisible();
+
+    await page.goto(`${base}/diagnostics`);
+    const own = page.getByRole("list", { name: "This computer" });
+    await expect(own.getByText("It can be read completely and is not damaged.")).toBeVisible();
+    await expect(own.getByText(/entries are there and unchanged/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "E2E machine" }).getByText("Reports")).toBeVisible();
+    await shot(page, "63-diagnostics");
   });
 
   await test.step("every landmark leads to its rooms", async () => {

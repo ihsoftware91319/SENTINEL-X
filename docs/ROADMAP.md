@@ -120,6 +120,10 @@
 
 - [x] An encrypted vault for files, with its own password, a recovery code and copies that open without the dashboard
 
+## Done in 0.23.0 (computer only)
+
+- [x] Search in everything that is recorded, notices, live activity, and diagnostics of SENTINEL X itself
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -152,6 +156,7 @@
 - [ ] On the Windows 10 laptop: make the icon, restart, and see SENTINEL X open with one click and update from the Start menu
 - [ ] On the Infinix: change the laptop's address in the router, and see the phone report again by itself
 - [ ] On the Windows 10 laptop: make the vault, store a file, download it again, copy the folder to a USB drive and open the copy
+- [ ] On the Windows 10 laptop: open the bell, Live Activity, Search and Diagnostics, and compare Diagnostics with what you know
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -178,7 +183,8 @@ phase 7), so the order is:
     One gap it showed, programs that start with Windows from an ordinary folder, was closed in 0.18.0 for programs without a signature.
     Another, encoded PowerShell commands, was closed in 0.19.0 for those that run when the agent looks.
 11. **The vault.** Built in 0.21.0 for computers, still to be tried on the Windows 10 laptop. One for the phone is not started.
-12. **Design pass:** the screens that are still missing. Screens for a
+12. **Finding your way.** Built in 0.23.0: search, notices, live activity and diagnostics. Still to be tried on the Windows 10 laptop.
+13. **Design pass:** the screens that are still missing. Screens for a
    new module are built with that module.
 
 ## The whole master plan
@@ -193,7 +199,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, and a lookout for new Wi-Fi devices, following tags and risky Wi-Fi. Missing: the phone's own traffic, biometric lock |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
-| 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: synchronization health on a screen, and change history from while the backend was off |
+| 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: change history from while the backend was off |
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Of network (C), only the lookout. Missing: the rest of C, biometric workflows (D), and the gyroscope, light and compass in E |
@@ -210,7 +216,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
 | 15. Flagship experiences | Partly | Command Center, Live Map and Network Radar are built. The device page is basic. Investigation has no workspace. |
-| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals and AI answers. Missing: search, notification center |
+| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals, AI answers, search and notices |
 | 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
 | 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
 | 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
@@ -232,8 +238,8 @@ Contrast must be checked when they are applied, because text needs enough of it 
 |---|---|---|
 | 1. Main Command Center | Done | Everything the plan lists |
 | 2. Security Posture | Partly | "Needs attention" on the Command Center and the Live Map |
-| 3. Live Activity Feed | Partly | "Recent activity" on the Live Map |
-| 4. Global Search | Not started | |
+| 3. Live Activity Feed | Done | The last 24 hours, new records as they arrive |
+| 4. Global Search | Done | Everything stored on the computer. The apps of a phone stay on the phone |
 | 5. Device Manager | Done | |
 | 6. Device Detail | Partly | Readings and capabilities |
 | 7. Hardware Intelligence | Not started | |
@@ -263,7 +269,7 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 31. Integrations Hub | Partly | Threat databases, inside the Threat Center |
 | 32. Device Enrollment | Done | A dialog |
 | 33. System Settings | Partly | Account, sessions and system facts |
-| 34. System Diagnostics | Not started | |
+| 34. System Diagnostics | Done | The server and each device |
 
 A screen that is not started has at most a page that says so. None shows made-up data.
 

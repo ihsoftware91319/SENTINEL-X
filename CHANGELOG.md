@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.23.0 (unreleased)
+
+Finding your way: search, notices, live activity and diagnostics. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+
+- Search, under Analyst and in the bar that Ctrl and K opens: finds words in findings, your notes, the lists of your computers, changes,
+  connections, decisions and the audit log. Nothing leaves the computer, and what you look for is not written to a log.
+- A bell at the top holds what needs you: findings, decisions that wait, changes that failed, devices that fell silent and refused
+  sign-ins. New ones are counted until you look. Looking does not mark a finding as dealt with.
+- Live Activity, under Threats: what is recorded, as it arrives.
+- Diagnostics, under Devices: whether SENTINEL X itself works, from the database and the audit log to the reports of each device. What
+  could not be checked is never called fine.
+
 ## 0.21.0 (unreleased)
 
 An encrypted vault for documents, on the computer. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.

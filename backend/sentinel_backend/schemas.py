@@ -890,6 +890,81 @@ class TimelineOut(Out):
     silences_from: datetime
 
 
+class SearchIn(In):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+
+
+class SearchHit(Out):
+    kind: Literal["found", "note", "item", "changed", "connected", "decided", "log"]
+    # Of the record it comes from. For a note, the incident.
+    id: str
+    title: str
+    detail: str
+    at: datetime | None
+    device_id: str | None = None
+    level: ThreatLevel | None = None
+    evidence: EvidenceClass | None = None
+    # Which list it is in, for things and changes.
+    list: InventoryKind | None = None
+    # How many records look the same.
+    count: int = 1
+
+
+class SearchGroup(Out):
+    kind: Literal["found", "note", "item", "changed", "connected", "decided", "log"]
+    total: int
+    # The newest ones.
+    hits: list[SearchHit]
+
+
+class SearchOut(Out):
+    groups: list[SearchGroup]
+    # More is recorded than was looked at.
+    truncated: bool
+
+
+class Notice(Out):
+    id: str
+    kind: Literal["found", "decision", "failed", "silent", "sign_in"]
+    at: datetime
+    title: str
+    detail: str
+    device_id: str | None = None
+    level: ThreatLevel | None = None
+    event_id: int | None = None
+    new: bool = False
+
+
+class NoticesOut(Out):
+    items: list[Notice]
+    new: int
+    # Send this back to say that you have seen them.
+    as_of: datetime
+
+
+class SeenIn(In):
+    as_of: AwareDatetime
+
+
+class DiagnosticCheck(Out):
+    name: str
+    state: Literal["ok", "warn", "bad", "unknown"]
+    text: str
+    # What to do, if something is wrong.
+    advice: str = ""
+
+
+class DeviceDiagnostics(Out):
+    device_id: str
+    checks: list[DiagnosticCheck]
+
+
+class DiagnosticsOut(Out):
+    at: datetime
+    server: list[DiagnosticCheck]
+    devices: list[DeviceDiagnostics]
+
+
 class PeriodIn(In):
     start: AwareDatetime
     end: AwareDatetime

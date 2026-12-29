@@ -193,6 +193,24 @@ export interface Timeline {
   /** Before this, nobody knows whether a device was silent. */
   silences_from: string;
 }
+export type SearchKind = "found" | "note" | "item" | "changed" | "connected" | "decided" | "log";
+export interface SearchHit {
+  kind: SearchKind; /** Of the record it comes from. For a note, the incident. */ id: string; title: string; detail: string; at: string | null;
+  device_id: string | null; level: ThreatLevel | null; evidence: Evidence | null; list: InventoryKind | null;
+  /** How many records look the same. */
+  count: number;
+}
+export interface SearchResult { groups: { kind: SearchKind; total: number; hits: SearchHit[] }[]; truncated: boolean }
+
+export interface Notice {
+  id: string; kind: "found" | "decision" | "failed" | "silent" | "sign_in"; at: string; title: string; detail: string;
+  device_id: string | null; level: ThreatLevel | null; event_id: number | null; new: boolean;
+}
+export interface Notices { items: Notice[]; new: number; as_of: string }
+
+export interface DiagnosticCheck { name: string; state: "ok" | "warn" | "bad" | "unknown"; text: string; advice: string }
+export interface Diagnostics { at: string; server: DiagnosticCheck[]; devices: { device_id: string; checks: DiagnosticCheck[] }[] }
+
 export interface SavedFile { name: string; content: string; sha256: string }
 export interface FileCheck { known: boolean; kind: "report" | "evidence" | null; made_at: string | null; start: string | null; end: string | null; log_intact: boolean }
 

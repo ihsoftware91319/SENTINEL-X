@@ -56,6 +56,9 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /vault/unlock`, `/lock`, `/set-aside` | Open with the vault `password`, lock, or make room for a new one with the sign-in `password`. Audited. |
 | `POST /vault/files` | The body is the file, up to 2 GB. Its name goes, percent-encoded, into the header `X-Sentinel-Name`. Audited without the name. |
 | `GET /vault/files/{id}`, `DELETE /vault/files/{id}` | Download it decrypted, or delete it for good. Audited without the name. |
+| `POST /search` | Finds the words in `text` in everything recorded. Not GET, so that no log holds them. |
+| `GET /notices`, `POST /notices/seen` | What needs the owner, and which of it is new. Send `as_of` back to mark it as seen. |
+| `GET /diagnostics` | Whether SENTINEL X itself works, and each active device. Owner. |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |

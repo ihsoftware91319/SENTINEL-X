@@ -357,6 +357,19 @@ The online AI, added because a laptop needs minutes for an answer:
 | Groq | It has a free plan and its terms forbid training on what is sent. Google's free plan uses what is sent to improve its products and lets people read it. |
 | Plain HTTP requests without the company's library | One dependency less, and exactly what is sent can be shown |
 
+## Finding your way
+
+`services/search.py`, `services/notices.py` and `services/diagnostics.py` read what other modules stored. Only the moment you last
+opened the notices is kept.
+
+| Decision | Reason |
+|---|---|
+| The words of a search travel in the body, and in the page address behind `#` | Addresses of requests are written to the server's log |
+| A search reads the newest 5,000 records of a kind | It stays quick without a second copy of private data in an index |
+| A notice comes from a record and goes away with it | A list of its own could disagree with the Threat Center |
+| Seeing a notice is not a verdict on the finding | Opening a menu must not hide a threat |
+| A diagnostic that breaks says "cannot say" | One broken check must not hide the others, or look fine |
+
 ## Looking back
 
 `backend/services/timeline.py` reads four tables that existed before: findings, changes, the audit log and the times of reports. It

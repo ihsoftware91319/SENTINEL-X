@@ -15,6 +15,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Island city in 3D | Implement now | Partly working | Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop. |
 | Rewind of connections | Implement now | Partly working | Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop. |
 | Threat replay | Implement now | Partly working | Only recorded moments. Which program started another is not recorded. Not yet tried on the laptop. |
+| Search | Implement now | Partly working | Finds words in everything that was recorded, on this computer only. Phones keep their app list to themselves. Not yet tried on the laptop. |
+| Live activity and notices | Implement now | Partly working | New records as they arrive, and one list of what needs you. Needs the dashboard to be open. Not yet tried on the laptop. |
 | Calm mode and sounds | Implement now | Partly working | Needs the dashboard to be open. Sounds are off by default. Not yet tried on the laptop. |
 | Ask bar | Implement now | Partly working | Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop. |
 
@@ -195,4 +197,5 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Account and sessions | Implement now | Working |  |
+| Diagnostics | Implement now | Partly working | Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop. |
 | Tamper-evident audit log | Implement now | Working |  |
