@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.0 (unreleased)
+
+The rest of the phone app. Install the new app over the old one: everything it knows stays.
+
+- A lock for the app, under Phone, off at first: it asks for your fingerprint or the screen lock when it was closed for a minute. Until
+  then nothing of the app can be seen. Checks and warnings go on.
+- What your apps talk to, on the Island, off at first: the names each app asks for, and a button that blocks one. Android calls this a VPN,
+  but nothing goes to another computer, and the list never leaves the phone. No other VPN can run meanwhile.
+- On the same page, how much data each app used in the last day or 7 days, once you give "usage access" in Android's settings.
+- The guard notices when the phone is carried away level and turned on the way, with the gyroscope or the compass. Carried away level in
+  a straight line, it still notices nothing. The attack drill has an imitation for each.
+
 ## 0.28.0 (unreleased)
 
 The screens that were still missing.

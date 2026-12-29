@@ -1,6 +1,6 @@
 # Project status
 
-As of 0.28.0. **Built** means built and tested by programs. **Seen working** means the owner saw it on their own device.
+As of 0.29.0. **Built** means built and tested by programs. **Seen working** means the owner saw it on their own device.
 Details and what is missing are in the [roadmap](ROADMAP.md).
 
 | Part | Built | Seen working on the owner's devices |
@@ -18,6 +18,7 @@ Details and what is missing are in the [roadmap](ROADMAP.md).
 | Posture, capabilities, programs, sensors, biometrics screens | Yes | No |
 | Phone app: checks, look around | Yes | The look around ran on the Infinix |
 | Phone app: lookout | Yes | It ran and found devices, with long gaps |
+| Phone app: vault, lock, names that apps ask for | Yes, on emulated phones | No |
 | Phone app: guard with an alarm, drill | Yes, on emulated phones | No |
 | Qube watch | No, there is no public way | No |
 

@@ -2,7 +2,6 @@ package app.sentinelx.agent
 
 import android.content.ActivityNotFoundException
 import android.text.format.Formatter
-import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -87,10 +86,7 @@ fun VaultPage(view: VaultView, model: VaultModel) {
     DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) model.lock() } }
     // No screenshot, and no picture of it in the list of recent apps. The locked door shows nothing, so it may be photographed.
     val private = view.door == Door.OPEN || view.code != null
-    DisposableEffect(private) {
-        if (private) activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
-    }
+    Unseen(private)
     DisposableEffect(view.doing != null) {
         screen.keepScreenOn = view.doing != null
         onDispose { screen.keepScreenOn = false }

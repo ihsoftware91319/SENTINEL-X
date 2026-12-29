@@ -54,5 +54,5 @@
 **Out of scope:** an attacker with administrator rights on the backend computer, and physical
 attacks on an unlocked computer.
 
-Future modules need their own review before release, above all remote lock and wipe, the VPN
-monitor, the honeypot and any AI model outside this computer.
+The phone's own VPN was reviewed with 0.29.0: only names pass through it, it parses them without trust, and stopping it brings the usual
+network back. Future modules need their own review before release, above all remote lock and wipe, the honeypot and any AI model outside this computer.

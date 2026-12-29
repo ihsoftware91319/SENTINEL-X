@@ -73,6 +73,12 @@ timeout 400 "$adb" shell am instrument -w -r -e class "$app.VaultOnDeviceTest" "
 grep -q "^OK (1 test)" "$work/vault.txt"
 "$adb" pull "/sdcard/Android/data/$app/files/phone-vault.zip" "$work/phone-vault.zip"
 open_phone_vault "$work/phone-vault.zip" 2
+say "The names that apps ask for, with the network of the emulated phone"
+# What the owner answers with a tap in Android's own question.
+allow_names() { "$adb" shell appops set "$app" ACTIVATE_VPN allow; "$adb" shell appops set "$app" GET_USAGE_STATS allow; }
+allow_names
+timeout 300 "$adb" shell am instrument -w -r -e class "$app.NamesOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/names.txt"
+grep -q "^OK (1 test)" "$work/names.txt"
 say "The guard, with a locked and dark phone that is then moved"
 timeout 400 "$adb" shell am instrument -w -e console "$(cat "$HOME/.emulator_console_auth_token")" \
   -e class "$app.GuardOnDeviceTest" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee "$work/guard.txt"
@@ -174,4 +180,20 @@ tap 'class="android.widget.EditText"' 1
 type_and_go_on
 "$adb" shell input keyevent KEYCODE_ENTER
 see "The vault is open"
+if "$adb" logcat -d | grep -A15 "FATAL EXCEPTION"; then exit 1; fi
+
+say "The names in the release build"
+allow_names
+"$adb" shell am start -W -S -n "$app/.MainActivity"
+sleep 8
+tap ' text="Island"'
+tap ' text="What your apps talk to"'
+see "Before an app reaches a server"
+tap ' text="Turn it on"'
+see "Turn it off"
+"$adb" shell ping -c 1 -W 1 example.com || true
+tap ' text="Search for an app or a name"'
+"$adb" shell input text "example.com"
+see "^example.com$"
+"$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api-names.png"
 if "$adb" logcat -d | grep -A15 "FATAL EXCEPTION"; then exit 1; fi

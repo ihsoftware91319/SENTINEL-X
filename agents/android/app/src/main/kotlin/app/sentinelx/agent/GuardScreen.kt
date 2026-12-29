@@ -1,8 +1,6 @@
 package app.sentinelx.agent
 
 import android.Manifest
-import android.app.Activity
-import android.app.KeyguardManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -159,15 +157,7 @@ private fun Missing(watch: WatchView) {
 /** Turning a guard off needs the screen lock again, because the phone may be in other hands while it is open. */
 @Composable
 internal fun OwnerOnly(label: String, act: () -> Unit) {
-    val keyguard = LocalContext.current.getSystemService(KeyguardManager::class.java)
-    val confirm = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { answer ->
-        if (answer.resultCode == Activity.RESULT_OK) act()
-    }
-    FilledTonalButton({
-        @Suppress("DEPRECATION") // Works on every version. The replacement needs another kind of screen.
-        val question = keyguard.createConfirmDeviceCredentialIntent(label, "Confirm that it is you.")
-        if (question == null) act() else confirm.launch(question)
-    }) { Text(label) }
+    FilledTonalButton(rememberOwner(label, act)) { Text(label) }
 }
 
 @Composable

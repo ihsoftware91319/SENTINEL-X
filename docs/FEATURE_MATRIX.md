@@ -55,9 +55,9 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live connections by application | Implement now | Partly working | A map and a table. Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
-| Bandwidth per device | Implement now | Partly working | By hour for up to 7 days, not split by program. Not yet seen from a real phone or on the Windows 10 laptop. |
-| DNS visibility | Implement with limitations | Partly working | Off until you turn it on. Apps that use their own encrypted DNS are not visible. Not yet tried on the Windows 10 laptop. |
+| Live connections by application | Implement now | Partly working | A map and a table. Computers only, one snapshot a minute. A phone shows the names its apps ask for in its own app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Bandwidth per device | Implement now | Partly working | By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen from a real phone or on the Windows 10 laptop. |
+| DNS visibility | Implement with limitations | Partly working | Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone. |
 | Packet metadata capture | Implement with limitations | Not built yet | Needs Npcap. Encrypted payloads stay unreadable. |
 | Unknown devices on your network | Implement with limitations | Partly working | Off until you turn it on, and only on a network that Windows calls private. The phone app does it too, also when it is closed. Both learn for a day who is there, and then tell you of new devices. The phone does it only on a Wi-Fi that you call yours, and up to Android 12. Not yet tried on the Windows 10 laptop. |
 | Decoy services | Implement with limitations | Not built yet | Isolated listeners on private addresses only. |
@@ -79,7 +79,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | What the devices report | Implement now | Partly working | Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told. |
-| Biometric app gate | Implement with limitations | Not built yet | The OS returns only success or failure. Templates are never available to apps. |
+| Lock for the phone app | Implement with limitations | Partly working | Off until you turn it on. The app then asks for your fingerprint or the screen lock when it was closed for a minute. Android says only yes or no, so whoever knows your PIN gets in too. Not yet tried on a real phone. |
 | Device unlock events | Implement with limitations | Not built yet | Failed unlock counts need the device admin role. |
 
 ## Sensor Fusion Studio
@@ -87,7 +87,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Sensor registry | Implement now | Partly working | Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone. |
-| Motion fusion | Implement with limitations | Partly working | While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone. |
+| Motion fusion | Implement with limitations | Partly working | While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. The gyroscope, or the compass where there is none, notices being turned. The light sensor is not used. Run on emulated Android 9 and 10, not yet on a real phone. |
 | Look around when the app opens | Implement with limitations | Partly working | The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason for each. Cameras without a radio or on another network stay invisible. The result stays on the phone. Not yet run on a real phone, and Bluetooth only with made-up devices. |
 | Devices on your own Wi-Fi | Implement with limitations | Partly working | The phone app asks each device who it is, only after you confirm that the network is yours. It never signs in or opens a video. Tested with stand-ins, not yet with a real camera or TV. |
 | Search for a tag by its signal | Implement with limitations | Partly working | Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone. |
@@ -152,7 +152,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Attack drill on a computer | Implement with limitations | Partly working | Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server and the laptop. |
-| Attack drill on the phone | Implement with limitations | Partly working | Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix. |
+| Attack drill on the phone | Implement with limitations | Partly working | Twenty-one imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix. |
 
 ## Digital Forensics
 

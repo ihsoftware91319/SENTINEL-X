@@ -199,6 +199,9 @@ fun testSensors(context: Context, ms: Long = 3_000): Map<String, Int> {
     return MOTION.keys.mapNotNull { name -> counts[name]?.let { name to it } }.toMap()
 }
 
+/** The sensor that notices turning on a table. The gyroscope is better, because metal does not disturb it. */
+fun turningSensor(sensors: SensorManager): Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+
 /** What the screen shows of the running service. */
 data class Live(val running: Boolean = false, val phase: Phase = Phase.OFF, val blind: Boolean = false)
 
@@ -358,7 +361,13 @@ class WatchService : Service() {
                 return
             }
             val before = steps.phase
-            steps.moved(SystemClock.elapsedRealtime(), Force(event.values[0], event.values[1], event.values[2]), covered, locked)
+            val value = Force(event.values[0], event.values[1], event.values[2])
+            val at = SystemClock.elapsedRealtime()
+            when (event.sensor.type) {
+                Sensor.TYPE_GYROSCOPE -> steps.spun(at, value)
+                Sensor.TYPE_MAGNETIC_FIELD -> steps.points(at, value)
+                else -> steps.moved(at, value, covered, locked)
+            }
             if (steps.phase != before) show()
         }
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
@@ -378,6 +387,7 @@ class WatchService : Service() {
         covered = null
         sensors.registerListener(motion, accelerometer, SensorManager.SENSOR_DELAY_NORMAL, handler)
         sensors.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let { sensors.registerListener(motion, it, SensorManager.SENSOR_DELAY_NORMAL, handler) }
+        turningSensor(sensors)?.let { sensors.registerListener(motion, it, SensorManager.SENSOR_DELAY_NORMAL, handler) }
         show()
         handler.removeCallbacks(beat)
         handler.postDelayed(beat, 1_000)
@@ -544,6 +554,7 @@ class StartReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             WatchService.ensure(context)
             LookoutService.ensure(context, visible = false)
+            NamesService.ensure(context)
         }
     }
 }

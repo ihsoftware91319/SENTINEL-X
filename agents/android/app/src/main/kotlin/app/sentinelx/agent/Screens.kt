@@ -87,7 +87,7 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
 /** Pages that belong to no landmark. */
-enum class Page { DRILL, VAULT }
+enum class Page { DRILL, VAULT, NAMES }
 
 @Composable
 fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel(), vault: VaultModel = viewModel()) {
@@ -137,7 +137,7 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel(), v
                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(22.dp, 4.dp, 22.dp, 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    if (page == Page.DRILL) DrillPage(ui.drill, model::drill, ::go) else if (page == Page.VAULT) VaultPage(kept, vault) else when (at) {
+                    if (page == Page.DRILL) DrillPage(ui.drill, model::drill, ::go) else if (page == Page.VAULT) VaultPage(kept, vault) else if (page == Page.NAMES) NamesPage() else when (at) {
                         Stop.AROUND -> Around(near, chosen, open.size, actions, { LookoutPart(ui.lookout, near.net, lookout, ui.events.filter { it.rule == "tag.follows" && !it.open }.mapNotNull(Event::tagAddress).toSet()) }) { at = Stop.SAFETY }
                         Stop.ISLAND -> Home(ui, model, open, kept, { page = it }) { at = it }
                         Stop.SAFETY -> Safety(ui, model, { page = Page.DRILL }) { tag -> at = Stop.AROUND; around.search(tag) }
@@ -218,6 +218,8 @@ private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, vault: Va
                 else -> "Locked"
             },
         ) { turnTo(Page.VAULT) }
+        val names by NamesService.now.collectAsStateWithLifecycle()
+        Line("What your apps talk to", if (names.running) "On. ${names.book.asked.values.distinctBy { it.name }.size} names in the last 3 days" else "Off. See and block the names that apps ask for") { turnTo(Page.NAMES) }
         ui.apps?.let { apps ->
             Line("${apps.size} ${if (apps.size == 1) "app" else "apps"} added by you", "${apps.count { it.origin == Origin.OUTSIDE }} not from a known store") { go(Stop.APPS) }
         }
@@ -534,6 +536,7 @@ private fun Enrolled(ui: UiState, enrollment: Enrollment, model: MainViewModel) 
 @Composable
 private fun Phone(ui: UiState, model: MainViewModel) {
     Heading("What this phone supports")
+    LockPart()
     SensorTest(ui, model)
     ui.capabilities.forEach { c ->
         Column {

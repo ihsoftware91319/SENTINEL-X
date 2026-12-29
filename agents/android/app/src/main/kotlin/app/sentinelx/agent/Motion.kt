@@ -1,5 +1,8 @@
 package app.sentinelx.agent
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
 import kotlin.math.sqrt
 
 /** One value of the accelerometer in m/s². At rest it shows which way is down. */
@@ -7,6 +10,66 @@ data class Force(val x: Float, val y: Float, val z: Float) {
     fun distance(other: Force): Float {
         val (dx, dy, dz) = Force(x - other.x, y - other.y, z - other.z)
         return sqrt(dx * dx + dy * dy + dz * dz)
+    }
+
+    val size get() = sqrt(x * x + y * y + z * z)
+
+    fun along(other: Force) = x * other.x + y * other.y + z * other.z
+}
+
+/**
+ * Notices that a lying phone is turned like a plate on a table, which leaves "down" where it was. A gyroscope tells how fast it
+ * turns, so shaking adds up to nothing. Without one, the compass tells where it points, as long as no metal moves near it.
+ */
+class Turning {
+    private val turns = ArrayDeque<Pair<Long, Float>>()
+    private var readAt: Long? = null
+    private var north: Force? = null
+    private var norths = 0
+    private var off = 0
+
+    fun reset() {
+        turns.clear()
+        readAt = null
+        north = null
+        norths = 0
+        off = 0
+    }
+
+    /** @param rate how fast it turns around each axis, in radians per second. @param down how the phone lies. */
+    fun spun(at: Long, rate: Force, down: Force): Boolean {
+        val before = readAt
+        readAt = at
+        // After a pause nobody knows what happened meanwhile.
+        if (before == null || at <= before || at - before > 1_000 || down.size == 0f) return false
+        turns.addLast(at to rate.along(down) / down.size * (at - before) / 1_000f)
+        while (turns.first().first < at - WINDOW) turns.removeFirst()
+        return abs(turns.sumOf { it.second.toDouble() }) * 180 / PI >= ANGLE
+    }
+
+    /** @param field what the compass measures, in microtesla. */
+    fun points(field: Force, down: Force): Boolean {
+        val up = down.along(field) / (down.size * down.size)
+        val now = Force(field.x - down.x * up, field.y - down.y * up, field.z - down.z * up)
+        val first = north
+        if (norths < 5 || first == null) {
+            north = if (first == null) now else Force((first.x * norths + now.x) / (norths + 1), (first.y * norths + now.y) / (norths + 1), (first.z * norths + now.z) / (norths + 1))
+            norths++
+            return false
+        }
+        // Turning keeps the strength. Metal, a speaker or a charger near it does not.
+        val steady = first.size >= LEAST && abs(now.size / first.size - 1) < 0.25f
+        val angle = if (steady) acos((now.along(first) / (now.size * first.size)).coerceIn(-1f, 1f)) * 180 / PI else 0.0
+        off = if (angle >= ANGLE) off + 1 else 0
+        return off >= 5
+    }
+
+    private companion object {
+        const val WINDOW = 3_000L
+        const val ANGLE = 30.0
+
+        /** Weaker than this, the direction is only noise. */
+        const val LEAST = 8f
     }
 }
 
@@ -86,6 +149,7 @@ class Stillness(private val calm: Long = 10_000) {
 enum class Cause(val text: String) {
     MOVED("it was picked up or turned"),
     UNCOVERED("it was taken out of a pocket or bag, or turned over"),
+    TURNED("it was turned while lying flat"),
     UNPLUGGED("its charger was pulled out"),
 }
 
@@ -97,6 +161,7 @@ enum class Phase { OFF, WAITING, GUARDING, WARNING, ALARM }
  */
 class GuardSteps(private val grace: Long = 10_000, private val sounds: Long = 120_000, calm: Long = 10_000) {
     private val still = Stillness(calm)
+    private val turning = Turning()
     private var since = 0L
     private var heardAt = 0L
 
@@ -132,10 +197,25 @@ class GuardSteps(private val grace: Long = 10_000, private val sounds: Long = 12
         val found = still.read(at, force, covered)
         when (phase) {
             // An unlocked phone is in use, so it does not count as put down.
-            Phase.WAITING -> if (!locked) still.reset() else if (still.rest != null) enter(Phase.GUARDING, at)
+            Phase.WAITING -> if (!locked) still.reset() else if (still.rest != null) {
+                turning.reset()
+                enter(Phase.GUARDING, at)
+            }
             Phase.GUARDING -> if (found != null) warn(found, at)
             else -> {}
         }
+    }
+
+    /** From the gyroscope, in radians per second. */
+    fun spun(at: Long, rate: Force) {
+        val down = still.rest ?: return
+        if (phase == Phase.GUARDING && turning.spun(at, rate, down)) warn(Cause.TURNED, at)
+    }
+
+    /** From the compass, in microtesla. Only for phones without a gyroscope. */
+    fun points(at: Long, field: Force) {
+        val down = still.rest ?: return
+        if (phase == Phase.GUARDING && turning.points(field, down)) warn(Cause.TURNED, at)
     }
 
     fun unplugged(at: Long) {
