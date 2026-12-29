@@ -205,7 +205,9 @@ def test_process_list_contains_this_test():
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
 # Windows Server may keep no privacy record. test_privacy.py reads one of its own.
-@pytest.mark.parametrize("kind", [k for k in inventory.COLLECTORS if k != "privacy"])
+@pytest.mark.parametrize(
+    "kind", [k for k in inventory.COLLECTORS if k not in ("privacy", "neighbors")]
+)
 def test_windows_lists_really_answer(kind):
     r = inventory.report(kind)
     assert r["status"] in ("AVAILABLE", "LIMITED"), r["detail"]

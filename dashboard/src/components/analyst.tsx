@@ -5,8 +5,9 @@ import { BrainCircuit, CheckCircle2, CircleDashed, CircleHelp, TriangleAlert } f
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { api, type Analyst, type AnalystAnswer, type AnalystPreview, type AnalystRecord, type AnalystSubject, type OnlineAI } from "@/lib/api";
+import { api, type Analyst, type AnalystAnswer, type AnalystPreview, type AnalystRecord, type AnalystSubject, type OnlineAI, type SavedFile } from "@/lib/api";
 import { ago, bytes, dateTime, duration, recordSource } from "@/lib/facts";
+import { save as saveFile } from "@/lib/files";
 import { useMe, useNow } from "@/lib/hooks";
 import { Command } from "./enroll-dialog";
 import { Button, Dialog, Empty, ErrorNote, Field, Loading, Panel } from "./ui";
@@ -235,13 +236,14 @@ function Records({ records, prefix }: { records: AnalystRecord[]; prefix: string
   );
 }
 
-function Answer({ a, owner, now, analyst }: { a: AnalystAnswer; owner: boolean; now: number; analyst: Analyst | undefined }) {
+export function Answer({ a, owner, now, analyst }: { a: AnalystAnswer; owner: boolean; now: number; analyst: Analyst | undefined }) {
   const client = useQueryClient();
   const details = useRef<HTMLDetailsElement>(null);
   const act = useMutation({
     mutationFn: (what: "stop" | "delete") => (what === "stop" ? api(`/analyst/answers/${a.id}/stop`, "POST") : api(`/analyst/answers/${a.id}`, "DELETE")),
     onSuccess: () => client.invalidateQueries({ queryKey: ["analyst", "answers"] }),
   });
+  const file = useMutation({ mutationFn: () => api<SavedFile>(`/analyst/answers/${a.id}/file`, "POST"), onSuccess: (f) => saveFile(f.name, f.content, "text/html") });
   const prefix = `answer-${a.id}-`;
   const show = (id: string) => {
     if (details.current) details.current.open = true;
@@ -300,7 +302,8 @@ function Answer({ a, owner, now, analyst }: { a: AnalystAnswer; owner: boolean; 
       {owner && (
         <div className="mt-2">
           {a.state !== "running" && <Button kind="quiet" className="-ml-3.5" busy={act.isPending} aria-label={`Delete the answer: ${a.title}`} onClick={() => act.mutate("delete")}>Delete</Button>}
-          <ErrorNote error={act.error} />
+          {a.state === "done" && <Button kind="quiet" busy={file.isPending} aria-label={`Save as a file: ${a.title}`} onClick={() => file.mutate()}>Save as a file</Button>}
+          <ErrorNote error={act.error ?? file.error} />
         </div>
       )}
     </li>

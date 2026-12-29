@@ -428,6 +428,58 @@ def _style() -> str:
     return "".join(out) + style
 
 
+# Whatever a name contains, a browser may load and run nothing.
+_POLICY = "default-src 'none'; style-src 'unsafe-inline'; font-src data:"
+Cited = tuple[str, Sequence[str]]
+
+
+def letter(
+    *, title: str, asked_at: datetime, by: str, summary: Cited | None, statements: Sequence[Cited],
+    steps: Sequence[Cited], unknown: Sequence[str], records: Sequence[tuple[str, str, str | None]],
+    dropped: int, left_out: int,
+) -> str:  # fmt: skip
+    """What an AI wrote, with every record it was given, so that a reader can check it."""
+
+    def cited(c: Cited) -> str:
+        marks = " ".join(f'<a href="#{_e(i)}">{_e(i)}</a>' for i in c[1])
+        return f'{_e(c[0])} <span class="small">{marks}</span>'
+
+    def part(name: str, items: Sequence[str], kind: str = "") -> str:
+        rows = "".join(f"<li>{i}</li>" for i in items)
+        return f'<section class="{kind}"><h2>{name}</h2><ul>{rows}</ul></section>' if rows else ""
+
+    given = [
+        f'<span id="{_e(i)}"><b>{_e(i)}</b> {_e(text)}</span><p class="small">'
+        f"{SOURCE[EvidenceClass(source)] if source else 'Written by the owner'}.</p>"
+        for i, text, source in records
+    ]
+    notes = [_e(u) for u in unknown]
+    if dropped:
+        were = "was" if dropped == 1 else "were"
+        notes.append(
+            f"{plural(dropped, 'statement')} of the AI had no support in the records "
+            f"and {were} left out."
+        )
+    if left_out:
+        notes.append(f"{plural(left_out, 'more record')} did not fit and was not given to the AI.")
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="{_POLICY}">
+<title>{_e(title)}</title><style>{_style()}</style></head><body>
+<header><p class="brand"><span>SENTINEL X, written by an AI</span>
+<span>{moment(asked_at)}</span></p><h1>{_e(title)}</h1>
+{f'<p class="lead">{cited(summary)}</p>' if summary else ""}</header>
+{part("In detail", [cited(s) for s in statements])}
+{part("What you can do", [cited(s) for s in steps])}
+{part("Not known", notes, "unknown")}{part("The records behind it", given)}
+<footer><p>Written by {_e(by)}. An AI can be wrong. The numbers after a sentence lead to the records
+it rests on. Levels were set by fixed rules, not by the AI.</p>
+<p>This file holds private details, such as names of devices, programs and accounts.
+Share it only with someone you trust.</p></footer>
+</body></html>
+"""
+
+
 def render(r: Report) -> str:
     title, lead = headline(r)
     total = Counter(e.kind for e in r.entries)
@@ -438,11 +490,9 @@ def render(r: Report) -> str:
             (EntryKind.DECIDED, "decided"),
         )
     ]  # fmt: skip
-    # Whatever a name contains, a browser may load and run nothing.
-    policy = "default-src 'none'; style-src 'unsafe-inline'; font-src data:"
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="{policy}">
+<meta http-equiv="Content-Security-Policy" content="{_POLICY}">
 <title>SENTINEL X report, {moment(r.end)}</title><style>{_style()}</style></head><body>
 <header><p class="brand"><span>SENTINEL X security report</span>
 <span>{moment(r.start)} to {moment(r.end)}</span></p>

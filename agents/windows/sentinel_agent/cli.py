@@ -6,7 +6,6 @@ import logging
 import os
 import signal
 import socket
-import sqlite3
 import sys
 import threading
 import time
@@ -17,6 +16,7 @@ from pathlib import Path
 
 import httpx
 from cryptography.hazmat.primitives.asymmetric import ec
+from sentinel_core.private import dbapi2 as sqlite3
 
 from . import __version__, alerts, autostart, drill, local_report, privacy, watch
 from .capabilities import ProbeError, detect

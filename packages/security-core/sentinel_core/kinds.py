@@ -22,6 +22,9 @@ class InventoryKind(StrEnum):
     DEFENDER = "defender"
     FIREWALL = "firewall"
     PRIVACY = "privacy"
+    NAMES = "names"
+    NEIGHBORS = "neighbors"
+    HARDWARE = "hardware"
 
 
 class ThreatLevel(StrEnum):

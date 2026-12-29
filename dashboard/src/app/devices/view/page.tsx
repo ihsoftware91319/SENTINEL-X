@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { SensorTable } from "@/components/sensor-table";
 import { TimeChart } from "@/components/charts";
+import { HardwareOf } from "@/components/network-pages";
 import { Button, CapabilityLabel, Empty, ErrorNote, Facts, Loading, PageHeader, Panel, PresenceLabel } from "@/components/ui";
 import { api, type Device, type Reading } from "@/lib/api";
 import { ago, bytes, CAPABILITY_NAME, dateTime, duration, percent, PLATFORM_TEXT, rates, sensors, timeWindow, withGaps } from "@/lib/facts";
@@ -73,8 +74,10 @@ function View() {
           <p className="flex flex-wrap gap-x-6 gap-y-1">
             <Link href={`/m/windows?device=${d.id}`} className="text-accent underline underline-offset-4">Processes, services, startup and software</Link>
             <Link href={`/m/network?device=${d.id}`} className="text-accent underline underline-offset-4">Network connections</Link>
+            <Link href="/traffic" className="text-accent underline underline-offset-4">Data sent and received</Link>
           </p>
         )}
+        {d.platform !== "android" && <HardwareOf d={d} />}
 
         {sensors(d).length > 0 && <Panel title="Sensors" flush><SensorTable rows={sensors(d)} label={`Sensors in ${d.name}`} /></Panel>}
 

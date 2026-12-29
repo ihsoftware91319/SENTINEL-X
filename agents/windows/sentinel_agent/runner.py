@@ -3,7 +3,6 @@
 import json
 import logging
 import random
-import sqlite3
 import threading
 import time
 from collections.abc import Callable
@@ -11,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 import httpx
+from sentinel_core.private import dbapi2 as sqlite3
 
 from . import __version__, drill, firewall
 from .capabilities import ProbeError, detect
@@ -163,6 +163,8 @@ class Link:
             self._capabilities_due = time.monotonic() + CAPABILITY_REFRESH_SECONDS
         answer = self.client.send("POST", "heartbeat", reading())
         self.interval = answer["heartbeat_interval_seconds"]
+        # An older backend does not name any, so none is read.
+        self.guard.want(answer.get("optional_lists", ()))
         if self.client.server_key is None and (key := answer.get("server_key")):
             self.client.server_key = key
             self._remember(key)

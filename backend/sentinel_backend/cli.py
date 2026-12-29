@@ -8,7 +8,6 @@ import ipaddress
 import json
 import logging
 import os
-import sqlite3
 import sys
 import tempfile
 from datetime import timedelta
@@ -21,6 +20,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 from fastapi import FastAPI
 from pydantic import ValidationError
+from sentinel_core import private
 from sqlalchemy import delete, select
 
 from . import phone
@@ -31,7 +31,7 @@ from .models import User, UserSession
 from .phone import Door
 from .running import Running
 from .security import ServerKey, hash_password, utcnow
-from .services import audit
+from .services import audit, second_step
 from .services.vault import Folder, VaultError, export, unpack
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
@@ -141,9 +141,10 @@ def to_file(path: Path) -> None:
 
 def _open(settings: Settings) -> tuple[Database, ServerKey]:
     settings.ensure_data_dir()
-    db = Database(settings.db_url)
+    key = ServerKey.load_or_create(settings.data_dir / "server.key")
+    db = Database(settings.db_url, key.database)
     db.migrate()
-    return db, ServerKey.load_or_create(settings.data_dir / "server.key")
+    return db, key
 
 
 def reset_password(settings: Settings, username: str) -> int:
@@ -159,9 +160,13 @@ def reset_password(settings: Settings, username: str) -> int:
             print(f"No user called {username}.", file=sys.stderr)
             return 1
         user.password_hash = hash_password(password)
+        had_step = user.second_step is not None
+        second_step.turn_off(user)  # The phone with the codes may be what was lost.
         s.execute(delete(UserSession).where(UserSession.user_id == user.id))
         audit.record(s, key, audit.SYSTEM, "auth.password_reset_locally", target_id=user.id)
     print("Password changed. All sessions were signed out.")
+    if had_step:
+        print("The second step at sign-in is off now. Turn it on again under Settings.")
     return 0
 
 
@@ -183,12 +188,18 @@ def backup(settings: Settings, target: Path) -> int:
         print("Backup supports an existing SQLite database only.", file=sys.stderr)
         return 1
     target.mkdir(parents=True, exist_ok=False, mode=0o700)
-    src, dst = sqlite3.connect(source), sqlite3.connect(target / "sentinel.db")
+    key = ServerKey.load_or_create(settings.data_dir / "server.key")
+    src = private.connect(source, key.database)
+    if private.is_plain(source):
+        dst = private.dbapi2.connect(str(target / "sentinel.db"))
+    else:
+        dst = private.connect(target / "sentinel.db", key.database)
     with dst:
         src.backup(dst)
     src.close()
     dst.close()
-    _write_private(target / "server.key", (settings.data_dir / "server.key").read_bytes())
+    # Not bound to this Windows account, or the backup would be useless on a new computer.
+    _write_private(target / "server.key", key.raw())
     vault = Folder(settings.data_dir / "vault")
     if vault.exists:
         files = vault.copy_to(target / "vault")
@@ -329,6 +340,19 @@ def main() -> int:
         for e in exc.errors():
             print(f"Configuration error: {e['msg']}", file=sys.stderr)
         return 1
+    try:
+        return _run(args, settings)
+    except private.KeyLocked as exc:
+        print(f"SENTINEL X cannot start. {exc}", file=sys.stderr)
+        print(
+            "Its records cannot be read without that key. Go back to a backup, or rename the "
+            f"folder {settings.data_dir} to start again. See docs/INSTALLATION.md.",
+            file=sys.stderr,
+        )
+        return 1
+
+
+def _run(args: argparse.Namespace, settings: Settings) -> int:
     match args.command:
         case "reset-password":
             return reset_password(settings, args.username)

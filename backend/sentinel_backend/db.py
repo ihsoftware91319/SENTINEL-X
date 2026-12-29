@@ -6,12 +6,28 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Engine, create_engine, event
+from sentinel_core import private
+from sqlalchemy import Engine, create_engine, event, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 
-def make_engine(url: str) -> Engine:
-    engine = create_engine(url)
+def sqlite_file(url: str) -> Path | None:
+    """The file behind an address. None for a database in memory or on a server."""
+    parsed = make_url(url)
+    named = parsed.get_backend_name() == "sqlite" and parsed.database not in (None, "", ":memory:")
+    return Path(parsed.database or "") if named else None
+
+
+def make_engine(url: str, key: bytes | None = None) -> Engine:
+    path = sqlite_file(url)
+    if key and path:
+        # The same address, opened by SQLCipher. Each thread takes a connection from the pool.
+        engine = create_engine(
+            url, module=private.dbapi2,
+            creator=lambda: private.connect(path, key, check_same_thread=False),
+        )  # fmt: skip
+    else:
+        engine = create_engine(url)
     if engine.dialect.name == "sqlite":
 
         @event.listens_for(engine, "connect")
@@ -36,12 +52,18 @@ def make_engine(url: str) -> Engine:
 
 
 class Database:
-    def __init__(self, url: str) -> None:
-        self.engine = make_engine(url)
+    def __init__(self, url: str, key: bytes | None = None) -> None:
+        """With a key, a SQLite file is encrypted, unless it still is a plain one."""
+        self.file = sqlite_file(url) if key else None
+        self.engine = make_engine(url, key)
         self._write = sessionmaker(self.engine, expire_on_commit=False)
         self._read = sessionmaker(
             self.engine.execution_options(sentinel_read_only=True), expire_on_commit=False
         )
+
+    @property
+    def encrypted(self) -> bool:
+        return self.file is not None and not private.is_plain(self.file)
 
     @contextmanager
     def write(self) -> Iterator[Session]:

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
+import { SecondStepPanel } from "@/components/second-step";
 import { SoundToggle } from "@/components/sound";
 import { Button, Dialog, ErrorNote, Field, Loading, PageHeader, Panel } from "@/components/ui";
 import { api, type HistoryState, type Session, type SystemInfo } from "@/lib/api";
@@ -115,7 +116,7 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" />
       <div className="grid items-start gap-5 xl:grid-cols-2">
-        <Password />
+        <div className="min-w-0 space-y-5"><Password /><SecondStepPanel /></div>
         <div className="min-w-0 space-y-5">
           <Sessions />
           <History />

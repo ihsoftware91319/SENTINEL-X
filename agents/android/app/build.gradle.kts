@@ -14,8 +14,8 @@ android {
         applicationId = "app.sentinelx.agent"
         minSdk = 28 // Android 9: sources disagree on whether the Hot 9 Play shipped with 9 or 10.
         targetSdk = 36
-        versionCode = 2200
-        versionName = "0.22.0"
+        versionCode = 2900
+        versionName = "0.29.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentinel-agent"
-version = "0.22.0"
+version = "0.29.0"
 description = "SENTINEL X endpoint agent for Windows 10/11. Also runs on Linux for development."
 requires-python = ">=3.11"
 dependencies = ["psutil>=6.1", "httpx>=0.28,<1", "cryptography>=44"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.9"]
+dev = ["pytest>=9", "ruff>=0.9"]
 
 [project.scripts]
 sentinel-agent = "sentinel_agent.cli:main"
@@ -28,3 +28,8 @@ ignore = ["S603"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
+
+[tool.pytest.ini_options]
+# A test that hangs says where, and ends the run instead of the whole job running out of time.
+faulthandler_timeout = 300
+faulthandler_exit_on_timeout = true

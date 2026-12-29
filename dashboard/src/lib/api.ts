@@ -54,7 +54,7 @@ export interface Device {
   capabilities: DeviceCapability[];
 }
 
-export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender" | "firewall" | "privacy";
+export type InventoryKind = "processes" | "connections" | "services" | "startup" | "software" | "security_log" | "defender" | "firewall" | "privacy" | "names" | "neighbors" | "hardware";
 /** Fields differ per kind and are listed in schemas.py. Null means the device could not read it. */
 export type Item = { key: string } & Record<string, string | number | boolean | null>;
 export interface Inventory {
@@ -72,6 +72,18 @@ export interface ConnectionHistory {
   read: [from: string, to: string][];
   spans: { program: string | null; address: string; first_at: string; last_at: string }[];
   truncated: boolean;
+}
+/** The private lists, which are read only while they are on. */
+export interface ListOptions { names: boolean; neighbors: boolean }
+export interface Traffic {
+  since: string; measured: boolean; restarts: number;
+  /** Known to have moved while no report came, so not in which hour. */
+  unplaced_received: number; unplaced_sent: number;
+  hours: { at: string; received: number; sent: number }[];
+}
+export interface HomeDevice {
+  id: number; network: string; mac: string; address: string; name: string | null; label: string | null;
+  router: boolean; made_up: boolean; state: "first" | "new" | "known"; first_at: string; last_at: string;
 }
 export interface HistoryState { enabled: boolean; entries: number; oldest_at: string | null; kept_days: number }
 
@@ -113,7 +125,8 @@ export interface Detection {
 
 export type ActionChange =
   | { kind: "block_address"; address: string } | { kind: "block_port"; port: number; protocol: "tcp" | "udp" }
-  | { kind: "block_program"; path: string } | { kind: "firewall_on"; profile: "Domain" | "Private" | "Public" };
+  | { kind: "block_program"; path: string } | { kind: "firewall_on"; profile: "Domain" | "Private" | "Public" }
+  | { kind: "cut_internet" };
 export interface Action {
   id: string; device_id: string; kind: ActionChange["kind"] | "unblock"; title: string; effects: string[];
   target: Record<string, string | number>; origin: "owner" | "policy"; reason: string | null;
@@ -125,9 +138,11 @@ export interface Action {
   can_undo: boolean;
 }
 export interface Actions { waiting: Action[]; blocks: Action[]; history: Action[] }
-export interface Policy { id: string; name: string; about: string; enabled: boolean }
+export interface SecondStep { enabled: boolean; spare_codes_left: number }
+export interface SecondStepStart { secret: string; link: string }
+export interface Policy { id: string; name: string; about: string; enabled: boolean; /** Makes changes without asking. */ automatic: boolean }
 
-export type AnalystSubject = { subject: "question"; question: string } | { subject: "event" | "incident"; subject_id: number };
+export type AnalystSubject = { subject: "question"; question: string } | { subject: "event" | "incident"; subject_id: number } | { /** The id is the number of days. */ subject: "report"; subject_id: 7 | 30 };
 export interface Analyst {
   state: "ready" | "no_model" | "not_running"; problem: string | null; models: { name: string; size_bytes: number }[];
   default_model: string | null; remote_models: number; suggested: string; smaller: string;
@@ -151,7 +166,7 @@ export interface AnalystRecord {
 }
 interface Statement { text: string; evidence: string[] }
 export interface AnalystAnswer {
-  id: number; asked_at: string; asked_by: string; subject: "question" | "event" | "incident"; subject_id: number | null; title: string; model: string;
+  id: number; asked_at: string; asked_by: string; subject: "question" | "event" | "incident" | "report"; subject_id: number | null; title: string; model: string;
   /** The company the records were sent to. Null when the model ran on this computer. */
   sent_to: string | null;
   state: "running" | "done" | "failed" | "stopped"; writing: boolean; problem: string | null; records: AnalystRecord[]; gaps: string[]; left_out: number;
@@ -193,6 +208,24 @@ export interface Timeline {
   /** Before this, nobody knows whether a device was silent. */
   silences_from: string;
 }
+export type SearchKind = "found" | "note" | "item" | "changed" | "connected" | "decided" | "log";
+export interface SearchHit {
+  kind: SearchKind; /** Of the record it comes from. For a note, the incident. */ id: string; title: string; detail: string; at: string | null;
+  device_id: string | null; level: ThreatLevel | null; evidence: Evidence | null; list: InventoryKind | null;
+  /** How many records look the same. */
+  count: number;
+}
+export interface SearchResult { groups: { kind: SearchKind; total: number; hits: SearchHit[] }[]; truncated: boolean }
+
+export interface Notice {
+  id: string; kind: "found" | "decision" | "failed" | "silent" | "sign_in" | "arrived"; at: string; title: string; detail: string;
+  device_id: string | null; level: ThreatLevel | null; event_id: number | null; new: boolean;
+}
+export interface Notices { items: Notice[]; new: number; as_of: string }
+
+export interface DiagnosticCheck { name: string; state: "ok" | "warn" | "bad" | "unknown"; text: string; advice: string }
+export interface Diagnostics { at: string; server: DiagnosticCheck[]; devices: { device_id: string; checks: DiagnosticCheck[] }[] }
+
 export interface SavedFile { name: string; content: string; sha256: string }
 export interface FileCheck { known: boolean; kind: "report" | "evidence" | null; made_at: string | null; start: string | null; end: string | null; log_intact: boolean }
 

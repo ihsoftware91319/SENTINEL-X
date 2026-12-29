@@ -132,6 +132,11 @@ function Bar({ pages, close, go }: { pages: Known["pages"]; close: () => void; g
             })}
           </ul>
         )}
+        {text.trim().length >= 2 && (
+          <button type="button" data-row className={cx(ROW, "border-t border-line")} onClick={() => go(`/search#${encodeURIComponent(text.trim())}`)}>
+            <Search size={17} className="shrink-0 text-faint" aria-hidden /><span className="min-w-0 flex-1 truncate">Look for “{text.trim()}” in everything that was recorded</span>
+          </button>
+        )}
         {known && text.trim().length >= 3 && !answer && hits.length === 0 && <p role="status" className="px-4 py-4 text-soft">Nothing here has that name, and it is not a question I can answer from fixed rules.</p>}
         {known && text.trim().length >= 3 && <Analyst key={text.trim()} question={text.trim()} known={known} close={close} go={go} />}
       </div>

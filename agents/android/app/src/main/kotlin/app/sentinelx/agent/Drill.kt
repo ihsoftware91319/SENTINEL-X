@@ -58,7 +58,7 @@ data class Blind(val why: String, val fix: Fix? = null)
 /** What the phone can notice right now. A null means that nothing stands in the way. */
 data class Eyes(
     val phone: Snapshot, val memory: Memory, val sim: Sim?,
-    val lookout: Blind? = null, val home: Blind? = null, val tags: Blind? = null, val watch: Blind? = null, val guard: Blind? = null,
+    val lookout: Blind? = null, val home: Blind? = null, val tags: Blind? = null, val watch: Blind? = null, val guard: Blind? = null, val turning: Blind? = null,
 )
 
 private class NotPossible(why: String) : Exception(why)
@@ -191,9 +191,12 @@ private fun attacks(eyes: Eyes, now: Long): List<Attack> {
 
         guard("guard_taken", "A thief picks up the guarded phone") { guarded { moved(it, Force(5f, 5f, 6.8f), covered = false, locked = true) } },
         guard("guard_unplugged", "A thief pulls out the charger of the guarded phone") { guarded { moved(it, flat, covered = false, locked = true); unplugged(it) } },
+        Attack("guard_turned", "Somebody takes the guarded phone away level, and turns around with it", BROKEN, GUARD_PACE, eyes.watch ?: eyes.guard ?: eyes.turning) {
+            guarded { moved(it, flat, covered = false, locked = true); spun(it, Force(0f, 0f, 0.6f)) }
+        },
         guard(
-            "guard_level", "Somebody carries the guarded phone away slowly and level",
-            "The guard notices turning, not gliding, or every truck outside would set it off. Lean the phone on something or leave it in a pocket, so that taking it turns it.",
+            "guard_level", "Somebody carries the guarded phone away level and in a straight line",
+            "The guard notices tilting and turning, not gliding, or every truck outside would set it off. Lean the phone on something or leave it in a pocket, so that taking it tilts it.",
         ) { guarded { moved(it, Force(0.3f, 0.1f, if (it / 1_000 % 2 == 0L) 10.4f else 9.2f), covered = false, locked = true) } },
         sim("sim_out", "A thief takes out the SIM card") { s -> s.copy(slots = s.slots.map { false }, operator = null) },
         sim(
@@ -266,6 +269,7 @@ class Drill(private val context: Context) {
             !WatchService.now.value.running -> Blind("Android stopped the anti-theft watch. Open Guard to see whether it is back.", Fix.GUARD)
             else -> null
         }
+        val answered = if (watching == null && lockSet) testSensors(context, 1_500) else emptyMap()
         return Eyes(
             PhoneReader(context).read(), if (lookout.on) lookout.memory else Memory(), readSim(context),
             lookout = when {
@@ -282,8 +286,12 @@ class Drill(private val context: Context) {
             guard = when {
                 watching != null -> null
                 !lockSet -> Blind("Without a screen lock the guard cannot tell you from others. Set a PIN in the phone's settings.", Fix.GUARD)
-                (testSensors(context, 1_500)["accelerometer"] ?: 0) == 0 -> Blind("The motion sensor did not answer, so the guard would notice nothing.")
+                (answered["accelerometer"] ?: 0) == 0 -> Blind("The motion sensor did not answer, so the guard would notice nothing.")
                 else -> null
+            },
+            turning = when {
+                answered.isEmpty() || (answered["gyroscope"] ?: answered["magnetometer"] ?: 0) > 0 -> null
+                else -> Blind("This phone has no gyroscope or compass that answers, so turning it while it stays level is not noticed.")
             },
         )
     }

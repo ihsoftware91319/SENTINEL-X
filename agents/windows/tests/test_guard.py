@@ -3,6 +3,7 @@
 import base64
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -16,7 +17,16 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
 
-from sentinel_agent import __version__, alerts, autostart, capabilities, cli, guard, runner
+from sentinel_agent import (
+    __version__,
+    alerts,
+    autostart,
+    capabilities,
+    cli,
+    guard,
+    history,
+    runner,
+)  # fmt: skip
 from sentinel_agent.capabilities import ProbeError, Result
 from sentinel_agent.client import Client
 from sentinel_agent.guard import Guard
@@ -515,3 +525,26 @@ def test_windows_autostart_for_real(tmp_path, monkeypatch):
     while Instance(folder).holder() and time.monotonic() < end:
         time.sleep(0.5)
     assert Instance(folder).holder() is None, "turning it off also stops it"
+
+
+def test_the_history_is_encrypted_and_an_older_one_is_taken_over(tmp_path, caplog):
+    path = tmp_path / "history.db"
+    old = sqlite3.connect(path)
+    old.executescript(f"BEGIN; {history._SCHEMA} PRAGMA user_version = 1; COMMIT;")
+    old.execute("INSERT INTO meta VALUES ('recognisable', 'yes')")
+    old.commit()
+    old.close()
+    assert b"recognisable" in path.read_bytes()
+    for _ in range(2):
+        h = History(path)
+        assert h._db.execute("SELECT value FROM meta").fetchall()[0]["value"] == "yes"
+        h.close()
+        assert b"recognisable" not in path.read_bytes() and b"SQLite" not in path.read_bytes()
+
+
+def test_a_history_that_lost_its_key_starts_again(tmp_path):
+    History(tmp_path / "history.db").close()
+    (tmp_path / "history.key").write_bytes(b"SXDPAPI1 of another account")
+    History(tmp_path / "history.db").close()
+    assert (tmp_path / "history.locked.db").exists()
+    History(tmp_path / "history.db").close()

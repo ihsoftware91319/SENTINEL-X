@@ -371,8 +371,10 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "auth.login": ["Signed in", "Failed sign-in attempt"],
   "auth.logout": ["Signed out"],
   "auth.password_changed": ["Changed the password"],
+  "auth.second_step_on": ["Turned on the second step at sign-in"], "auth.second_step_off": ["Turned off the second step at sign-in"],
   "auth.password_reset_locally": ["Password was reset from the backend computer"],
   "auth.session_ended": ["Ended another session"],
+  "auth.other_sessions_ended": ["Signed out every other browser"],
   "enrollment.code_created": ["Created an enrollment code"],
   "device.enroll": ["Enrolled", "Enrollment refused"],
   "device.renamed": ["Renamed a device"],
@@ -382,6 +384,7 @@ const ACTIONS: Record<string, [success: string, denied?: string]> = {
   "device.capabilities_changed": ["Capabilities changed"],
   "report.saved": ["Saved a security report"],
   "evidence.saved": ["Saved an evidence file"],
+  "home.device_known": ["Said whose a device on the home network is"],
   "history.deleted": ["Deleted the connection history"],
   "vault.created": ["Made the vault"],
   "vault.opened": ["Opened the vault", "Wrong password or code for the vault"],
@@ -419,6 +422,7 @@ export function describeAudit(e: AuditEntry): string {
     return `${e.detail.new_key ? "Turned on" : "Changed"} ${e.detail.name}, ${e.detail.every_address ? "every internet address" : "addresses in events only"}`;
   }
   if (e.action === "history.switched") return `Turned ${e.detail.enabled ? "on" : "off"} the connection history`;
+  if (e.action === "list.switched") return `Turned ${e.detail.enabled ? "on" : "off"} ${e.detail.list === "names" ? "the list of names looked up" : "looking for devices on the home network"}`;
   if (e.action === "device.renamed") return `Renamed ${e.detail.from} to ${e.detail.to}`;
   if (e.action === "device.revoked" || e.action === "device.deleted") return `${text}: ${e.detail.name}`;
   return text;

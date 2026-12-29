@@ -100,13 +100,17 @@ def undo(action_id: str, user: Owner, state: State) -> ActionOut:
     return result
 
 
+def _policy(id: str, enabled: bool) -> PolicyOut:
+    p = policy.POLICIES[id]
+    return PolicyOut(
+        id=id, name=p.name, about=p.about, enabled=enabled, automatic=p.automatic
+    )  # fmt: skip
+
+
 @router.get("/policies")
 def list_policies(_: CurrentUser, state: State) -> list[PolicyOut]:
     with state.db.read() as db:
-        return [
-            PolicyOut(id=id, name=p.name, about=p.about, enabled=policy.enabled(db, id))
-            for id, p in policy.POLICIES.items()
-        ]
+        return [_policy(id, policy.enabled(db, id)) for id in policy.POLICIES]
 
 
 @router.put("/policies/{policy_id}")
@@ -114,6 +118,11 @@ def set_policy(policy_id: str, data: PolicyIn, user: Owner, state: State) -> Pol
     p = policy.POLICIES.get(policy_id)
     if p is None:
         raise ApiError(404, "not_found", "No such policy.")
+    if p.automatic and data.enabled:
+        # From here on it approves changes, so it takes what every approval takes.
+        if data.password is None:
+            raise ApiError(422, "password_needed", "Enter your password to turn this on.")
+        confirm_password(state, user, data.password)
     with state.db.write() as db:
         db.merge(SecurityPolicy(id=policy_id, enabled=data.enabled))
         audit.record(
@@ -121,4 +130,4 @@ def set_policy(policy_id: str, data: PolicyIn, user: Owner, state: State) -> Pol
             detail={"name": p.name, "enabled": data.enabled},
         )  # fmt: skip
     state.hub.publish("actions")
-    return PolicyOut(id=policy_id, name=p.name, about=p.about, enabled=data.enabled)
+    return _policy(policy_id, data.enabled)

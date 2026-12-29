@@ -95,11 +95,22 @@ grep -q "STOPPED" <<<"$out"
 runs
 git checkout --quiet README.md
 
+# A version that GitHub did not sign is refused, and the server keeps running.
+if out="$(bash scripts/update.sh </dev/null 2>&1)"; then echo "an unsigned version was installed" >&2; exit 1; fi
+echo "$out"
+grep -q "was not signed by GitHub" <<<"$out"
+[ "$(git rev-parse HEAD)" = "$NEW" ]
+runs
+# A real merge of this project carries the signature. This one brought 0.21.0.
+source scripts/signature.sh
+signed_by_github 747c189
+if signed_by_github 747c189^2; then echo "a commit without a signature passed" >&2; exit 1; fi
+
 # The code arrives, but its installation fails half way.
 mkdir "$WORK/broken"
 printf '#!/bin/sh\necho "no connection" >&2\nexit 1\n' >"$WORK/broken/npm"
 chmod +x "$WORK/broken/npm"
-if out="$(PATH="$WORK/broken:$PATH" bash scripts/update.sh </dev/null 2>&1)"; then echo "$out"; echo "a failed update looked fine" >&2; exit 1; fi
+if out="$(PATH="$WORK/broken:$PATH" bash scripts/update.sh --unsigned </dev/null 2>&1)"; then echo "$out"; echo "a failed update looked fine" >&2; exit 1; fi
 grep -q "Stopped SENTINEL X for the update" <<<"$out"
 grep -q "NOT FINISHED" <<<"$out"
 
@@ -107,19 +118,19 @@ grep -q "NOT FINISHED" <<<"$out"
 "$BIN/python" -m pip uninstall pytest < <(sleep 900) >/dev/null 2>&1 &
 pip=$!
 sleep 5
-if out="$(bash scripts/update.sh </dev/null 2>&1)"; then echo "$out"; echo "two updates ran at once" >&2; exit 1; fi
+if out="$(bash scripts/update.sh --unsigned </dev/null 2>&1)"; then echo "$out"; echo "two updates ran at once" >&2; exit 1; fi
 grep -q "another update, setup or dashboard build is running" <<<"$out"
 kill "$pip"
 sleep 3
 
 # The next update finishes it, although there is no newer version.
-out="$(bash scripts/update.sh </dev/null 2>&1)" || { echo "$out"; exit 1; }
+out="$(bash scripts/update.sh --unsigned </dev/null 2>&1)" || { echo "$out"; exit 1; }
 grep -q "installation was not finished. Finishing it now" <<<"$out"
 tail -8 <<<"$out"
 grep -q "runs again, without a window" <<<"$out"
 tail -1 README.md | grep -q "A newer version"
 runs
-bash scripts/update.sh </dev/null | grep -q "already have the newest version"
+bash scripts/update.sh --unsigned </dev/null | grep -q "already have the newest version"
 icon stop
 if runs; then echo "stop did not stop it" >&2; exit 1; fi
 echo "The update from the Start menu works."

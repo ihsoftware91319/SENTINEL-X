@@ -113,6 +113,15 @@ def _spelled(address: str) -> str:
     return str(getattr(ip, "ipv4_mapped", None) or ip)
 
 
+# Every address outside a home network. What is missing is the home network itself, this computer
+# (127) and addresses that never leave the local network, so that the phone still reaches it.
+INTERNET = [
+    "1.0.0.0-9.255.255.255", "11.0.0.0-126.255.255.255", "128.0.0.0-169.253.255.255",
+    "169.255.0.0-172.15.255.255", "172.32.0.0-192.167.255.255", "192.169.0.0-223.255.255.255",
+    "2000::/3", "64:ff9b::/96",
+]  # fmt: skip
+
+
 def _check_address(value: Any, server: str) -> str:
     try:
         address = _spelled(str(value))
@@ -204,7 +213,7 @@ Set-NetFirewallProfile -Name $a.profile -Enabled True
 )
 
 
-def _block(action_id: str, title: str, *fields: dict[str, str]) -> str:
+def _block(action_id: str, title: str, *fields: dict[str, Any]) -> str:
     """Add blocking rules, all or none, and read them back."""
     wanted = [
         {
@@ -230,7 +239,7 @@ def _names(value: Any) -> str:
     return ", ".join(value) if isinstance(value, list) else str(value)
 
 
-def _both_ways(fields: dict[str, str]) -> tuple[dict[str, str], dict[str, str]]:
+def _both_ways(fields: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
     return {"Direction": "Outbound", **fields}, {"Direction": "Inbound", **fields}
 
 
@@ -263,6 +272,14 @@ def apply(action_id: str, kind: str, target: dict[str, Any], server: str) -> str
             path = _check_program(target["path"])
             name = PureWindowsPath(path).name
             return _block(action_id, f"keep {name} off the network", *_both_ways({"Program": path}))
+        case "cut_internet":
+            host = urlsplit(server).hostname or ""
+            found = {_spelled(str(a[4][0])) for a in socket.getaddrinfo(host, None)}
+            if any(ipaddress.ip_address(a).is_global for a in found):
+                raise Refused("SENTINEL X itself is on the internet, so this could not be undone.")
+            return _block(
+                action_id, "cut off the internet", *_both_ways({"RemoteAddress": INTERNET})
+            )
         case "firewall_on":
             if target["profile"] not in _PROFILES.values():
                 raise Refused("That is not a type of network.")

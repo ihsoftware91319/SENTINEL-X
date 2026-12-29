@@ -139,4 +139,47 @@ class MotionTest {
         repeat(20) { now += 5; steps.moved(now, tilted(60.0), null, true) }
         assertEquals(Phase.GUARDING, steps.phase)
     }
+
+    /** Lying flat the whole time, so gravity tells nothing. */
+    private fun spin(ms: Long, rate: (Int) -> Float) = repeat((ms / 200).toInt()) { i ->
+        feel(200)
+        steps.spun(now, Force(0f, 0f, rate(i)))
+    }
+
+    @Test
+    fun turningOnTheTableIsNoticedByTheGyroscope() {
+        guarded()
+        spin(20_000) { 0.01f } // The small error that every such sensor has.
+        spin(10_000) { if (it % 2 == 0) 2f else -2f } // Its own vibration.
+        assertEquals(Phase.GUARDING, steps.phase)
+        spin(1_600) { 0.6f }
+        assertEquals(Phase.WARNING, steps.phase)
+        assertEquals(Cause.TURNED, steps.cause)
+    }
+
+    private fun north(degrees: Double, strength: Double = 20.0) = Math.toRadians(degrees).let { Force((strength * sin(it)).toFloat(), (strength * cos(it)).toFloat(), -40f) }
+
+    private fun compass(ms: Long, field: (Int) -> Force) = repeat((ms / 200).toInt()) { i ->
+        feel(200)
+        steps.points(now, field(i))
+    }
+
+    @Test
+    fun withoutAGyroscopeTheCompassNoticesTurningButNotMetal() {
+        guarded()
+        compass(5_000) { north((it % 5).toDouble()) }
+        compass(5_000) { north(80.0, 45.0) } // A speaker is put down next to it.
+        compass(600) { north(60.0) } // Too short to be more than a disturbance.
+        compass(2_000) { north(0.0) }
+        assertEquals(Phase.GUARDING, steps.phase)
+        compass(1_600) { north(60.0) }
+        assertEquals(Phase.WARNING, steps.phase)
+    }
+
+    @Test
+    fun aCompassThatHardlyMeasuresAnythingIsIgnored() {
+        guarded()
+        compass(20_000) { north(it * 40.0, 3.0) }
+        assertEquals(Phase.GUARDING, steps.phase)
+    }
 }

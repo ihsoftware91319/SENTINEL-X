@@ -322,6 +322,10 @@ agent's `firewall.py` is the only code that changes a computer.
 | Undo needs approval too | Taking a block back lowers protection |
 | Carrying out twice equals once | An answer can be lost, so an approved change is offered again until answered |
 | Home network addresses cannot be blocked | Blocking the router would cut the computer off |
+| Cutting off the internet spares the home network | The phone and the undo button must still reach the backend |
+| It is refused when the backend is on the internet | Nobody could undo it from the dashboard |
+| One policy may approve, for single listed addresses only | The master plan allows reversible blocks that the owner configured. Everything larger still asks |
+| A policy never repeats what was declined | Asking again and again teaches people to click yes |
 
 To add a change, extend `ActionKind`, `policy.py`, the `Change` schema and the agent's `apply`.
 
@@ -368,6 +372,33 @@ The online AI, added because a laptop needs minutes for an answer:
 | Groq | It has a free plan and its terms forbid training on what is sent. Google's free plan uses what is sent to improve its products and lets people read it. |
 | Plain HTTP requests without the company's library | One dependency less, and exactly what is sent can be shown |
 
+## Finding your way
+
+`services/search.py`, `services/notices.py` and `services/diagnostics.py` read what other modules stored. Only the moment you last
+opened the notices is kept.
+
+| Decision | Reason |
+|---|---|
+| The words of a search travel in the body, and in the page address behind `#` | Addresses of requests are written to the server's log |
+| A search reads the newest 5,000 records of a kind | It stays quick without a second copy of private data in an index |
+| A notice comes from a record and goes away with it | A list of its own could disagree with the Threat Center |
+| Seeing a notice is not a verdict on the finding | Opening a menu must not hide a threat |
+| A diagnostic that breaks says "cannot say" | One broken check must not hide the others, or look fine |
+
+## The network around the computer
+
+| Decision | Reason |
+|---|---|
+| Names and home devices are off until the owner turns them on | They say which sites somebody visits and who is at home |
+| The backend tells the agent which private lists are wanted, and throws away others | An old or altered agent cannot bring in what the owner refused |
+| Off deletes the list | Otherwise the switch would only hide it |
+| Nobody is asked on a network that Windows treats as public | Such a network belongs to somebody else |
+| One empty packet to each of at most 254 addresses, no ports | It is enough for the system to learn hardware addresses, and it opens nothing |
+| A first day of learning | Many devices sleep, so one look would call half the home new. Somebody who was there from the start is not noticed, which the page says |
+| Data used is shown by device and hour | Windows gives numbers per program only with a driver or administrator rights. A guess would be a made-up number |
+| Data that moved while no report came is in the total only | Its hour is not known |
+| No serial numbers or own hardware addresses | They identify the computer and help nobody here |
+
 ## Looking back
 
 `backend/services/timeline.py` reads four tables that existed before: findings, changes, the audit log and the times of reports. It
@@ -381,6 +412,18 @@ stores nothing of its own, so the timeline cannot disagree with the other pages.
 | Fixed sentences, no AI | A report that is kept as evidence must not contain guesses |
 | The audit log holds the SHA-256 of each saved file, not the file | A change is noticed later without keeping a copy |
 | A silence is reported as a silence | A computer that is off looks the same as one that was silenced |
+
+## Stronger locks
+
+| Decision | Reason |
+|---|---|
+| SQLCipher for whole files, not encrypted columns | Search and rules keep working on ordinary SQL, and no column can be forgotten |
+| The key is protected by Windows for the account, without a question at start | The agent and server start by themselves. A password at each start would end that. |
+| The server refuses to start when it cannot open its key | A new, empty database would hide that the records are out of reach |
+| The agent starts a new history when it cannot open its key, and keeps the old one aside | Checking the computer matters more than the past |
+| An authenticator app, not a text message | Works without a service, a phone number or a network |
+| `reset-password` turns the second step off | Whoever runs programs on the computer owns the data anyway, and a lost phone must not lock the owner out |
+| GitHub's signature on the merge, not a key of our own | There is no safe place for a private key of the project. Rejected: a key in the repository's secrets, which anybody with the account could use too |
 
 ## Planned boundaries
 

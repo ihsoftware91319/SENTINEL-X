@@ -30,7 +30,7 @@ class DrillTest {
         assertEquals(listOf("store_app", "wifi_copied_address", "wifi_closed_copy", "tag_changing", "guard_level", "sim_same"), found.ids(Outcome.MISSED))
         assertEquals(listOf("link", "pin", "spy", "hole"), found.ids(Outcome.UNTRIED))
         assertTrue("a known gap is not blamed on a switch", found.ids(Outcome.MISSED).all { found.getValue(it).fix == null })
-        assertEquals(14, found.ids(Outcome.CAUGHT).size)
+        assertEquals(15, found.ids(Outcome.CAUGHT).size)
         fun said(id: String, text: String) = assertTrue("$id: ${found.getValue(id).detail}", text in found.getValue(id).detail)
         said("spy_app", "has no icon but may use sensitive data")
         said("screen_app", "may read and control the screen")
@@ -64,7 +64,7 @@ class DrillTest {
         val off = Blind("off", Fix.AROUND)
         val found = run(eyes(now).copy(lookout = off, watch = Blind("off", Fix.GUARD), tags = Blind("no Bluetooth", Fix.BLUETOOTH)))
         assertEquals(listOf("wifi_stranger", "wifi_router", "wifi_open_copy", "wifi_weak", "tag"), found.values.filter { it.fix == Fix.AROUND }.map { it.id })
-        assertEquals(listOf("guard_taken", "guard_unplugged", "sim_out"), found.values.filter { it.fix == Fix.GUARD }.map { it.id })
+        assertEquals(listOf("guard_taken", "guard_unplugged", "guard_turned", "sim_out"), found.values.filter { it.fix == Fix.GUARD }.map { it.id })
         // No switch closes a known gap, so none is named.
         assertEquals(run(eyes(now)).ids(Outcome.MISSED), found.values.filter { it.outcome == Outcome.MISSED && it.fix == null }.map { it.id })
         val tags = run(eyes(now).copy(tags = Blind("no Bluetooth", Fix.BLUETOOTH)))
@@ -86,7 +86,7 @@ class DrillTest {
     fun aReportSurvivesBeingWrittenDown() {
         val report = DrillReport(now, drill(eyes(now).copy(lookout = Blind("off", Fix.AROUND)), now), listOf("one"))
         assertEquals(report, DrillReport.of(JSONObject(report.toJson().toString())))
-        assertEquals("9 of 20 imitated attacks noticed, 11 missed.", report.summary)
+        assertEquals("10 of 21 imitated attacks noticed, 11 missed.", report.summary)
     }
 
     companion object {
@@ -123,7 +123,7 @@ class DrillOnAndroidTest {
 
         val steps = mutableListOf<Int>()
         val report = Drill(app).run { _, total -> steps += total }
-        assertEquals(List(20) { 20 }, steps)
+        assertEquals(List(21) { 21 }, steps)
         assertEquals(memory, lookout.memory)
         assertNull(lookout.last)
         assertTrue("no made-up finding is recorded", History.of(app).events().isEmpty())
@@ -133,7 +133,7 @@ class DrillOnAndroidTest {
         assertEquals(report, DrillState(app).last)
         val sent = Probes(app, null).detect().single { it.key == "agent.drill" }
         assertEquals(Status.AVAILABLE, sent.status)
-        assertEquals(24, sent.data.getJSONArray("results").length())
+        assertEquals(25, sent.data.getJSONArray("results").length())
     }
 
     @Test

@@ -2,6 +2,7 @@ package app.sentinelx.agent
 
 import android.Manifest
 import android.app.Activity
+import android.app.AppOpsManager
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.NotificationManager
@@ -10,8 +11,10 @@ import android.bluetooth.BluetoothManager
 import android.content.ClipData
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.database.MatrixCursor
+import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.location.LocationManager
@@ -20,10 +23,10 @@ import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.view.WindowManager
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +59,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
@@ -442,7 +446,7 @@ class DrillScreenTest : ScreenTest() {
         compose.onNodeWithText("Open Guard").performScrollTo().performClick()
         waitFor("Anti-theft is off")
         compose.onNodeWithText("Safety").performClick()
-        waitFor("Last drill just now: 5 of 20 imitated attacks noticed, 15 missed.")
+        waitFor("Last drill just now: 5 of 21 imitated attacks noticed, 16 missed.")
     }
 }
 
@@ -459,9 +463,79 @@ class DrillPictureTest : ScreenTest() {
                 Look { Surface { Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 24.dp), Arrangement.spacedBy(16.dp)) { DrillPage(DrillView(last = report), {}) { asked += it } } } }
             }
         }
-        waitFor("14 of 20")
+        waitFor("15 of 21")
         compose.onAllNodesWithText("Missed for now").assertCountEquals(0)
         shot("android-drill-full")
+    }
+}
+
+/** Nothing of the app can be read or pressed before Android has said yes. */
+class LockScreenTest : ScreenTest() {
+    @Test
+    fun opensOnlyAfterAndroidSaidYes() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        app.getSharedPreferences("lock", Context.MODE_PRIVATE).edit().putBoolean("on", true).commit()
+        val screen = ActivityScenario.launch(MainActivity::class.java)
+        fun answer(code: Int) = screen.onActivity { shadowOf(it).run { receiveResult(nextStartedActivityForResult.intent, code, null) } }
+        waitFor("SENTINEL X is locked")
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Island").assertCountEquals(0)
+        screen.onActivity { assertTrue("not in the list of recent apps", it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) }
+        answer(Activity.RESULT_CANCELED)
+        compose.waitForIdle()
+        compose.onNodeWithText("SENTINEL X is locked").assertIsDisplayed()
+        shot("android-locked")
+        compose.onNodeWithText("Unlock").performClick()
+        compose.waitForIdle()
+        answer(Activity.RESULT_OK)
+        waitFor("Island")
+        compose.onAllNodesWithText("SENTINEL X is locked").assertCountEquals(0)
+
+        screen.onActivity { activity ->
+            val lock = ViewModelProvider(activity)[AppLock::class.java]
+            lock.left(1_000)
+            lock.returned(1_000 + AppLock.GRACE - 1)
+            assertFalse("a moment away", lock.view.value.locked)
+            lock.left(1_000)
+            lock.returned(1_000 + AppLock.GRACE)
+            assertTrue(lock.view.value.locked)
+        }
+    }
+}
+
+class NamesScreenTest : ScreenTest() {
+    @Test
+    fun showsTheNamesAndBlocksOne() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_IGNORED)
+        val now = System.currentTimeMillis()
+        var book = NameBook()
+        repeat(6) { book = book.heard("ads.tracker.example", now - 60_000, false) }
+        book = book.heard("api.tracker.example", now - 120_000, false).heard("mail.example", now - 240_000, false)
+        NamesState(app).write(book)
+        ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Island").performClick()
+        waitFor("What your apps talk to")
+        compose.onNodeWithText("What your apps talk to").performScrollTo().performClick()
+        waitFor("Android will ask whether")
+        shot("android-names")
+        waitFor("2 names, asked 7 times")
+        compose.onNodeWithText("tracker.example").performScrollTo().performClick()
+        waitFor("ads.tracker.example")
+        compose.onNodeWithText("Delete this list").performScrollTo()
+        shot("android-names-app")
+        compose.onAllNodesWithText("Block")[0].performScrollTo().performClick()
+        waitFor("Allow again")
+        assertEquals(setOf("ads.tracker.example"), NamesState(app).read().blocked)
+        compose.onNodeWithText("Name to block").performScrollTo().performTextInput("com")
+        compose.onNodeWithText("Block it").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Delete this list").performScrollTo().performClick()
+        waitFor("Nothing noted yet.")
+        assertEquals("what is blocked stays", 1, NamesState(app).read().blocked.size)
+        compose.onNodeWithText("Data used by each app").performScrollTo()
+        waitFor("Open usage access")
+        shot("android-names-data")
     }
 }
 

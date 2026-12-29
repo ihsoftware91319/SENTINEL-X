@@ -23,6 +23,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
+from sentinel_core import report
 from sentinel_core.rules import public_address
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
@@ -303,7 +304,12 @@ TASKS = {
     "incident": "Explain this incident to the owner: what happened in which order, how the events "
     "may be connected, and what that can mean, both harmless and harmful.",
     "question": "Answer the owner's question from the records.",
+    "report": "Write a report on this period for the owner. Start with what matters most and what "
+    "still waits for them. Then say what differs from the period before, and what changed on the "
+    "devices. Fewer findings can also mean that a device reported less.",
 }
+
+MOST_STATEMENTS = {"event": 4, "incident": 4, "question": 4, "report": 7}
 
 
 def build(model: str, subject: str, question: str | None, ev: Evidence) -> dict[str, Any]:
@@ -324,7 +330,9 @@ def build(model: str, subject: str, question: str | None, ev: Evidence) -> dict[
         "type": "object",
         "properties": {
             "summary": statement,
-            "statements": {"type": "array", "items": statement, "maxItems": 4},
+            "statements": {
+                "type": "array", "items": statement, "maxItems": MOST_STATEMENTS[subject],
+            },
             "unknown": {"type": "array", "items": {"type": "string"}, "maxItems": 2},
             "steps": {
                 "type": "array", "maxItems": 3,
@@ -357,7 +365,8 @@ def build(model: str, subject: str, question: str | None, ev: Evidence) -> dict[
         f"Records:\n{records}\n\nNot checked:\n{missing}\n\n"
         f"Steps you may recommend, by name:\n{choices}\n\n"
         f"Task: {TASKS[subject]}{asked}\n"
-        "Answer as JSON: a summary of one or two sentences, up to four statements with details, "
+        f"Answer as JSON: a summary of one or two sentences, up to {MOST_STATEMENTS[subject]} "
+        "statements with details, "
         "up to two things that stay unknown, and up to three steps."
     )
     return {
@@ -369,7 +378,8 @@ def build(model: str, subject: str, question: str | None, ev: Evidence) -> dict[
         "think": False,
         "keep_alive": "5m",
         "options": {
-            "temperature": 0.2, "num_ctx": CONTEXT_TOKENS, "num_predict": ANSWER_TOKENS,
+            "temperature": 0.2, "num_ctx": CONTEXT_TOKENS,
+            "num_predict": ANSWER_TOKENS * MOST_STATEMENTS[subject] // 4,
         },
     }  # fmt: skip
 
@@ -528,6 +538,20 @@ def check(raw: str, ev: Evidence, question: str | None = None) -> ResultOut:
     return ResultOut(
         summary=first, statements=rest, unknown=open_points, steps=advice, dropped=dropped
     )
+
+
+def paper(row: AnalystAnswer) -> str:
+    """The answer as a file, always together with the records it rests on."""
+    r = ResultOut.model_validate(row.result)
+    return report.letter(
+        title=row.title, asked_at=row.asked_at,
+        by=f"{row.model} at {row.sent_to}" if row.sent_to else f"{row.model} on this computer",
+        summary=(r.summary.text, r.summary.evidence) if r.summary else None,
+        statements=[(s.text, s.evidence) for s in r.statements],
+        steps=[(s.text, s.evidence) for s in r.steps], unknown=[*row.gaps, *r.unknown],
+        records=[(x["id"], x["text"], x["evidence"]) for x in row.records],
+        dropped=r.dropped, left_out=row.left_out,
+    )  # fmt: skip
 
 
 # --- Running one at a time -----------------------------------------------------------------

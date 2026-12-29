@@ -14,6 +14,10 @@ class Hub:
     def start(self) -> None:
         self._loop = asyncio.get_running_loop()
 
+    @property
+    def listeners(self) -> int:
+        return len(self._queues)
+
     def subscribe(self) -> asyncio.Queue[dict[str, str]]:
         q: asyncio.Queue[dict[str, str]] = asyncio.Queue(maxsize=100)
         self._queues.add(q)

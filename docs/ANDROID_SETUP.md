@@ -71,7 +71,7 @@ Off until you turn it on under **Around**. It goes on when the app is closed, an
 
 Open **Safety**, then **Attack drill**, then **Start the drill**. It takes about 15 seconds.
 
-- It imitates 20 attacks: apps, Wi-Fi, tracking tags, and theft. Nothing is installed, sent or changed, and no alarm sounds.
+- It imitates 21 attacks: apps, Wi-Fi, tracking tags, and theft. Nothing is installed, sent or changed, and no alarm sounds.
 - Orange is missed for now, because something is off or the lookout is still learning. A button leads to the switch.
 - Red gets past in any case, and the drill says what helps instead.
 - At the end one notification must arrive. If it does not, a real warning would not reach you either.
@@ -101,6 +101,32 @@ Open **Island**, then **Secure Vault**. It works without a laptop, and nothing i
 | The laptop's vault cannot be brought to the phone | It asks for more memory than an app may use on every phone |
 | Anyone who can use the unlocked phone can delete the vault | Android lets them remove the whole app too |
 | Opening takes some seconds on slow phones | Each guess must cost work. How long it takes on an Infinix is not measured. |
+
+## A lock for the app (optional)
+
+Open **Phone** and choose **Turn the lock on**. It needs a screen lock on the phone.
+
+- When the app was closed for a minute, it asks for your fingerprint or the screen lock, and shows nothing until then.
+- Screenshots of the app are not possible while the lock is on.
+- Android does the asking and answers only yes or no. Whoever knows your PIN gets in too.
+- Checks, warnings and their notifications go on behind the lock.
+
+## What your apps talk to (optional)
+
+Open **Island**, then **What your apps talk to**, then **Turn it on**. Android asks whether the app may set up a VPN. Say yes only if
+no other VPN is needed on this phone, because Android allows one at a time.
+
+- You see the names that the phone looks up, such as `ads.example.com`, and can block one. Names that end with it are blocked too.
+- Only these questions pass through the app. They go on to the same server as before, and nothing goes to another computer.
+- For the data each app used, choose **Open usage access** and allow SENTINEL X there.
+
+| Limit | Why |
+|---|---|
+| It shows names, not what was said | Apps encrypt that, and this app does not break it open |
+| Some names are missing | Browsers with "secure DNS" ask under their own encryption, and "Private DNS" with a fixed server hides all of them |
+| It cannot tell which app asked | Android asks on behalf of every app, and names itself as the one who asks |
+| Blocking a name can break an app | Allow it again on the same page |
+| It ends when another VPN starts | The page then says so |
 
 ## Build and install
 
@@ -137,6 +163,7 @@ alarm sounds for up to two minutes. Unlocking always ends the guard.
 | Limit | Why |
 |---|---|
 | Whoever switches the phone off ends the guard | No app can prevent that. It is recorded, and shown after the restart. |
+| Carried away level and in a straight line, it notices nothing | Then no sensor changes enough. Lay it on a slope, or plug it in |
 | Whoever knows your PIN counts as you | The estimate rests on unlocking |
 | The volume keys can make the alarm quieter | Android leaves them to whoever holds the phone |
 | The battery drains faster while guarding | The phone must stay awake. The app shows what it used. |

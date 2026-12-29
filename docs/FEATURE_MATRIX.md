@@ -15,14 +15,17 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Island city in 3D | Implement now | Partly working | Draws only what devices reported. The phone app does not collect connections. Tested in a browser on Linux and Windows Server, not yet on the laptop. |
 | Rewind of connections | Implement now | Partly working | Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop. |
 | Threat replay | Implement now | Partly working | Only recorded moments. Which program started another is not recorded. Not yet tried on the laptop. |
+| Search | Implement now | Partly working | Finds words in everything that was recorded, on this computer only. Phones keep their app list to themselves. Not yet tried on the laptop. |
+| Live activity and notices | Implement now | Partly working | New records as they arrive, and one list of what needs you. Needs the dashboard to be open. Not yet tried on the laptop. |
 | Calm mode and sounds | Implement now | Partly working | Needs the dashboard to be open. Sounds are off by default. Not yet tried on the laptop. |
 | Ask bar | Implement now | Partly working | Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop. |
 
-## Device Intelligence
+## Capability Center
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Capability detection | Implement now | Partly working | Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone. |
+| Hardware | Implement now | Partly working | Processor, memory, disks and their health, Secure Boot and the security chip. No serial numbers. Not yet tried on the Windows 10 laptop. |
 | Resource history | Implement now | Working | Up to 24 hours. Gaps are shown as gaps. |
 
 ## Android Security
@@ -52,11 +55,11 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live connections by application | Implement now | Partly working | A map and a table. Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
-| Bandwidth per device | Implement now | Partly working | Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone. |
-| DNS visibility | Implement with limitations | Not built yet | Apps that use their own encrypted DNS are not visible. |
+| Live connections by application | Implement now | Partly working | A map and a table. Computers only, one snapshot a minute. A phone shows the names it looks up in its own app, not by which app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Bandwidth per device | Implement now | Partly working | By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen from a real phone or on the Windows 10 laptop. |
+| DNS visibility | Implement with limitations | Partly working | Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it cannot tell which app asked. It uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone. |
 | Packet metadata capture | Implement with limitations | Not built yet | Needs Npcap. Encrypted payloads stay unreadable. |
-| Unknown devices on your network | Implement with limitations | Partly working | The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone. |
+| Unknown devices on your network | Implement with limitations | Partly working | Off until you turn it on, and only on a network that Windows calls private. The phone app does it too, also when it is closed. Both learn for a day who is there, and then tell you of new devices. The phone does it only on a Wi-Fi that you call yours, and up to Android 12. Not yet tried on the Windows 10 laptop. |
 | Decoy services | Implement with limitations | Not built yet | Isolated listeners on private addresses only. |
 
 ## Threat Center
@@ -68,21 +71,23 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Detection rules and security events | Implement now | Partly working | Fixed rules over startup items, services, programs, connections, sign-ins and Defender's detections. Phones have their own rules in the app. The rules for computers have run on a Windows 10 laptop and found nothing there, so no rule has been seen to catch something on Windows 10. |
 | Threat classification | Implement now | Partly working | Rules about behaviour say suspicious or unusual. Known malicious needs a match in a threat database or a serious detection by Microsoft Defender. Country alone is never a reason. |
 | Incident tracking | Implement now | Partly working | Joins events about the same file, address, account or app. Tested with made-up events, not yet with a real incident. |
-| Data breach checks | Implement with limitations | Not built yet | Passwords use k-anonymity range queries. Email lookups need a paid provider key. |
+| Data breach checks | Implement with limitations | Partly working | Says whether a password is in a known leak. Only 5 of 40 characters of its fingerprint leave the browser. Watching an email address needs a paid key, so it is not built. Tested against a stand-in, not yet with the real service. |
+| Investigation workspace | Implement now | Partly working | One incident with its evidence, what happened around it, notes and the AI. Not yet tried on the laptop. |
 
-## Biometric Security
+## Biometric Security Center
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Biometric app gate | Implement with limitations | Not built yet | The OS returns only success or failure. Templates are never available to apps. |
+| What the devices report | Implement now | Partly working | Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told. |
+| Lock for the phone app | Implement with limitations | Partly working | Off until you turn it on. The app then asks for your fingerprint or the screen lock when it was closed for a minute. Android says only yes or no, so whoever knows your PIN gets in too. Not yet tried on a real phone. |
 | Device unlock events | Implement with limitations | Not built yet | Failed unlock counts need the device admin role. |
 
-## Sensor Intelligence
+## Sensor Fusion Studio
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Sensor registry | Implement now | Partly working | Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone. |
-| Motion fusion | Implement with limitations | Partly working | While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone. |
+| Motion fusion | Implement with limitations | Partly working | While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. The gyroscope, or the compass where there is none, notices being turned. The light sensor is not used. Run on emulated Android 9 and 10, not yet on a real phone. |
 | Look around when the app opens | Implement with limitations | Partly working | The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason for each. Cameras without a radio or on another network stay invisible. The result stays on the phone. Not yet run on a real phone, and Bluetooth only with made-up devices. |
 | Devices on your own Wi-Fi | Implement with limitations | Partly working | The phone app asks each device who it is, only after you confirm that the network is yours. It never signs in or opens a video. Tested with stand-ins, not yet with a real camera or TV. |
 | Search for a tag by its signal | Implement with limitations | Partly working | Hot and cold by signal strength, for tracking tags and possible cameras over Bluetooth. Not yet run on a real phone. |
@@ -113,7 +118,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | SIM change notice | Implement with limitations | Partly working | Notices a card taken out, put in, or from another operator. Android hides which card it is, so another card of the same operator is not noticed. Tested with made-up cards only. |
 | Device location | Implement with limitations | Not built yet | Needs location permission, power and a connection. Left out until you decide on it. |
 
-## Application Security
+## Application Intelligence
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
@@ -124,6 +129,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
+| Emergency: cut off the internet | Implement now | Partly working | Two rules in Windows Firewall, after your password. The home network stays open. The rules were tried on Windows Server for one program, never yet on a whole computer. |
 | View firewall state and rules | Implement now | Partly working | Every rule in Windows Firewall, read every 15 minutes. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Block, undo and turn on | Implement with limitations | Partly working | Blocks an address, a port or a program, takes its own blocks back, and turns the firewall on. Needs an elevated agent and your approval for each change. It never opens a port or changes other rules. Tested on GitHub's Windows Server machine. On a Windows 10 laptop, blocking an address and undoing that worked. Ports, programs and turning the firewall on have not been tried there, and nothing on Windows 11. |
 
@@ -146,7 +152,7 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Attack drill on a computer | Implement with limitations | Partly working | Twelve imitations, judged by the same checks and rules as everything else. You start it on the computer itself, and it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested on Windows Server and the laptop. |
-| Attack drill on the phone | Implement with limitations | Partly working | Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix. |
+| Attack drill on the phone | Implement with limitations | Partly working | Twenty-one imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix. |
 
 ## Digital Forensics
 
@@ -168,12 +174,13 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 |---|---|---|---|
 | Explain recorded evidence | Implement with limitations | Partly working | Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop. |
 | Online AI | Implement with limitations | Partly working | Optional and off until you add your own key for Groq. Shows what will be sent before each question, with private names replaced. Tested against a stand-in, not yet with the real service. |
+| Written AI reports | Implement with limitations | Partly working | The last 7 or 30 days compared with the time before, each statement with its records. What has no support is left out. Tested with a stand-in for the model. |
 
 ## Automation Center
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Policies and approvals | Implement now | Partly working | Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. So far the only changes are to the firewall. AI output never triggers an action. |
+| Policies and approvals | Implement now | Partly working | Fixed rules decide what may be asked, and only you can approve. Four optional policies prepare requests, and one, off at first, may block listed addresses. So far the only changes are to the firewall. AI output never triggers an action. |
 | Remote wipe | Implement with limitations | Not built yet | Always needs approval. Recent Android versions limit it to managed devices. |
 
 ## Reports
@@ -195,4 +202,8 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
 | Account and sessions | Implement now | Working |  |
+| Second step at sign-in | Implement now | Partly working | Off until you turn it on. After the password, a code from an authenticator app, or one of eight spare codes. Not yet tried with a real app. |
+| Encryption on disk | Implement now | Partly working | The database and the history of the agent, with a key that Windows opens only for your account. It does not stop malware that runs as you. Tested on Linux and Windows Server, not yet on the laptop. |
+| Checked updates | Implement now | Partly working | The update installs only a version that GitHub signed. It cannot notice a taken-over GitHub account. |
+| Diagnostics | Implement now | Partly working | Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop. |
 | Tamper-evident audit log | Implement now | Working |  |

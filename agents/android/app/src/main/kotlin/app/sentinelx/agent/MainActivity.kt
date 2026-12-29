@@ -163,6 +163,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             WatchService.ensure(getApplication())
             LookoutService.ensure(getApplication(), visible = true)
+            NamesService.load(getApplication())
+            NamesService.ensure(getApplication())
             val error = try {
                 val phone = guard.check()
                 state.update { it.copy(apps = phone.apps, systemApps = phone.systemApps, fromStore = phone.selfFromStore) }
@@ -260,7 +262,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(bars, bars)
         setContent {
             Look {
-                Surface(Modifier.fillMaxSize()) { App() }
+                Surface(Modifier.fillMaxSize()) { Guarded { App() } }
             }
         }
     }

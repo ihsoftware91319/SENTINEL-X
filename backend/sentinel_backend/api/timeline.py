@@ -69,7 +69,7 @@ def preview(
     return ReportOut(html=html)
 
 
-def _save(
+def save_with_fingerprint(
     state: State, user: Principal, action: str, name: str, content: str,
     start: datetime, end: datetime,
 ) -> SavedFileOut:  # fmt: skip
@@ -92,7 +92,7 @@ def save_report(data: ReportIn, user: Owner, state: State) -> SavedFileOut:
         _known(db, data.device_id)
         html = timeline.write(db, state.settings, start, now, data.device_id)
     name = f"sentinel-x-report-{now.astimezone():%Y-%m-%d-%H%M}.html"
-    return _save(state, user, "report.saved", name, html, start, now)
+    return save_with_fingerprint(state, user, "report.saved", name, html, start, now)
 
 
 @router.post("/evidence")
@@ -103,7 +103,7 @@ def save_evidence(data: PeriodIn, user: Owner, state: State) -> SavedFileOut:
         _known(db, data.device_id)
         body = timeline.bundle(db, state.settings, data.start, data.end, now, data.device_id)
     name = f"sentinel-x-evidence-{now.astimezone():%Y-%m-%d-%H%M}.json"
-    return _save(state, user, "evidence.saved", name, body, data.start, data.end)
+    return save_with_fingerprint(state, user, "evidence.saved", name, body, data.start, data.end)
 
 
 @router.post("/files/check")

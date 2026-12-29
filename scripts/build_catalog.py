@@ -23,7 +23,7 @@ MODULES = [
         "Command Center",
         "Your devices, their protection and their connections as islands, or ask.",
     ),
-    ("devices", "Device Intelligence", "What each enrolled device is and can do."),
+    ("devices", "Capability Center", "What each enrolled device is and can do."),
     ("android", "Android Security", "Security posture of enrolled Android phones."),
     ("windows", "Windows Security", "Processes, services, startup and Defender state."),
     ("network", "Network Radar", "Live connections, attribution and discovery."),
@@ -32,8 +32,16 @@ MODULES = [
         "Threat Center",
         "What the detection rules found, why it matters and what to do.",
     ),
-    ("biometric", "Biometric Security", "Biometric gates for sensitive actions."),
-    ("sensors", "Sensor Intelligence", "Sensor inventory and fused motion signals."),
+    (
+        "biometric",
+        "Biometric Security Center",
+        "Fingerprint and face, handled by the device alone.",
+    ),
+    (
+        "sensors",
+        "Sensor Fusion Studio",
+        "What the sensors can tell, and what they add up to.",
+    ),
     (
         "presence",
         "Owner Presence",
@@ -45,7 +53,11 @@ MODULES = [
         "Anti-Theft",
         "An alarm when your guarded phone is moved, and SIM changes.",
     ),
-    ("apps", "Application Security", "Installed apps, permissions and changes."),
+    (
+        "apps",
+        "Application Intelligence",
+        "What runs, connects, starts by itself and changes.",
+    ),
     ("firewall", "Firewall", "Windows Defender Firewall rules with approval."),
     (
         "files",
@@ -92,12 +104,19 @@ F = [
      "Program, address and time for 3 days, on this computer only. Can be turned off and deleted. Not yet tried on the laptop."),
     ("replay", "overview", "Threat replay", "NOW", "PARTIAL", "net.connections", None,
      "Only recorded moments. Which program started another is not recorded. Not yet tried on the laptop."),
+    ("search", "overview", "Search", "NOW", "PARTIAL", None, None,
+     "Finds words in everything that was recorded, on this computer only. Phones keep their app list to themselves. Not yet tried on the laptop."),
+    ("live-activity", "overview", "Live activity and notices", "NOW", "PARTIAL", None, None,
+     "New records as they arrive, and one list of what needs you. Needs the dashboard to be open. Not yet tried on the laptop."),
     ("calm", "overview", "Calm mode and sounds", "NOW", "PARTIAL", None, None,
      "Needs the dashboard to be open. Sounds are off by default. Not yet tried on the laptop."),
     ("ask", "overview", "Ask bar", "NOW", "PARTIAL", None, None,
      "Fixed rules answer from stored reports. Other questions need the AI analyst. Not yet tried on the laptop."),
     ("capabilities", "devices", "Capability detection", "NOW", "PARTIAL", "system.info", "system.info",
      "Run on Linux, Windows Server and Windows 10. The Android checks have not run on a real phone."),
+    ("hardware", "devices", "Hardware", "NOW", "PARTIAL", "system.info", None,
+     ("Processor, memory, disks and their health, Secure Boot and the security chip. No serial numbers. Not yet tried "
+     "on the Windows 10 laptop.")),
     ("history", "devices", "Resource history", "NOW", "WORKING", "system.info", "system.info",
      "Up to 24 hours. Gaps are shown as gaps."),
     ("android-info", "android", "Device and OS facts", "NOW", "PARTIAL", None, "system.info",
@@ -134,16 +153,20 @@ F = [
      "An icon starts, opens, stops and updates SENTINEL X, and it starts when you sign in. Off until you run: "
      "bash scripts/icon.sh. " + SERVER_ONLY),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
-     "A map and a table. Computers only, one snapshot a minute. " + WIN10),
+     "A map and a table. Computers only, one snapshot a minute. A phone shows the names it looks up in its own app, not by which app. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",
-     "Total traffic of the last 24 hours, not split by program. Not yet seen from a real phone."),
-    ("dns", "network", "DNS visibility", "LIMITED", "PLANNED", "net.dns", "net.vpn",
-     "Apps that use their own encrypted DNS are not visible."),
+     ("By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen "
+     "from a real phone or on the Windows 10 laptop.")),
+    ("dns", "network", "DNS visibility", "LIMITED", "PARTIAL", "net.dns", "net.vpn",
+     ("Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it cannot tell which app asked. It uses Android's VPN switch, so no "
+     "other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or "
+     "a real phone.")),
     ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,
      "Needs Npcap. Encrypted payloads stay unreadable."),
     ("discovery", "network", "Unknown devices on your network", "LIMITED", "PARTIAL", None, "around.lookout",
-     ("The phone app learns for a day who is on your own Wi-Fi, and then warns of new devices, also when it is closed. Only on "
-     "a Wi-Fi that you call yours, and up to Android 12. Not in the dashboard, and not yet run on a real phone.")),
+     ("Off until you turn it on, and only on a network that Windows calls private. The phone app does it too, also when "
+     "it is closed. Both learn for a day who is there, and then tell you of new devices. The phone does it only on "
+     "a Wi-Fi that you call yours, and up to Android 12. Not yet tried on the Windows 10 laptop.")),
     ("honeypot", "network", "Decoy services", "LIMITED", "PLANNED", None, None,
      "Isolated listeners on private addresses only."),
     ("intel", "threats", "Threat intelligence lookups", "NOW", "PARTIAL", None, None,
@@ -161,17 +184,26 @@ F = [
      "serious detection by Microsoft Defender. Country alone is never a reason.")),
     ("incidents", "threats", "Incident tracking", "NOW", "PARTIAL", None, None,
      "Joins events about the same file, address, account or app. Tested with made-up events, not yet with a real incident."),
-    ("breach", "threats", "Data breach checks", "LIMITED", "PLANNED", None, None,
-     "Passwords use k-anonymity range queries. Email lookups need a paid provider key."),
-    ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",
-     "The OS returns only success or failure. Templates are never available to apps."),
+    ("breach", "threats", "Data breach checks", "LIMITED", "PARTIAL", None, None,
+     ("Says whether a password is in a known leak. Only 5 of 40 characters of its fingerprint leave the browser. Watching an "
+     "email address needs a paid key, so it is not built. Tested against a stand-in, not yet with the real service.")),
+    ("workspace", "threats", "Investigation workspace", "NOW", "PARTIAL", None, None,
+     "One incident with its evidence, what happened around it, notes and the AI. Not yet tried on the laptop."),
+    ("emergency", "firewall", "Emergency: cut off the internet", "NOW", "PARTIAL", "firewall.manage", None,
+     ("Two rules in Windows Firewall, after your password. The home network stays open. The rules were tried on Windows Server "
+     "for one program, never yet on a whole computer.")),
+    ("bio-state", "biometric", "What the devices report", "NOW", "PARTIAL", "biometric.hello", "biometric.prompt",
+     "Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told."),
+    ("bio-gate", "biometric", "Lock for the phone app", "LIMITED", "PARTIAL", None, "biometric.prompt",
+     ("Off until you turn it on. The app then asks for your fingerprint or the screen lock when it was closed for a minute. Android says only "
+     "yes or no, so whoever knows your PIN gets in too. Not yet tried on a real phone.")),
     ("bio-events", "biometric", "Device unlock events", "LIMITED", "PLANNED", None, "security.config",
      "Failed unlock counts need the device admin role."),
     ("sensor-registry", "sensors", "Sensor registry", "NOW", "PARTIAL", None, "sensors.registry",
      "Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone."),
     ("fusion", "sensors", "Motion fusion", "LIMITED", "PARTIAL", None, "sensors.motion",
      ("While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being "
-     "taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 "
+     "taken from a knock or a vibration. The gyroscope, or the compass where there is none, notices being turned. The light sensor is not used. Run on emulated Android 9 "
      "and 10, not yet on a real phone.")),
     ("around-look", "sensors", "Look around when the app opens", "LIMITED", "PARTIAL", None, None,
      ("The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason "
@@ -245,7 +277,7 @@ F = [
      "it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested "
      "on Windows Server and the laptop.")),
     ("drill-phone", "drill", "Attack drill on the phone", "LIMITED", "PARTIAL", None, "agent.drill",
-     ("Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular "
+     ("Twenty-one imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular "
      "rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or "
      "its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PARTIAL", "system.info", "system.info",
@@ -269,8 +301,11 @@ F = [
     ("ai-cloud", "analyst", "Online AI", "LIMITED", "PARTIAL", None, None,
      ("Optional and off until you add your own key for Groq. Shows what will be sent before each question, with "
      "private names replaced. Tested against a stand-in, not yet with the real service.")),
+    ("ai-report", "analyst", "Written AI reports", "LIMITED", "PARTIAL", None, None,
+     ("The last 7 or 30 days compared with the time before, each statement with its records. What has no support is left out. "
+     "Tested with a stand-in for the model.")),
     ("policies", "automation", "Policies and approvals", "NOW", "PARTIAL", None, None,
-     ("Fixed rules decide what may be asked, and only you can approve. Two optional policies prepare requests. "
+     ("Fixed rules decide what may be asked, and only you can approve. Four optional policies prepare requests, and one, off at first, may block listed addresses. "
      "So far the only changes are to the firewall. AI output never triggers an action.")),
     ("wipe", "automation", "Remote wipe", "LIMITED", "PLANNED", None, "security.config",
      "Always needs approval. Recent Android versions limit it to managed devices."),
@@ -284,6 +319,16 @@ F = [
      "One-time code plus a private key that never leaves the device."),
     ("revoke", "manager", "Rename, revoke and delete", "NOW", "WORKING", None, None, ""),
     ("account", "settings", "Account and sessions", "NOW", "WORKING", None, None, ""),
+    ("second-step", "settings", "Second step at sign-in", "NOW", "PARTIAL", None, None,
+     ("Off until you turn it on. After the password, a code from an authenticator app, or one of eight spare codes. "
+     "Not yet tried with a real app.")),
+    ("disk-encryption", "settings", "Encryption on disk", "NOW", "PARTIAL", None, None,
+     ("The database and the history of the agent, with a key that Windows opens only for your account. It does not stop malware "
+     "that runs as you. Tested on Linux and Windows Server, not yet on the laptop.")),
+    ("signed-updates", "settings", "Checked updates", "NOW", "PARTIAL", None, None,
+     ("The update installs only a version that GitHub signed. It cannot notice a taken-over GitHub account.")),
+    ("diagnostics", "settings", "Diagnostics", "NOW", "PARTIAL", None, None,
+     "Checks the database, audit log, disk, background work and the reports of each device. Not yet tried on the laptop."),
     ("audit", "settings", "Tamper-evident audit log", "NOW", "WORKING", None, None, ""),
 ]  # fmt: skip
 

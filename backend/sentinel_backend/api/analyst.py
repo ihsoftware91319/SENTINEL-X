@@ -4,6 +4,7 @@
 then `/previews/{token}/send`, so that nothing leaves this computer that the owner has not seen.
 """
 
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -11,10 +12,19 @@ from sqlalchemy import select
 
 from ..errors import ApiError, too_many
 from ..models import AnalystAnswer, AnswerState, Device, Incident, OnlineAI, SecurityEvent
-from ..schemas import AnalystOut, AnswerOut, AskIn, OnlineIn, OnlineOut, PreviewOut
+from ..schemas import (
+    AnalystOut,
+    AnswerOut,
+    AskIn,
+    OnlineIn,
+    OnlineOut,
+    PreviewOut,
+    SavedFileOut,
+)
 from ..security import utcnow
 from ..services import analyst, audit, evidence, online, redact
 from .deps import CurrentUser, Owner, State
+from .timeline import save_with_fingerprint
 
 router = APIRouter(prefix="/analyst", tags=["analyst"])
 
@@ -136,6 +146,8 @@ def _collect(state: State, data: AskIn) -> evidence.Evidence:
     with state.db.read() as db:
         if data.subject == "question":
             return evidence.about_question(db, state.settings, data.question or "")
+        if data.subject == "report":
+            return evidence.about_period(db, state.settings, data.subject_id or 7, utcnow())
         row = db.get(SecurityEvent if data.subject == "event" else Incident, data.subject_id)
         device = db.get(Device, row.device_id) if row else None
         if row is None or device is None or device.status != "active":
@@ -210,6 +222,22 @@ def stop(answer_id: int, _: Owner, state: State) -> AnswerOut:
     state.analyst.stop(answer_id)
     state.hub.publish("analyst")
     return _describe(state, row)
+
+
+@router.post("/answers/{answer_id}/file")
+def save_file(answer_id: int, user: Owner, state: State) -> SavedFileOut:
+    """The answer with the records behind it, as one file that can be checked later."""
+    with state.db.read() as db:
+        row = _find(db, answer_id)
+        if row.state != AnswerState.DONE or row.result is None:
+            raise ApiError(409, "not_done", "Only a finished answer can be saved.")
+        html = analyst.paper(row)
+    now = utcnow()
+    days = row.subject_id if row.subject == "report" and row.subject_id else 0
+    return save_with_fingerprint(
+        state, user, "report.saved", f"sentinel-x-ai-report-{now.astimezone():%Y-%m-%d-%H%M}.html",
+        html, row.asked_at - timedelta(days=days), row.asked_at,
+    )  # fmt: skip
 
 
 @router.delete("/answers/{answer_id}", status_code=204)

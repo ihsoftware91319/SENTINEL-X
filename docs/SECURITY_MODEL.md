@@ -7,6 +7,9 @@
 | First owner | Needs a token shown only on the backend console |
 | Passwords | Argon2id, 12 characters minimum |
 | Sessions | Random 256-bit token, stored hashed. HttpOnly, SameSite=Strict, Secure under TLS. Idle and absolute limits. |
+| Second step | Off until you turn it on. TOTP (RFC 6238), each code works once, tries are limited like passwords. The secret is encrypted with `server.key`, eight spare codes are stored hashed. |
+| Files on the disk | The database and the computer's history are encrypted (SQLCipher, AES-256). Windows (DPAPI) opens the key only for your account on that computer. On Linux only file permissions protect the key. |
+| Updates | `update.sh` installs a new version only if its last commit carries GitHub's signature |
 | Guessing | 5 attempts per account and address in 5 minutes, 30 per address |
 | Cross-site requests | Required custom header, origin check, no CORS |
 | DNS rebinding | Unknown host names are rejected |
@@ -23,12 +26,16 @@
 | Watched files | Off until you choose folders on the computer itself. Read only. Names and contents stay there; the backend gets counts and neutral labels. |
 | Attack drill | Started only by you on the computer. Harmless things of its own, removed again. No protection is turned off, nobody is contacted. Malware cannot hide behind its name, because such findings still alert. On the phone it works on a copy in memory and records no finding. |
 | Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
+| Names looked up and devices at home | Two switches, off at first. The newest names only. Off deletes them. Never on a network that Windows treats as public. Names the owner gives do not reach the audit log. |
 | Vault | Off until you make it. Files and names encrypted on this computer, key only in memory, for one session, 10 minutes after the last use. No name reaches the database, a log or the AI. |
 | Vault on the phone | A separate one, off until you make it, in storage that only the app can read. The key is in memory only while the vault is on the screen. Screenshots are blocked. Nothing about it is reported. |
+| Lock for the phone app | Off at first. Android asks for the fingerprint or the screen lock and answers yes or no. Turning it on or off asks too. It hides the app, it encrypts nothing. |
+| Names that the phone looks up | Off at first, and Android asks before it starts. Questions for names are read on the phone, sent on to the server that the network names, and an answer is passed on only if it fits its question. Packets that are not understood are dropped. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
-| Internet use | None by default. Threat databases need a key you add, and receive addresses only. Redirects are refused, answers limited in size. |
+| Internet use | None by default. Threat databases need a key you add, and receive addresses only. The leak check sends 5 of 40 characters of a password's fingerprint, and only when you press its button. Redirects are refused, answers limited in size. |
+| Automatic changes | One policy, off at first, may block an address that a threat database lists as malicious. Turning it on takes the password, it stops at 10 a day for each computer, and each block is audited and can be undone. |
 | AI analyst | Optional. Runs on this computer only, gets numbered records, returns text that is checked. No tools, no commands, no route to an action. |
 | Saved reports and evidence | One file without scripts that may load nothing. Its SHA-256 goes into the audit log, and a check reads the file in the browser only. |
 | API keys | Encrypted with `server.key`, never shown again, never logged |
@@ -36,8 +43,12 @@
 
 ## Known limits
 
-- **The database is not encrypted.** Turn on BitLocker or device encryption. File permissions
-  protect the data folder on Linux. On Windows it relies on your user profile's permissions.
+- **Encryption on the disk does not stop malware that runs as you.** It can ask Windows for the same key. It stops somebody who
+  copies the files, uses another account or takes the disk out.
+- **What was stored before 0.27.0 was not encrypted.** The old files are replaced, but parts of them may stay on the disk until
+  Windows writes over them, and older backups stay readable. BitLocker or device encryption covers those.
+- **A backup holds its key next to it,** or it could not be opened on a new computer. Keep it where only you can reach it.
+- **The keys belong to your Windows account.** After Windows is installed again, only a backup can be opened.
 - **The audit log detects tampering. It cannot prevent it.** Someone who can read `server.key` can
   forge entries, and someone who can write the database can restore an older copy of it.
 - **A device can lie.** The signature proves which device sent a reading, not that it is true. An
@@ -56,7 +67,7 @@
 - **Privacy Guard knows what Windows recorded, not more.** Windows keeps only the latest use of each program. A
   program with its own driver may stay out of the record, and one that runs as you can erase its entry. A website shows up
   as the browser. Only the account the agent runs in is read.
-- **The names of affected and kept files are stored on the computer unencrypted,** in the agent's folder. The names of
+- **The names of affected and kept files are stored on the computer,** encrypted, in the agent's folder. The names of
   affected files go after 90 days, or when 2,000 newer ones exist.
 - **Files that exist only in the cloud are not opened,** because that would download them, so they are not judged.
 - **Sign-ins are checked only when the agent runs as administrator.** Windows may also be set not to
@@ -74,12 +85,15 @@
   because reading them needs an administrator.
 - **A notification can be missed.** Do Not Disturb hides it, and it may appear on the lock screen.
   Merely unusual findings are recorded without one.
-- **The history on the computer is not encrypted,** like the backend's database. It holds what the
-  rules found, not the lists.
+- **The history on the computer** is encrypted like the backend's database. It holds what the rules found, not the lists.
 - **An agent updated from before 0.5.0 trusts the first server key it receives.** New enrollments get
   the key together with the one-time code.
 - **A block stops an address, port or program, not an attacker.** Malware can use another address or
   file name. A program that updates into another folder is no longer covered.
+- **Cutting off the internet leaves your home network open,** so that you can still use SENTINEL X. A harmful program could still
+  reach other devices at home, or send something out through one that has internet. It also does not stop the program.
+- **An automatic block is only as good as the threat database.** A wrong entry blocks a harmless website until you undo it.
+- **The leak check knows only leaks that became public** and that Pwned Passwords collected.
 - **Blocks stay when you revoke or delete a device.** Undo them first, or run
   `sentinel-agent remove-blocks` on that computer as administrator.
 - **The phone app judges by origin and access, not by content.** It does not scan files or look inside
@@ -105,8 +119,10 @@
 - **The setup token needs a window.** Without an owner account, a start by the icon is refused, so the token never lands in
   a file.
 - **Rate limits reset** when the backend restarts.
-- **No second factor** for the dashboard yet.
-- **No signed updates** yet. "Update SENTINEL X" takes what is on GitHub, over HTTPS. Install only from a source you trust.
+- **The second step does not stop a page that asks you for the code** and uses it at once, or malware on this computer. Whoever can run
+  programs as you can also turn it off, with `reset-password`.
+- **A signed update proves that GitHub made the merge,** not that the change is good. Somebody who took over the GitHub account could
+  still publish one. `git pull` by hand checks nothing, and the packages that setup installs have no signature of their own.
 - **Viewer role** is enforced by the API, but there is no screen to add viewers.
 
 - **The AI analyst can be wrong.** The checks catch invented names, addresses and numbers, false
@@ -151,6 +167,10 @@
 ## Never collected
 
 The list of apps on a phone stays there. Only an app that a rule points out is sent, by name.
+
+With "What your apps talk to" on, the phone stores which names were looked up, how often and when, for 3 days, and deletes it when you
+say so. That tells a lot about you, so it is in storage only the app can read, is in no backup, and your computer learns only whether
+it is on. The amounts of data are read from Android when you open the page, and not stored.
 
 With anti-theft on, the phone keeps only the latest time of each sign, such as the last unlock, and no history
 of them. The estimate goes to your computer with each report, which keeps the newest one. The phone's
