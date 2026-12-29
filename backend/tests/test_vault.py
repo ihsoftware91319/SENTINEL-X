@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import zipfile
 from urllib.parse import quote, unquote
 
 import pytest
@@ -303,3 +304,55 @@ def test_the_format_as_documented(tmp_path, monkeypatch):
     assert (about["name"], about["size"]) == ("a.txt", 5)
     content = AESGCM(b64decode(about["key"])).decrypt(bytes(11) + b"\x01", data[4132:], None)
     assert content == b"hello"
+
+
+def from_a_phone(folder, monkeypatch, **changes):
+    """A vault as the phone writes it: the same, except that it names the cost of a guess."""
+    cost = {"time_cost": 2, "memory_cost": 512, "parallelism": 4}
+    with monkeypatch.context() as m:
+        for k, v in cost.items():
+            m.setitem(vault.ARGON, k, v)
+        master, code = folder.create(SECRET)
+    path = folder.path / "vault.json"
+    argon = {"rounds": 2, "memory": 512, "lanes": 4, **changes}
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"format": 2, "argon2": argon}))
+    return master, code
+
+
+def test_the_copy_of_a_phone_opens_here(tmp_path, monkeypatch, capsys):
+    folder = Folder(tmp_path / "v")
+    master, code = from_a_phone(folder, monkeypatch)
+    w = Writer(folder, master, "a.txt", "text/plain")
+    w.add(b"hello")
+    w.finish()
+    assert folder.unlock(code.lower(), recovery=True) == master
+    copy = tmp_path / "copy.zip"
+    with zipfile.ZipFile(copy, "w") as z:
+        for p in folder.path.iterdir():
+            z.write(p, f"sentinel-phone-vault/{p.name}")
+        z.writestr("../../outside.txt", "x")
+        z.writestr(f"../{'a' * 32}.sealed.exe", "x")
+    monkeypatch.setattr(cli, "ask_secret", lambda _: SECRET)
+    assert cli.open_vault(copy, tmp_path / "out", False) == 0
+    assert [(p.name, p.read_bytes()) for p in (tmp_path / "out").iterdir()] == [("a.txt", b"hello")]
+    assert not (tmp_path / "outside.txt").exists()
+
+    broken = tmp_path / "broken.zip"
+    broken.write_bytes(copy.read_bytes()[:-200])
+    assert cli.open_vault(broken, tmp_path / "out2", False) == 1
+    assert "not a copy of a vault" in capsys.readouterr().err
+    # A new password makes it an ordinary vault of this computer.
+    folder.change_password(master, "another password here")
+    assert json.loads((folder.path / "vault.json").read_text())["format"] == 1
+    assert folder.unlock("another password here") == master
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"memory": 2**31}, {"rounds": 10_000}, {"lanes": 0}, {"memory": 8}, {"memory": "512"}],
+)
+def test_a_file_cannot_ask_for_all_the_memory(tmp_path, monkeypatch, changes):
+    folder = Folder(tmp_path / "v")
+    from_a_phone(folder, monkeypatch, **changes)
+    with pytest.raises(Damaged):
+        folder.unlock(SECRET)

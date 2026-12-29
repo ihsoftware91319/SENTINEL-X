@@ -30,6 +30,7 @@
 | A protection that quietly does not work | The attack drill, which shows misses too | Yes, on Windows Server and emulated phones | Attacks it does not imitate. On the phone, a radio or sensor that hears nothing |
 | A program listens or watches secretly | Notice of a first or odd use, from Windows' record | Yes, with made-up entries | Programs that bypass or erase the record, and websites inside the browser |
 | Someone reads your documents on a stolen or shared computer, disk or copy | The vault: AES-256-GCM, a password of its own stretched with Argon2id and 256 MB, locks by itself | Yes | A weak password, malware while it is open or that records the keyboard, originals that were not deleted |
+| Someone reads your photos and documents on your phone, or on a lost one | The vault of the app, with a password of its own. It locks when it leaves the screen | Yes, on emulated phones | As above, with 64 MB. Originals in the gallery stay readable until you delete them, also from its bin. |
 | A file in the vault is changed, cut or exchanged | Every piece, its order, its end and its place are authenticated | Yes | Deleting a file, or putting back an older copy of the whole vault |
 | Names of private files reach the backend or the online AI | Rules get neutral labels and counts only | Yes | Labels show that you watch, say, Documents |
 | A compromised device hides or floods events | At most 500 open events per device | Yes | A device can always leave things out |

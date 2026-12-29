@@ -182,6 +182,12 @@ the dashboard, with a name for a new folder:
 
 Add `--recovery` to use the recovery code. Restoring a copy: stop SENTINEL X and put the folder back in its place.
 
+The phone has a vault of its own. See [ANDROID_SETUP.md](ANDROID_SETUP.md). To open a copy that it saved, name the file instead of a folder:
+
+```bash
+.venv/Scripts/sentinel-backend open-vault "C:/Users/you/Downloads/sentinel-phone-vault.zip" my-files
+```
+
 ## Threat databases (optional)
 
 1. In the dashboard, open **Threat Center** and scroll to **Threat databases**.

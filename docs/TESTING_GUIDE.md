@@ -30,6 +30,19 @@ run on an emulated phone, here Android 9:
 bash scripts/test-emulator.sh 28
 ```
 
+## Report for 0.22.0
+
+| Suite | Linux |
+|---|---|
+| Android, simulated 9, 10, 14 and 16 | 236 passed, one of them against the real backend |
+| Laptop's `open-vault` with a copy that the app's code wrote | passed, 3 files unchanged |
+| Backend | 471 passed, 3 skipped (Windows only) |
+| Agent | 208 passed, 33 skipped (Windows only) |
+| Android, emulated 9 and 10 | runs in CI: 40 MB in and out, a photo, locking by the dark screen, a copy opened by `open-vault`, and the screens of the release build |
+
+The windows in which Android lets you choose files are imitated. Not tested: any real phone, how long opening takes on an Infinix, a full
+storage, and files from cloud apps. Nobody outside the project has reviewed the encryption.
+
 ## Report for 0.21.0
 
 | Suite | Linux | Windows Server |

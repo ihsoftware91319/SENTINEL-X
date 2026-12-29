@@ -259,8 +259,10 @@ F = [
      ("Files of up to 2 GB, encrypted with their names (AES-256-GCM). It has a password of its own and a recovery code, and "
      "locks after 10 minutes without use. A copy opens without the dashboard. It cannot keep out malware that runs while it is "
      "open. Tested on Linux and Windows Server, not yet on the laptop.")),
-    ("vault-phone", "vault", "Vault on the phone", "NOW", "PLANNED", None, "identity.key",
-     "A separate vault in the app, so that the phone needs no computer for it."),
+    ("vault-phone", "vault", "Vault on the phone", "NOW", "PARTIAL", None, None,
+     ("A separate vault in the app, which needs no computer. Photos and documents of up to 2 GB each, encrypted with their "
+     "names. It locks when you leave it. A saved copy opens in the app and on a computer. Run on emulated Android 9 and 10, "
+     "not yet on a real phone. The app does not report that the vault exists.")),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,
      ("Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. "
      "Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop.")),

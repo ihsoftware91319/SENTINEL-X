@@ -902,12 +902,12 @@
    "module": "vault",
    "name": "Vault on the phone",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
-    "android": "identity.key"
+    "android": null
    },
-   "note": "A separate vault in the app, so that the phone needs no computer for it."
+   "note": "A separate vault in the app, which needs no computer. Photos and documents of up to 2 GB each, encrypted with their names. It locks when you leave it. A saved copy opens in the app and on a computer. Run on emulated Android 9 and 10, not yet on a real phone. The app does not report that the vault exists."
   },
   {
    "id": "ai-explain",

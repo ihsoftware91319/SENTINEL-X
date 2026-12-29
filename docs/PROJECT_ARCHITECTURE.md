@@ -210,6 +210,17 @@ regular rules.
 | Nothing deletes the original | A mistake would be final, and a browser may not do it |
 | Losing both secrets sets the vault aside | The paper may turn up again |
 
+The phone has a vault of its own in `Vault.kt`, in the same format with one difference: `format` is 2, and `argon2` names the cost, which is
+64 MB, 3 rounds and 4 lanes. An app may not use 256 MB on every phone. `open-vault` reads both formats and refuses costs that no phone uses.
+
+| Decision about the phone | Reason |
+|---|---|
+| Not synchronized with the laptop's vault | Each device must work alone, and what is not sent cannot leak |
+| The same format as the laptop | A copy can be read when the phone is gone |
+| Locked as soon as it leaves the screen | A phone is handed around. Only choosing a file in Android's own window keeps it open, for up to three minutes. |
+| Argon2 from Bouncy Castle, all other encryption from Android | Android has no Argon2 |
+| Deleting a vault whose secrets are lost, instead of setting it aside | Nobody could reach it in the app's storage. The page offers a copy first. |
+
 ## Privacy Guard
 
 `privacy.py` reads the registry key `CapabilityAccessManager\ConsentStore`, for the computer and for the account.

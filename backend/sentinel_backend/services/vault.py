@@ -20,6 +20,7 @@ import shutil
 import threading
 import time
 import unicodedata
+import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -39,8 +40,11 @@ HEADER = len(MAGIC) + NONCE + DESCRIPTION + TAG
 MAX_FILE = 2 * 1024**3
 IDLE_SECONDS = 600
 
-# Part of the format: another value cannot open vaults made with this one.
+# Part of format 1: another value cannot open vaults made with this one.
 ARGON = {"time_cost": 3, "memory_cost": 256 * 1024, "parallelism": 4}
+# Format 2 comes from the phone, which has less memory, and names its own values. A damaged or
+# made-up file must not be able to ask for all the memory of this computer.
+_MOST = {"time_cost": 16, "memory_cost": 1024 * 1024, "parallelism": 16}
 _CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _ID = re.compile(r"[0-9a-f]{32}")
 # What Windows does not allow in a name, and characters that are invisible or turn the text around.
@@ -98,8 +102,22 @@ def safe_name(name: str) -> str:
     return f"_{name}" if not name or _DEVICE.match(name) else name
 
 
-def _stretch(secret: str, salt: bytes) -> bytes:
-    return hash_secret_raw(secret.encode(), salt, hash_len=32, type=Type.ID, **ARGON)
+def _stretch(secret: str, salt: bytes, argon: dict[str, int] = ARGON) -> bytes:
+    return hash_secret_raw(secret.encode(), salt, hash_len=32, type=Type.ID, **argon)
+
+
+def _argon(head: dict[str, Any]) -> dict[str, int]:
+    if head["format"] == 1:
+        return ARGON
+    given = head["argon2"]
+    argon = {
+        "time_cost": given["rounds"], "memory_cost": given["memory"], "parallelism": given["lanes"],
+    }  # fmt: skip
+    if any(type(argon[k]) is not int or not 1 <= argon[k] <= most for k, most in _MOST.items()):
+        raise ValueError
+    if argon["memory_cost"] < 8 * argon["parallelism"]:
+        raise ValueError
+    return argon
 
 
 def _b64(data: bytes) -> str:
@@ -112,12 +130,12 @@ def _wrap(master: bytes, secret: str, about: str) -> dict[str, str]:
     return {"salt": _b64(salt), "nonce": _b64(nonce), "key": _b64(sealed)}
 
 
-def _unwrap(slot: dict[str, str], secret: str, about: str) -> bytes | None:
+def _unwrap(slot: dict[str, str], secret: str, about: str, argon: dict[str, int]) -> bytes | None:
     salt, nonce, sealed = (
         base64.b64decode(slot[k], validate=True) for k in ("salt", "nonce", "key")
     )
     try:
-        return AESGCM(_stretch(secret, salt)).decrypt(nonce, sealed, about.encode())
+        return AESGCM(_stretch(secret, salt, argon)).decrypt(nonce, sealed, about.encode())
     except InvalidTag:
         return None
 
@@ -162,7 +180,7 @@ class Folder:
     def _head(self) -> dict[str, Any]:
         try:
             head = json.loads((self.path / "vault.json").read_text("utf-8"))
-            if head["format"] != 1:
+            if head["format"] not in (1, 2):
                 raise Damaged("This vault was made by a newer version of SENTINEL X.")
             return head
         except FileNotFoundError:
@@ -200,7 +218,7 @@ class Folder:
         slot = "recovery" if recovery else "password"
         text = _clean_code(secret) if recovery else unicodedata.normalize("NFKC", secret)
         try:
-            master = _unwrap(head[slot], text, f"{head['id']}:{slot}")
+            master = _unwrap(head[slot], text, f"{head['id']}:{slot}", _argon(head))
         except (ValueError, KeyError, TypeError):
             raise Damaged("vault.json is damaged. Use the one from a copy of the vault.") from None
         if master is None:
@@ -398,6 +416,22 @@ class Vault:
         raise VaultError("There are too many old vaults in the data folder.")
 
 
+def unpack(copy: Path, target: Path) -> Folder:
+    """The copy that a phone saves is one file. Everything in it stays encrypted here."""
+    try:
+        with zipfile.ZipFile(copy) as z:
+            for entry in z.infolist():
+                name = entry.filename.rpartition("/")[2]
+                stem, dot, end = name.partition(".")
+                # Only what belongs to a vault, so no name can lead out of the folder.
+                if name == "vault.json" or (dot and end == "sealed" and _ID.fullmatch(stem)):
+                    with z.open(entry) as f, _private(target / name) as out:
+                        shutil.copyfileobj(f, out, CHUNK)
+    except (zipfile.BadZipFile, NotImplementedError, RuntimeError):
+        raise Damaged("This file is not a copy of a vault, or it is incomplete.") from None
+    return Folder(target)
+
+
 def export(folder: Folder, master: bytes, target: Path) -> tuple[int, list[str]]:
     """Write every file decrypted into a new folder. Returns the count and what was damaged."""
     target.mkdir(parents=True, mode=0o700)
@@ -406,8 +440,9 @@ def export(folder: Folder, master: bytes, target: Path) -> tuple[int, list[str]]
         if item.damaged or item.name is None:
             damaged.append(item.name or item.id)
             continue
-        stem, end = os.path.splitext(item.name)
-        name, n = item.name, 1
+        wanted = safe_name(item.name)
+        stem, end = os.path.splitext(wanted)
+        name, n = wanted, 1
         while name.casefold() in taken:
             n += 1
             name = f"{stem} ({n}){end}"
