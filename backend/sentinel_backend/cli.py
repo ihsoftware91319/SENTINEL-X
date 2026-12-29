@@ -10,6 +10,7 @@ import logging
 import os
 import sqlite3
 import sys
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 
@@ -31,7 +32,7 @@ from .phone import Door
 from .running import Running
 from .security import ServerKey, hash_password, utcnow
 from .services import audit
-from .services.vault import Folder, VaultError, export
+from .services.vault import Folder, VaultError, export, unpack
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
 
@@ -207,13 +208,15 @@ def ask_secret(prompt: str) -> str:
 
 def open_vault(source: Path, target: Path, recovery: bool) -> int:
     """Decrypt a vault, or a copy of one, without the server, the database or an account."""
-    folder = Folder(source)
     if target.exists():
         print(f"{target} already exists. Name a new folder.", file=sys.stderr)
         return 1
     try:
-        secret = ask_secret("Recovery code: " if recovery else "Vault password: ")
-        done, damaged = export(folder, folder.unlock(secret, recovery), target)
+        with tempfile.TemporaryDirectory(prefix="sentinel-vault-") as unpacked:
+            # The phone saves its copy as one file.
+            folder = unpack(source, Path(unpacked)) if source.is_file() else Folder(source)
+            secret = ask_secret("Recovery code: " if recovery else "Vault password: ")
+            done, damaged = export(folder, folder.unlock(secret, recovery), target)
     except (VaultError, OSError) as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -309,7 +312,9 @@ def main() -> int:
     p = sub.add_parser("backup", help="copy the database and server key to a new directory")
     p.add_argument("target", type=Path)
     p = sub.add_parser("open-vault", help="decrypt a vault, or a copy of it, into a new folder")
-    p.add_argument("vault", type=Path, help="the folder that holds vault.json")
+    p.add_argument(
+        "vault", type=Path, help="the folder that holds vault.json, or the copy that a phone saved"
+    )
     p.add_argument("target", type=Path)
     p.add_argument("--recovery", action="store_true", help="use the recovery code")
     p = sub.add_parser("make-cert", help="create a self-signed TLS certificate for LAN use")

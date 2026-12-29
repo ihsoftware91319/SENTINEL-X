@@ -78,6 +78,30 @@ Open **Safety**, then **Attack drill**, then **Start the drill**. It takes about
 - It tests how the phone judges, not whether its radio hears a real tag or its sensor feels a real thief. For that, try the guard
   yourself, and carry a tag of somebody who agrees.
 
+## Secure Vault (optional)
+
+Open **Island**, then **Secure Vault**. It works without a laptop, and nothing is sent.
+
+1. Choose a password of at least 12 characters that you use nowhere else.
+2. Write the recovery code on paper. It is shown once. If you lose both, nobody can open the vault.
+3. Tap the lit door and choose photos or documents.
+4. Look at one, or take one out, to see that it is fine. Then delete the original yourself, also from the bin of the gallery.
+5. Choose **Save a copy**, and move the copy to your laptop. Without a copy, a broken phone takes the vault with it.
+
+| What | How |
+|---|---|
+| It locks | When you leave its page or the app, when the screen goes dark, and after three minutes without use |
+| Screenshots | Blocked while it is open |
+| A new phone | Install the app, open **Secure Vault** and choose **Bring a copy back** |
+| On the laptop | `open-vault`, see [INSTALLATION.md](INSTALLATION.md) |
+
+| Limit | Why |
+|---|---|
+| Only pictures can be looked at inside | Other files must be taken out, and are then readable for everyone who has the phone |
+| The laptop's vault cannot be brought to the phone | It asks for more memory than an app may use on every phone |
+| Anyone who can use the unlocked phone can delete the vault | Android lets them remove the whole app too |
+| Opening takes some seconds on slow phones | Each guess must cost work. How long it takes on an Infinix is not measured. |
+
 ## Build and install
 
 With JDK 17 or newer and the Android SDK, and the phone connected with USB debugging on:
@@ -165,4 +189,6 @@ If the router gives the computer another address, the phone finds it by itself:
 - [ ] After the laptop got another address, the phone reports again by itself
 - [ ] The sensor test says "works" for the accelerometer
 - [ ] The guard sounds the alarm with the screen off, and stops when you unlock the phone
+- [ ] The vault opens in a few seconds, shows a photo, and is locked after you leave the app
+- [ ] A saved copy of the vault opens on the laptop
 - [ ] After a night of guarding, no line says that Android stopped it

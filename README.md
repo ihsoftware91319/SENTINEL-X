@@ -3,7 +3,7 @@
 Personal security for devices you own. It runs on your own computer, needs no cloud account, and
 says plainly what it can and cannot do.
 
-**Status: 0.21.0, early.** You can enroll a computer and see its real status, processes, services,
+**Status: 0.22.0, early.** You can enroll a computer and see its real status, processes, services,
 startup items, software and connections, plus a history of what changed. Fixed rules point out
 suspicious and unusual activity, with the reason, the evidence and what to do. Related events are
 joined into incidents. If you add your own keys, threat databases on the internet can say what they
@@ -13,7 +13,7 @@ history and shows Windows notifications while the backend is off. A language mod
 and answer questions, with the records behind each statement. It runs on your own computer with Ollama,
 or online with your own key, after showing you what would be sent. It cannot change anything. Everything you do is kept in a
 tamper-evident audit log. A timeline shows what happened in the last 90 days, and a security report of it can be printed or kept as one file.
-Each computer can write its own report too. An attack drill, on computers and on the phone, imitates harmless attacks and shows which are noticed and which are missed. An encrypted vault on the computer keeps documents. The Android app
+Each computer can write its own report too. An attack drill, on computers and on the phone, imitates harmless attacks and shows which are noticed and which are missed. An encrypted vault, one on the computer and one on the phone, keeps documents. The Android app
 looks around for cameras, tracking tags and devices near you when you open it, can keep a lookout for new devices on your Wi-Fi, tags that move with you and risky Wi-Fi, checks installed apps, their permissions and the phone's settings by itself, and can sound an alarm when it is moved, with or without a
 computer. It has run on emulated phones only. Most other modules are **not built yet**. The dashboard marks them "Planned". See the
 [feature matrix](docs/FEATURE_MATRIX.md).

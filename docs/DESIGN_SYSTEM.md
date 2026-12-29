@@ -53,7 +53,7 @@ The island adds terracotta, teal, sand and gold. They are in `src/lib/city.ts` a
   and the agent. Each day is an island: a floor for each change or decision, a light for each finding, fog for silence. It opens
   with what needs you, as a sentence and never as a score, and ends with what it cannot know.
 - **Vault:** a round door in `vault-door.tsx`. Shut with its bolts out means locked. Open, the lit room behind it is the place to drop
-  files. It moves only when the state changes, in about a second, and the words beside it say the same.
+  files. It moves only when the state changes, in about a second, and the words beside it say the same. The app draws the same door in `VaultScreen.kt`.
 - **Replay:** one step per record, with its time. A change that only happened shortly before says that
   this proves no link.
 - **Calm:** the island alone, with the time and how fresh the data is. Silence must not look like

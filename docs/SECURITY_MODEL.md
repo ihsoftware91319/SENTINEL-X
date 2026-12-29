@@ -24,6 +24,7 @@
 | Attack drill | Started only by you on the computer. Harmless things of its own, removed again. No protection is turned off, nobody is contacted. Malware cannot hide behind its name, because such findings still alert. On the phone it works on a copy in memory and records no finding. |
 | Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
 | Vault | Off until you make it. Files and names encrypted on this computer, key only in memory, for one session, 10 minutes after the last use. No name reaches the database, a log or the AI. |
+| Vault on the phone | A separate one, off until you make it, in storage that only the app can read. The key is in memory only while the vault is on the screen. Screenshots are blocked. Nothing about it is reported. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
@@ -139,6 +140,11 @@
   copy put in its place.
 - **Changing the vault password does not change older copies.** They still open with the old password or code.
 - **Originals and downloads are ordinary files.** SENTINEL X does not delete them, and a deleted file can often be restored.
+- **A guess at the phone's vault costs less than at the laptop's:** 64 MB of memory instead of 256, the value that RFC 9106 names for
+  devices with little memory. A longer password makes up for it.
+- **Anyone who can use the unlocked phone can delete its vault,** or remove the app. Only a saved copy helps against that.
+- **An app that controls the screen or is the keyboard can read along** while the phone's vault is open. The check of the apps points such
+  apps out, but only those that did not come from a store.
 - **Ransomware can destroy the vault like any other file.** Keep a copy on a drive that is not plugged in.
 - **A backup holds `server.key` next to the database,** so whoever has it can read the API keys.
 

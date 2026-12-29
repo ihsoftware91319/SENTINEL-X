@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.22.0 (unreleased)
+
+An encrypted vault in the phone app. Install the new app over the old one: everything it knows stays. Update the computer too, because
+only then can it open a copy of the phone's vault.
+
+- Secure Vault, on the Island: photos and documents of up to 2 GB each, encrypted on the phone with their names. It needs no laptop, sends
+  nothing, and does not tell the laptop that it exists.
+- It has a password of its own and a recovery code that is shown once. Without both, nobody can open it, SENTINEL X included.
+- It locks when you leave its page or the app, when the screen goes dark, and after three minutes without use.
+- Pictures can be looked at inside the vault, in memory only. Everything else can be taken out. Screenshots are blocked while it is open.
+- "Save a copy" writes the whole vault, still encrypted, into one file. The app can bring it back, and says when a copy is missing or old.
+- `sentinel-backend open-vault` also opens that file, so a broken or lost phone does not take the files with it.
+- When you remove the app, Android 10 and later ask whether to keep its data.
+
 ## 0.21.0 (unreleased)
 
 An encrypted vault for documents, on the computer. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.

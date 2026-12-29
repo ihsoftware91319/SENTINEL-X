@@ -9,4 +9,7 @@ export SENTINEL_TEST_URL="https://127.0.0.1:$SENTINEL_PHONE_PORT"
 SENTINEL_TEST_CODE=$(as_owner code)
 SENTINEL_TEST_PIN=$(as_owner pin)
 export SENTINEL_TEST_PIN SENTINEL_TEST_CODE
-(cd agents/android && ./gradlew testDebugUnitTest lintDebug assembleDebug "$@")
+export SENTINEL_TEST_VAULT="$work"
+# "--rerun" because a stored result would come without the copy of the vault.
+(cd agents/android && ./gradlew testDebugUnitTest --rerun lintDebug assembleDebug "$@")
+open_phone_vault "$work/phone.zip" 3
