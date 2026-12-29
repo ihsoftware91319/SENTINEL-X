@@ -31,6 +31,7 @@ from .phone import Door
 from .running import Running
 from .security import ServerKey, hash_password, utcnow
 from .services import audit
+from .services.vault import Folder, VaultError, export
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s %(message)s"
 
@@ -146,8 +147,8 @@ def _open(settings: Settings) -> tuple[Database, ServerKey]:
 
 def reset_password(settings: Settings, username: str) -> int:
     """Account recovery: needs access to the data directory, which already implies full control."""
-    password = getpass.getpass("New password (12 characters or more): ")
-    if len(password) < 12 or password != getpass.getpass("Repeat it: "):
+    password = ask_secret("New password (12 characters or more): ")
+    if len(password) < 12 or password != ask_secret("Repeat it: "):
         print("Passwords must match and have at least 12 characters.", file=sys.stderr)
         return 1
     db, key = _open(settings)
@@ -187,8 +188,39 @@ def backup(settings: Settings, target: Path) -> int:
     src.close()
     dst.close()
     _write_private(target / "server.key", (settings.data_dir / "server.key").read_bytes())
+    vault = Folder(settings.data_dir / "vault")
+    if vault.exists:
+        files = vault.copy_to(target / "vault")
+        print(f"The vault is in it, still encrypted: {files} files.")
     print(f"Backup written to {target}. It contains secrets: store it encrypted.")
     return 0
+
+
+def ask_secret(prompt: str) -> str:
+    """Git Bash often gives Windows programs no console. A hidden question would wait forever."""
+    if sys.platform == "win32" and not sys.stdin.isatty():
+        print("This window cannot hide what you type. Make sure that nobody is watching.")
+        print(prompt, end="", flush=True)
+        return sys.stdin.readline().rstrip("\r\n")
+    return getpass.getpass(prompt)
+
+
+def open_vault(source: Path, target: Path, recovery: bool) -> int:
+    """Decrypt a vault, or a copy of one, without the server, the database or an account."""
+    folder = Folder(source)
+    if target.exists():
+        print(f"{target} already exists. Name a new folder.", file=sys.stderr)
+        return 1
+    try:
+        secret = ask_secret("Recovery code: " if recovery else "Vault password: ")
+        done, damaged = export(folder, folder.unlock(secret, recovery), target)
+    except (VaultError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"{done} files decrypted into {target}. They are readable by anyone there now.")
+    for name in damaged:
+        print(f"Damaged, not saved: {name}", file=sys.stderr)
+    return 2 if damaged else 0
 
 
 def _write_private(path: Path, data: bytes) -> None:
@@ -276,6 +308,10 @@ def main() -> int:
     sub.add_parser("verify-audit", help="check the audit log for tampering")
     p = sub.add_parser("backup", help="copy the database and server key to a new directory")
     p.add_argument("target", type=Path)
+    p = sub.add_parser("open-vault", help="decrypt a vault, or a copy of it, into a new folder")
+    p.add_argument("vault", type=Path, help="the folder that holds vault.json")
+    p.add_argument("target", type=Path)
+    p.add_argument("--recovery", action="store_true", help="use the recovery code")
     p = sub.add_parser("make-cert", help="create a self-signed TLS certificate for LAN use")
     p.add_argument("names", nargs="*", help="LAN addresses or host names of this machine")
     sub.add_parser("openapi", help="print the OpenAPI document")
@@ -295,6 +331,8 @@ def main() -> int:
             return verify_audit(settings)
         case "backup":
             return backup(settings, args.target)
+        case "open-vault":
+            return open_vault(args.vault, args.target, args.recovery)
         case "make-cert":
             return make_cert(settings, args.names)
         case "openapi":

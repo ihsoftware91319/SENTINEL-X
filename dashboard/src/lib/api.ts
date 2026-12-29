@@ -196,6 +196,13 @@ export interface Timeline {
 export interface SavedFile { name: string; content: string; sha256: string }
 export interface FileCheck { known: boolean; kind: "report" | "evidence" | null; made_at: string | null; start: string | null; end: string | null; log_intact: boolean }
 
+export interface VaultItem { id: string; /** Null when its description is damaged. */ name: string | null; size: number | null; added_at: string | null; damaged: boolean }
+export interface Vault {
+  state: "none" | "locked" | "open"; folder: string; max_bytes: number; items: VaultItem[];
+  /** When it locks by itself, unless it is used before. */
+  locks_at: string | null;
+}
+
 export interface AuditEntry {
   seq: number;
   at: string;
@@ -228,6 +235,29 @@ export class ApiError extends Error {
   }
 }
 
+const UNREACHABLE = "Cannot reach the SENTINEL X backend. Check that it is running.";
+const failure = (status: number, data: { error?: { code: string; message: string } } | null) =>
+  new ApiError(status, data?.error?.code ?? "unknown", data?.error?.message ?? `The backend answered with status ${status}.`);
+
+/** Sends one file to the vault. `fetch` cannot tell how far an upload is. */
+export function putIntoVault(file: File, progress: (part: number) => void, signal: AbortSignal): Promise<VaultItem> {
+  return new Promise((done, fail) => {
+    const r = new XMLHttpRequest();
+    r.open("POST", "/api/v1/vault/files");
+    r.setRequestHeader("X-Sentinel-Request", "1");
+    r.setRequestHeader("X-Sentinel-Name", encodeURIComponent(file.name.toWellFormed()));
+    r.setRequestHeader("Content-Type", "application/octet-stream");
+    r.responseType = "json";
+    r.upload.onprogress = (e) => { if (e.lengthComputable) progress(e.loaded / e.total); };
+    r.onload = () => (r.status === 201 ? done(r.response as VaultItem) : fail(failure(r.status, r.response)));
+    // Also when the file cannot be read, for example because it is a folder.
+    r.onerror = () => fail(new ApiError(0, "unreachable", "This could not be sent. A folder has to be zipped first. Otherwise check that SENTINEL X is running."));
+    r.onabort = () => fail(new ApiError(0, "stopped", "Stopped."));
+    signal.addEventListener("abort", () => r.abort());
+    r.send(file);
+  });
+}
+
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   let response: Response;
   try {
@@ -241,16 +271,10 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "unreachable", "Cannot reach the SENTINEL X backend. Check that it is running.");
+    throw new ApiError(0, "unreachable", UNREACHABLE);
   }
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      data?.error?.code ?? "unknown",
-      data?.error?.message ?? `The backend answered with status ${response.status}.`,
-    );
-  }
+  if (!response.ok) throw failure(response.status, data);
   return data as T;
 }

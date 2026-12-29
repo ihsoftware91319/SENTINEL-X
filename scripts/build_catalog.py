@@ -63,7 +63,11 @@ MODULES = [
         "Harmless imitations of attacks, to see what is noticed and what is missed.",
     ),
     ("forensics", "Digital Forensics", "What happened, when, and the evidence for it."),
-    ("vault", "Secure Vault", "Encrypted file storage."),
+    (
+        "vault",
+        "Secure Vault",
+        "An encrypted place for documents that nobody else should read.",
+    ),
     ("analyst", "AI Analyst", "Local-first explanation of recorded evidence."),
     ("automation", "Automation Center", "Policies, approvals and actions."),
     ("reports", "Reports", "A security report to read, print or keep."),
@@ -251,7 +255,12 @@ F = [
     ("evidence", "forensics", "Evidence file", "NOW", "PARTIAL", None, None,
      ("The stored records of a period as one file, with a fingerprint in the audit log, so that a later change to the "
      "file is noticed. It does not prove that a device told the truth. Not yet tried on the laptop.")),
-    ("vault-files", "vault", "Encrypted vault", "NOW", "PLANNED", None, "identity.key", "AES-256-GCM."),
+    ("vault-files", "vault", "Encrypted vault on this computer", "NOW", "PARTIAL", None, None,
+     ("Files of up to 2 GB, encrypted with their names (AES-256-GCM). It has a password of its own and a recovery code, and "
+     "locks after 10 minutes without use. A copy opens without the dashboard. It cannot keep out malware that runs while it is "
+     "open. Tested on Linux and Windows Server, not yet on the laptop.")),
+    ("vault-phone", "vault", "Vault on the phone", "NOW", "PLANNED", None, "identity.key",
+     "A separate vault in the app, so that the phone needs no computer for it."),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,
      ("Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. "
      "Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop.")),

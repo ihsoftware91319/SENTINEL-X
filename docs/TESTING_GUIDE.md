@@ -12,10 +12,10 @@ cd dashboard && npx playwright install chromium
 
 | Suite | Covers |
 |---|---|
-| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq, the timeline, reports and evidence files, the start without a window, the door for phones when the address changes |
+| `backend/tests` | Authentication, enrollment, signatures, replay, races, audit tampering, migrations, TLS, backup, change detection, detection rules and verdicts, threat database lookups against stand-ins, incidents, approvals and policies, events arriving from a computer that was offline, the AI analyst against stand-ins for Ollama and Groq, the timeline, reports and evidence files, the start without a window, the door for phones when the address changes, the vault: its format, damage, locking and copies |
 | `agents/windows/tests` | Checks, history, alerts and the queue without a backend, automatic start, probes and lists on the current machine, masking of secrets, failure handling, key storage, retry loop, refusals and signatures before a firewall change, the computer's own report |
 | `dashboard/src/**/*.test.ts` | Findings, gaps, rates, formatting, the places on the timeline |
-| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning, and plays a program that uses the microphone. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
+| `dashboard/e2e` | Real backend, real agent and real browser, from setup to revocation. It also scrambles made-up files and looks for the warning, and plays a program that uses the microphone. It stores a file in the vault, looks for its text on the disk, and compares the download. The threat databases, Groq, Ollama and one Windows computer are stand-ins. |
 
 The Android tests need JDK 17+ and the Android SDK:
 
@@ -29,6 +29,19 @@ run on an emulated phone, here Android 9:
 ```bash
 bash scripts/test-emulator.sh 28
 ```
+
+## Report for 0.21.0
+
+| Suite | Linux | Windows Server |
+|---|---|---|
+| Backend | 465 passed, 3 skipped (Windows only) | runs in CI |
+| Agent | 208 passed, 33 skipped (Windows only) | runs in CI |
+| Dashboard unit | 60 passed | runs in CI |
+| End to end, with a file stored, compared, deleted and the vault recovered by its code | runs in CI | runs in CI |
+
+By hand on Linux, a file of 700 MB came back unchanged, and the server's memory grew by 1 MB. Not tested: Windows 10, a copy on a real
+USB drive, a disk that fills up halfway, and `open-vault` typed into a real Git Bash window. Nobody outside the project has reviewed
+the encryption.
 
 ## Report for 0.16.0 (phone app)
 

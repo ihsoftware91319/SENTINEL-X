@@ -976,3 +976,45 @@ class SystemOut(Out):
     event_retention_days: int
     session_idle_minutes: int
     session_absolute_hours: int
+
+
+# --- Vault ---------------------------------------------------------------------------------
+
+
+class VaultCreateIn(In):
+    password: NewPassword
+
+
+class VaultUnlockIn(In):
+    password: Password
+
+
+class VaultPasswordIn(In):
+    # The vault password, or the recovery code.
+    secret: Password
+    recovery: bool = False
+    new_password: NewPassword
+
+
+class VaultCodeOut(Out):
+    """Shown once. It is stored nowhere."""
+
+    recovery_code: str
+
+
+class VaultItemOut(Out):
+    id: str
+    # Null when the description is damaged.
+    name: str | None
+    size: int | None
+    added_at: datetime | None
+    damaged: bool
+
+
+class VaultOut(Out):
+    state: Literal["none", "locked", "open"]
+    folder: str
+    max_bytes: int
+    # Only while it is open.
+    items: list[VaultItemOut] = []
+    locks_at: datetime | None = None

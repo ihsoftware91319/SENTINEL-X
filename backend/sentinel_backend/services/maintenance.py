@@ -18,7 +18,7 @@ from ..models import (
 )
 from ..security import utcnow
 from ..state import AppState
-from . import actions, analyst, history, incidents, intel
+from . import actions, analyst, audit, history, incidents, intel
 
 log = logging.getLogger("sentinel.maintenance")
 
@@ -75,3 +75,18 @@ async def look_up_forever(state: AppState, every_seconds: float = 3) -> None:
             log.exception("a threat database lookup failed; will continue")
         if not busy:
             await asyncio.sleep(every_seconds)
+
+
+async def lock_vault_forever(state: AppState, every_seconds: float = 5) -> None:
+    def note() -> None:
+        with state.db.write() as db:
+            audit.record(db, state.key, audit.SYSTEM, "vault.locked")
+        state.hub.publish("vault")
+
+    while True:
+        try:
+            if state.vault.lock_if_idle():
+                await run_in_threadpool(note)
+        except Exception:
+            log.exception("could not write down that the vault was locked")
+        await asyncio.sleep(every_seconds)

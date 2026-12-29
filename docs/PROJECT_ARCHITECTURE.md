@@ -191,6 +191,25 @@ regular rules.
 | Known gaps name no switch, also while something is off | Turning it on would not close them |
 | The last step is a real notification | Whether a warning reaches the screen is part of the protection |
 
+## Vault
+
+`services/vault.py` in the backend knows nothing of HTTP or the database, so `open-vault` works on a bare copy.
+
+| File | Content |
+|---|---|
+| `vault.json` | The random master key, encrypted twice with AES-256-GCM: under the password and under the recovery code. Each is stretched with Argon2id (3 rounds, 256 MB, 4 lanes) and its own salt. The associated data is `<vault id>:password` or `:recovery`. |
+| `<id>.sealed` | `SXVAULT1`, a 12-byte nonce, and a description of 4096 bytes plus tag, encrypted with the master key and bound to the id. It holds the name, size, time and a random key for this file. Then the content in pieces of 1 MB plus tag, encrypted with that key. The nonce is the number of the piece in 11 bytes and a byte that is 1 for the last. |
+
+| Decision | Reason |
+|---|---|
+| A password of its own, unlike the sign-in | The sign-in can be reset on the computer. This one must not be. |
+| Each file describes itself | A damaged list would lose every file. This way damage stays with one. |
+| Encrypted in the backend, not in the browser | It is the same computer, and a browser cannot do Argon2 or stream large files |
+| The file's name travels in a header | Addresses of requests are written to the server's log |
+| A download is never shown in the dashboard | A web page from the vault could otherwise act as you |
+| Nothing deletes the original | A mistake would be final, and a browser may not do it |
+| Losing both secrets sets the vault aside | The paper may turn up again |
+
 ## Privacy Guard
 
 `privacy.py` reads the registry key `CapabilityAccessManager\ConsentStore`, for the computer and for the account.

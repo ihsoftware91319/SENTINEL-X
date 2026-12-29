@@ -4,7 +4,7 @@
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -721,9 +721,69 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(process.platform === "win32" ? page.getByRole("heading", { name: "Microphone" }) : page.getByText("This list exists only for Windows.")).toBeVisible();
   });
 
+  await test.step("a file goes into the vault, is encrypted there, and comes back", async () => {
+    const secret = "a password only for the vault", original = Buffer.concat([Buffer.from("PLAINTEXT"), randomBytes(2_500_000)]);
+    await page.goto(`${base}/m/vault`);
+    await expect(page.getByRole("heading", { name: "Make your vault" })).toBeVisible();
+    await shot(page, "52-vault-new");
+    await page.getByLabel("Password for the vault").fill(PASSWORD);
+    await page.getByLabel("Repeat it").fill(PASSWORD);
+    await page.getByRole("button", { name: "Make the vault" }).click();
+    await expect(page.getByText("Choose another password than the one you sign in with.")).toBeVisible();
+    await page.getByLabel("Password for the vault").fill(secret);
+    await page.getByRole("button", { name: "Make the vault" }).click();
+    await expect(page.getByText("The two passwords are not the same.")).toBeVisible();
+    await page.getByLabel("Repeat it").fill(secret);
+    await page.getByRole("button", { name: "Make the vault" }).click();
+    const code = (await page.getByLabel("Recovery code").innerText()).replace(/\s/g, "");
+    expect(code).toMatch(/^([0-9A-Z]{4}-){7}[0-9A-Z]{4}$/);
+    await expect(page.getByRole("button", { name: "Go to the vault" })).toBeDisabled();
+    await shot(page, "53-vault-code");
+    await page.getByLabel("I wrote all eight groups on paper").check();
+    await page.getByRole("button", { name: "Go to the vault" }).click();
+
+    await page.getByLabel("Files for the vault").setInputFiles([
+      { name: "Passport scan.pdf", mimeType: "application/pdf", buffer: original },
+      { name: "Rent – contract.txt", mimeType: "text/plain", buffer: Buffer.from("PLAINTEXT rent") },
+    ]);
+    const files = page.getByRole("list", { name: "Files in the vault" });
+    await expect(files.getByRole("listitem")).toHaveCount(2);
+    await expect(page.getByText("The originals are still where they were, unencrypted.")).toBeVisible();
+    await page.waitForTimeout(1500); // The door swings open.
+    await shot(page, "54-vault-open");
+    const folder = join(dir, "data", "vault"), sealed = readdirSync(folder).filter((f) => f.endsWith(".sealed"));
+    expect(sealed).toHaveLength(2);
+    for (const f of readdirSync(folder)) expect(readFileSync(join(folder, f)).includes("PLAINTEXT"), f).toBe(false);
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download Passport scan.pdf" }).click()]);
+    expect(download.suggestedFilename()).toBe("Passport scan.pdf");
+    expect(readFileSync(await download.path()).equals(original)).toBe(true);
+
+    await page.getByRole("button", { name: "Delete Rent – contract.txt" }).click();
+    await page.getByRole("button", { name: "Delete for good" }).click();
+    await expect(files.getByRole("listitem")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "Lock it now" }).click();
+    await expect(page.getByRole("heading", { name: "The vault is locked" })).toBeVisible();
+    await expect(page.getByText("Passport scan.pdf")).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    await shot(page, "55-vault-locked");
+    await page.getByLabel("Vault password").fill("not the password");
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page.getByText("That vault password is not correct.")).toBeVisible();
+    await page.getByRole("button", { name: "I forgot the password" }).click();
+    await page.getByLabel("Recovery code").fill(code.toLowerCase().replaceAll("-", " "));
+    await page.getByLabel("New password for the vault").fill("a second vault password");
+    await page.getByLabel("Repeat it").fill("a second vault password");
+    await page.getByRole("button", { name: "Set the new password" }).click();
+    await page.getByLabel("I wrote all eight groups on paper").check();
+    await page.getByRole("button", { name: "Go to the vault" }).click();
+    await expect(files).toContainText("Passport scan.pdf");
+  });
+
   await test.step("deep link and mobile layout", async () => {
     await page.setViewportSize({ width: 375, height: 800 });
-    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/drill", "/m/privacy", "/m/automation", "/m/analyst", "/m/forensics", "/m/reports"]) {
+    for (const path of ["/", "/map", "/devices", "/manager", "/settings", "/audit", "/m/wearable", "/m/windows", "/m/network", "/m/threats", "/m/firewall", "/m/files", "/m/vault", "/m/drill", "/m/privacy", "/m/automation", "/m/analyst", "/m/forensics", "/m/reports"]) {
       await page.goto(base + path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expect(page.locator("#main").getByText("Loading…", { exact: true })).toHaveCount(0);
@@ -735,6 +795,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       if (path === "/m/network") await shot(page, "28-mobile-radar");
       if (path === "/m/firewall") await shot(page, "23-mobile-firewall");
       if (path === "/m/drill") await shot(page, "51-mobile-drill");
+      if (path === "/m/vault") await shot(page, "56-mobile-vault");
       if (path === "/m/files") await shot(page, "42-mobile-files");
       if (path === "/m/privacy") await shot(page, "44-mobile-privacy");
       if (path === "/m/threats") await shot(page, "15-mobile-threats");
@@ -786,6 +847,6 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
   });
 
   // Wrong passwords, wrong keys, private addresses and asking an AI that is not there are refused on purpose.
-  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && (p.includes("/api/v1/intel/") || p.endsWith("/api/v1/analyst/online")));
+  const provoked = (p: string) => p.includes("status of 403") || (p.includes("status of 409") && (p.includes("/api/v1/actions") || p.endsWith("/api/v1/vault") || p.includes("/api/v1/analyst/answers"))) || (p.includes("status of 422") && (p.includes("/api/v1/intel/") || p.endsWith("/api/v1/analyst/online")));
   expect(problems.filter((p) => !provoked(p))).toEqual([]);
 });

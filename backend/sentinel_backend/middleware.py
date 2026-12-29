@@ -1,6 +1,6 @@
 """Body size limit and security headers, as plain ASGI so WebSockets pass through untouched."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import Any
 
 from starlette.datastructures import MutableHeaders
@@ -11,11 +11,14 @@ from .errors import body
 
 
 class BodyLimit:
-    def __init__(self, app: ASGIApp, max_bytes: int) -> None:
-        self.app, self.max_bytes = app, max_bytes
+    def __init__(
+        self, app: ASGIApp, max_bytes: int, streamed: Collection[tuple[str, str]] = ()
+    ) -> None:
+        """`streamed` are the endpoints that read a large body piece by piece and limit it."""
+        self.app, self.max_bytes, self.streamed = app, max_bytes, streamed
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
+        if scope["type"] != "http" or (scope["method"], scope["path"]) in self.streamed:
             return await self.app(scope, receive, send)
         chunks: list[Message] = []
         size, more = 0, True

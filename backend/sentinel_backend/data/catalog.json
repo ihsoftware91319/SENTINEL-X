@@ -88,7 +88,7 @@
   {
    "id": "vault",
    "name": "Secure Vault",
-   "summary": "Encrypted file storage."
+   "summary": "An encrypted place for documents that nobody else should read."
   },
   {
    "id": "analyst",
@@ -888,14 +888,26 @@
   {
    "id": "vault-files",
    "module": "vault",
-   "name": "Encrypted vault",
+   "name": "Encrypted vault on this computer",
+   "classification": "NOW",
+   "state": "PARTIAL",
+   "capability": {
+    "windows": null,
+    "android": null
+   },
+   "note": "Files of up to 2 GB, encrypted with their names (AES-256-GCM). It has a password of its own and a recovery code, and locks after 10 minutes without use. A copy opens without the dashboard. It cannot keep out malware that runs while it is open. Tested on Linux and Windows Server, not yet on the laptop."
+  },
+  {
+   "id": "vault-phone",
+   "module": "vault",
+   "name": "Vault on the phone",
    "classification": "NOW",
    "state": "PLANNED",
    "capability": {
     "windows": null,
     "android": "identity.key"
    },
-   "note": "AES-256-GCM."
+   "note": "A separate vault in the app, so that the phone needs no computer for it."
   },
   {
    "id": "ai-explain",

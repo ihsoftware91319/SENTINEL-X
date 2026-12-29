@@ -51,10 +51,15 @@ Session cookie required, except where noted. Anything other than GET also needs 
 | `POST /report` | The same to keep: `days` is 1, 7, 30 or 90. Returns `name`, `content`, `sha256`. Owner. Audited with the fingerprint. |
 | `POST /evidence` | The stored records from `start` to `end` as JSON, in the same form. Owner. Audited with the fingerprint. |
 | `POST /files/check` | Whether a file with this `sha256` was saved here, and whether the audit log is intact. Owner. |
+| `GET /vault` | State `none`, `locked` or `open`, the folder, and its files while it is open for this session. Owner, like everything below `/vault`. |
+| `POST /vault`, `POST /vault/password` | Make it with a `password`, or replace the password with `secret` (the old one, or the code with `recovery: true`) and `new_password`. Both return a new `recovery_code`, once. Audited. |
+| `POST /vault/unlock`, `/lock`, `/set-aside` | Open with the vault `password`, lock, or make room for a new one with the sign-in `password`. Audited. |
+| `POST /vault/files` | The body is the file, up to 2 GB. Its name goes, percent-encoded, into the header `X-Sentinel-Name`. Audited without the name. |
+| `GET /vault/files/{id}`, `DELETE /vault/files/{id}` | Download it decrypted, or delete it for good. Audited without the name. |
 | `GET /audit`, `GET /audit/verify` | Audit log. Verification is owner only. |
 | `GET /catalog` | Feature inventory |
 | `GET /system` | Runtime settings. Owner. |
-| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "actions" \| "analyst" \| "audit" \| "ping"}` |
+| `WS /live` | `{"topic": "devices" \| "inventory" \| "events" \| "intel" \| "actions" \| "analyst" \| "vault" \| "audit" \| "ping"}` |
 
 ## Agent endpoints
 

@@ -100,6 +100,19 @@
   .rewind::-moz-range-thumb { width: 12px; height: 100%; border: 0; border-radius: 0; background: linear-gradient(90deg, transparent 5px, var(--color-ink) 5px 7px, transparent 7px); }
 }
 
+@layer components {
+  /* The door of the vault: the wheel turns, the bolts go in, and the leaf swings to the side. */
+  .vault { perspective: 2600px; }
+  .vault-leaf { transform-origin: 6% 50%; transition: transform 700ms cubic-bezier(0.5, 0, 0.1, 1); }
+  .vault-wheel { transform-origin: 200px 200px; transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1) 300ms; }
+  .vault-bolt { transition: transform 240ms 400ms; }
+  .vault-room { opacity: 0.25; transition: opacity 500ms; }
+  .vault[data-open] .vault-leaf { transform: rotateY(-99deg); transition-delay: 500ms; }
+  .vault[data-open] .vault-wheel { transform: rotate(210deg); transition-delay: 0ms; }
+  .vault[data-open] .vault-bolt { transform: translateY(26px); transition-delay: 260ms; }
+  .vault[data-open] .vault-room { opacity: 1; transition-delay: 600ms; }
+}
+
 @keyframes flow { to { stroke-dashoffset: -192; } }
 @keyframes sweep { 0% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: rotate(360deg); } }
 @keyframes enter {
@@ -107,6 +120,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   .flow, .sweep { display: none; }
 }
