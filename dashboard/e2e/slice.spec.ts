@@ -652,7 +652,15 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(notices.getByRole("link").first()).toBeVisible();
     await shot(page, "60-notices");
     await notices.getByRole("button", { name: "Close" }).click();
-    await expect(page.getByRole("button", { name: "Notices", exact: true })).toBeVisible();
+    // Looking takes the count away. What arrives a moment later, such as a device that fell silent, is new again.
+    await expect(async () => {
+      const bell = page.getByRole("button", { name: /^Notices/ });
+      if ((await bell.getAttribute("aria-label")) !== "Notices") {
+        await bell.click();
+        await notices.getByRole("button", { name: "Close" }).click();
+      }
+      await expect(page.getByRole("button", { name: "Notices", exact: true })).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 40_000 });
 
     await page.goto(`${base}/activity`);
     await expect(page.getByRole("list", { name: "Earlier" }).getByRole("button").first()).toBeVisible();
