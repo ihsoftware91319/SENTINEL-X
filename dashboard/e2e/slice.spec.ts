@@ -672,7 +672,7 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     const own = page.getByRole("list", { name: "This computer" });
     await expect(own.getByText("It can be read completely and is not damaged.")).toBeVisible();
     await expect(own.getByText(/entries are there and unchanged/)).toBeVisible();
-    await expect(page.getByRole("list", { name: "E2E machine" }).getByText("Reports")).toBeVisible();
+    await expect(page.getByRole("list", { name: "E2E machine" }).getByText("Reports", { exact: true })).toBeVisible();
     await shot(page, "63-diagnostics");
   });
 
