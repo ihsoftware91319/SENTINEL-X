@@ -66,8 +66,7 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
             when {
                 !live.running -> result(Status.PERMISSION_REQUIRED, "Off until you turn it on in the app, under \"What your apps talk to\". Android asks you first.")
                 live.hidden -> result(Status.LIMITED, "On, but Private DNS hides the names from it.", JSONObject().put("on", true))
-                Build.VERSION.SDK_INT < 29 -> result(Status.LIMITED, "Notes which names are asked for. Android 9 does not tell which app asks.", JSONObject().put("on", true))
-                else -> result(Status.AVAILABLE, "Notes which names each app asks for, and refuses those you blocked. The names stay on the phone.", JSONObject().put("on", true))
+                else -> result(Status.LIMITED, "Notes which names are looked up, not by which app, and refuses those you blocked. The names stay on the phone.", JSONObject().put("on", true))
             }
         },
         check("net.usage") {

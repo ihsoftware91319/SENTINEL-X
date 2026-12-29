@@ -82,10 +82,13 @@ class Question(val packet: ByteArray, val source: ByteArray, val sourcePort: Int
     }
 }
 
-/** A name that an app asked for. [app] is null when Android did not tell which one it was. */
-data class Asked(val app: String?, val name: String, val count: Int, val firstAt: Long, val lastAt: Long, val blocked: Int = 0)
+/**
+ * A name that was asked for. Android's own service asks on behalf of every app, so nobody can tell from the question which app it was.
+ * An emulated Android 10 showed that, and Android 9 has no way to ask at all.
+ */
+data class Asked(val name: String, val count: Int, val firstAt: Long, val lastAt: Long, val blocked: Int = 0)
 
-/** What the apps asked for in the last days, and which names the owner blocked. */
+/** What was asked for in the last days, and which names the owner blocked. */
 data class NameBook(val asked: Map<String, Asked> = emptyMap(), val blocked: Set<String> = emptySet()) {
     fun isBlocked(name: String): Boolean {
         var rest = name
@@ -95,11 +98,12 @@ data class NameBook(val asked: Map<String, Asked> = emptyMap(), val blocked: Set
         }
     }
 
-    fun heard(app: String?, name: String, at: Long, refused: Boolean): NameBook {
-        val key = "${app.orEmpty()}|$name"
-        val old = asked[key]
-        val now = old?.copy(count = old.count + 1, lastAt = at, blocked = old.blocked + if (refused) 1 else 0) ?: Asked(app, name, 1, at, at, if (refused) 1 else 0)
-        return copy(asked = asked + (key to now)).let { if (it.asked.size > MOST + MOST / 10) it.tidy(at) else it }
+    fun heard(name: String, at: Long, refused: Boolean): NameBook {
+        // Questions for the name of an address, which programs ask for their own lists.
+        if (name.endsWith(".arpa")) return this
+        val old = asked[name]
+        val now = old?.copy(count = old.count + 1, lastAt = at, blocked = old.blocked + if (refused) 1 else 0) ?: Asked(name, 1, at, at, if (refused) 1 else 0)
+        return copy(asked = asked + (name to now)).let { if (it.asked.size > MOST + MOST / 10) it.tidy(at) else it }
     }
 
     /** Forgets what is old, and the oldest beyond a limit. */
@@ -109,7 +113,7 @@ data class NameBook(val asked: Map<String, Asked> = emptyMap(), val blocked: Set
     }
 
     fun toJson(): JSONObject = JSONObject().put("blocked", JSONArray(blocked.sorted())).put("asked", JSONArray(asked.values.map {
-        JSONObject().put("app", it.app ?: JSONObject.NULL).put("name", it.name).put("count", it.count).put("first", it.firstAt).put("last", it.lastAt).put("blocked", it.blocked)
+        JSONObject().put("name", it.name).put("count", it.count).put("first", it.firstAt).put("last", it.lastAt).put("blocked", it.blocked)
     }))
 
     companion object {
@@ -118,9 +122,9 @@ data class NameBook(val asked: Map<String, Asked> = emptyMap(), val blocked: Set
 
         fun of(json: JSONObject): NameBook {
             val rows = json.getJSONArray("asked").let { a -> List(a.length(), a::getJSONObject) }.map {
-                Asked(if (it.isNull("app")) null else it.getString("app"), it.getString("name"), it.getInt("count"), it.getLong("first"), it.getLong("last"), it.getInt("blocked"))
+                Asked(it.getString("name"), it.getInt("count"), it.getLong("first"), it.getLong("last"), it.getInt("blocked"))
             }
-            return NameBook(rows.associateBy { "${it.app.orEmpty()}|${it.name}" }, json.getJSONArray("blocked").let { a -> List(a.length(), a::getString) }.toSet())
+            return NameBook(rows.associateBy { it.name }, json.getJSONArray("blocked").let { a -> List(a.length(), a::getString) }.toSet())
         }
     }
 }
@@ -133,3 +137,19 @@ fun plainName(typed: String): String? {
     // An address is not a name, and blocking a whole ending such as "com" would cut off most of the internet.
     return name.takeIf { valid && !parts.last().all(Char::isDigit) }
 }
+
+/** The names of one website or service, newest first. */
+data class Site(val name: String, val names: List<Asked>) {
+    val count get() = names.sumOf { it.count }
+}
+
+/** The part of a name that somebody owns. A guess without the official list, which is long and changes: "bbc.co.uk", not "co.uk". */
+fun site(name: String): String {
+    val parts = name.split('.')
+    val ending = if (parts.size > 2 && parts.last().length == 2 && parts[parts.size - 2].length <= 3) 3 else 2
+    return parts.takeLast(ending).joinToString(".")
+}
+
+fun bySite(book: NameBook, search: String): List<Site> =
+    book.asked.values.filter { search.trim().lowercase() in it.name }.groupBy { site(it.name) }.map { (site, all) -> Site(site, all.sortedByDescending { it.lastAt }) }
+        .sortedWith(compareBy({ -it.count }, { it.name }))

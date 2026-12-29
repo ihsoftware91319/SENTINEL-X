@@ -192,7 +192,7 @@ see "Before an app reaches a server"
 tap ' text="Turn it on"'
 see "Turn it off"
 "$adb" shell ping -c 1 -W 1 example.com || true
-tap ' text="Search for an app or a name"'
+tap ' text="Search for a name"'
 "$adb" shell input text "example.com"
 see "^example.com$"
 "$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api-names.png"

@@ -10,11 +10,16 @@ import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
+import android.system.ErrnoException
+import android.system.Os
 import android.system.OsConstants
+import android.system.StructPollfd
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -24,9 +29,8 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
-import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +70,7 @@ class NamesState(private val context: Context) {
 data class NamesLive(val running: Boolean = false, val book: NameBook = NameBook(), /** The network asks a fixed server under encryption, past this app. */ val hidden: Boolean = false)
 
 /**
- * Notes which names the apps of this phone ask for, and refuses those that the owner blocked.
+ * Notes which names this phone asks for, and refuses those that the owner blocked.
  *
  * Android calls this a VPN, but nothing goes to another computer: only the questions for names pass through this app, and they go
  * on to the same server that the phone would have asked. All other traffic does not touch it.
@@ -75,35 +79,51 @@ class NamesService : VpnService() {
     private var tunnel: ParcelFileDescriptor? = null
     private var out: FileOutputStream? = null
     private var reader: Thread? = null
+    private var bell: ParcelFileDescriptor? = null
     private var savedAt = 0L
     private lateinit var state: NamesState
     private lateinit var links: ConnectivityManager
-    @Volatile private var link: Pair<Network, LinkProperties>? = null
+    private val networks = ConcurrentHashMap<Network, LinkProperties>()
 
     // Questions beyond this wait nowhere: the app that asked tries again by itself.
     private val workers = ThreadPoolExecutor(2, 16, 10, TimeUnit.SECONDS, ArrayBlockingQueue(64), ThreadPoolExecutor.DiscardOldestPolicy())
 
     private val watcher = object : ConnectivityManager.NetworkCallback() {
         override fun onLinkPropertiesChanged(network: Network, now: LinkProperties) {
-            link = network to now
-            live.update { it.copy(hidden = now.privateDnsServerName != null) }
+            networks[network] = now
+            look()
         }
         override fun onLost(network: Network) {
-            if (link?.first == network) link = null
+            networks -= network
+            look()
         }
+        private fun look() = live.update { it.copy(hidden = real()?.second?.privateDnsServerName != null) }
     }
+
+    /** The network that carries the phone's traffic. Android 10 calls the tunnel the usual one, even for the app that is left out of it. */
+    private fun real(): Pair<Network, LinkProperties>? = networks.entries.minByOrNull { (network, _) ->
+        val can = links.getNetworkCapabilities(network)
+        when {
+            can == null -> 9
+            can.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 0
+            can.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 1
+            else -> 2
+            // A Wi-Fi that leads nowhere is not used while the SIM has a connection.
+        } + if (can?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true) 0 else 5
+    }?.toPair()
 
     override fun onCreate() {
         super.onCreate()
         state = NamesState(this)
         links = getSystemService(ConnectivityManager::class.java)
-        ServiceCompat.startForeground(this, NOTE, notification(), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0)
-        // This app is left out of its own tunnel, so what it gets here is the real network.
-        links.registerDefaultNetworkCallback(watcher)
+        // Every network with internet that is not a VPN.
+        links.registerNetworkCallback(NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), watcher)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!state.on) stopSelf() else if (tunnel == null && !open()) lost()
+        // Android holds on to this service for as long as the tunnel is open, so the same one can be started, ended and started again.
+        ServiceCompat.startForeground(this, NOTE, notification(), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0)
+        if (!state.on) end() else if (tunnel == null && !open()) lost()
         return START_STICKY
     }
 
@@ -111,35 +131,45 @@ class NamesService : VpnService() {
         val made = Builder().setSession("SENTINEL X, on this phone").setMtu(MTU).addAddress(HERE, 32)
             // Only this one address leads into the tunnel. The rest of the traffic goes its usual way, with IPv6 too.
             .addDnsServer(SERVER).addRoute(SERVER, 32).allowFamily(OsConstants.AF_INET).allowFamily(OsConstants.AF_INET6)
-            .addDisallowedApplication(packageName).setBlocking(true).apply { if (Build.VERSION.SDK_INT >= 29) setMetered(false) }
+            .addDisallowedApplication(packageName).apply { if (Build.VERSION.SDK_INT >= 29) setMetered(false) }
             .establish() ?: return false
         tunnel = made
         out = FileOutputStream(made.fileDescriptor)
         val book = state.read().tidy(System.currentTimeMillis())
         live.update { NamesLive(true, book, it.hidden) }
-        reader = Thread({ listen(made) }, "names").apply { start() }
+        val (heard, rung) = ParcelFileDescriptor.createPipe()
+        bell = rung
+        reader = Thread({ heard.use { listen(made, it) } }, "names").apply { start() }
         return true
     }
 
-    private fun listen(made: ParcelFileDescriptor) {
+    /** Until the other end of [stop] closes. Closing the tunnel alone would leave this waiting, and the tunnel open with it. */
+    private fun listen(made: ParcelFileDescriptor, stop: ParcelFileDescriptor) {
         val from = FileInputStream(made.fileDescriptor)
         val buffer = ByteArray(MTU)
+        val waiting = arrayOf(made, stop).map { StructPollfd().apply { fd = it.fileDescriptor; events = OsConstants.POLLIN.toShort() } }.toTypedArray()
         try {
             while (true) {
+                try {
+                    Os.poll(waiting, -1)
+                } catch (e: ErrnoException) {
+                    if (e.errno == OsConstants.EINTR) continue
+                    return
+                }
+                // Anything but a packet means that Android has taken the tunnel away.
+                if (waiting[1].revents.toInt() != 0 || waiting[0].revents.toInt() != OsConstants.POLLIN) return
                 val size = from.read(buffer)
-                if (size < 0) return
                 if (size > 0) Question.read(buffer, size)?.let(::take)
             }
         } catch (_: IOException) {
-            // Closed, because it was turned off.
+            // Taken away in the middle of reading.
         }
     }
 
     private fun take(question: Question) {
         val refused = live.value.book.isBlocked(question.name)
-        val app = owner(question)
         val now = System.currentTimeMillis()
-        change { it.heard(app, question.name, now, refused) }
+        change { it.heard(question.name, now, refused) }
         if (now - savedAt > 60_000) {
             savedAt = now
             state.write(live.value.book)
@@ -147,15 +177,8 @@ class NamesService : VpnService() {
         if (refused) send(question, question.refusal()) else workers.execute { ask(question)?.let { send(question, it) } }
     }
 
-    /** The app behind a question. Android 9 does not tell. */
-    private fun owner(q: Question): String? {
-        if (Build.VERSION.SDK_INT < 29) return null
-        val uid = links.getConnectionOwnerUid(OsConstants.IPPROTO_UDP, InetSocketAddress(InetAddress.getByAddress(q.source), q.sourcePort), InetSocketAddress(InetAddress.getByAddress(q.target), 53))
-        return if (uid == Process.INVALID_UID) null else packageManager.getPackagesForUid(uid)?.minOrNull() ?: "android.uid.$uid"
-    }
-
     private fun ask(question: Question): ByteArray? {
-        val (network, properties) = link ?: return null
+        val (network, properties) = real() ?: return null
         for (server in properties.dnsServers.take(3)) {
             try {
                 DatagramSocket().use { socket ->
@@ -193,23 +216,36 @@ class NamesService : VpnService() {
     private fun lost() {
         state.on = false
         state.ended = System.currentTimeMillis()
+        end()
+    }
+
+    private fun end() {
+        close()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
-    override fun onDestroy() {
-        links.unregisterNetworkCallback(watcher)
-        if (tunnel != null) state.write(live.value.book)
-        synchronized(this) { out = null }
-        // The reader waits in a call that only closing ends.
-        tunnel?.close()
+    /** Gives the phone its usual way of asking back. */
+    private fun close() {
+        val open = tunnel ?: return
         tunnel = null
-        workers.shutdownNow()
+        bell?.close()
+        reader?.join(1_000)
+        synchronized(this) { out = null }
+        open.close()
+        state.write(live.value.book)
         live.update { NamesLive(book = it.book) }
+    }
+
+    override fun onDestroy() {
+        close()
+        links.unregisterNetworkCallback(watcher)
+        workers.shutdownNow()
         super.onDestroy()
     }
 
     private fun notification() = Channels.ensure(this).let {
-        val text = "Notes which names your apps ask for. The list stays on this phone. Turn it off in the app."
+        val text = "Notes which names your apps look up. The list stays on this phone. Turn it off in the app."
         NotificationCompat.Builder(this, Channels.WATCH).setSmallIcon(R.drawable.ic_shield).setContentTitle("Watching the phone's own network").setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setOngoing(true).setShowWhen(false).setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build()
@@ -243,7 +279,8 @@ class NamesService : VpnService() {
 
         fun turnOff(context: Context) {
             NamesState(context).on = false
-            context.stopService(Intent(context, NamesService::class.java))
+            // Stopping it from outside does nothing while the tunnel is open. It has to close that itself.
+            if (live.value.running) context.startService(Intent(context, NamesService::class.java))
         }
 
         fun forget(context: Context) {

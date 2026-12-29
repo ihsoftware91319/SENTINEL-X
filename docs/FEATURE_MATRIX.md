@@ -55,9 +55,9 @@ Whether a device supports a feature is measured by its agent, not assumed here.
 
 | Feature | Plan | Build state | Notes |
 |---|---|---|---|
-| Live connections by application | Implement now | Partly working | A map and a table. Computers only, one snapshot a minute. A phone shows the names its apps ask for in its own app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
+| Live connections by application | Implement now | Partly working | A map and a table. Computers only, one snapshot a minute. A phone shows the names it looks up in its own app, not by which app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11. |
 | Bandwidth per device | Implement now | Partly working | By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen from a real phone or on the Windows 10 laptop. |
-| DNS visibility | Implement with limitations | Partly working | Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone. |
+| DNS visibility | Implement with limitations | Partly working | Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it cannot tell which app asked. It uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone. |
 | Packet metadata capture | Implement with limitations | Not built yet | Needs Npcap. Encrypted payloads stay unreadable. |
 | Unknown devices on your network | Implement with limitations | Partly working | Off until you turn it on, and only on a network that Windows calls private. The phone app does it too, also when it is closed. Both learn for a day who is there, and then tell you of new devices. The phone does it only on a Wi-Fi that you call yours, and up to Android 12. Not yet tried on the Windows 10 laptop. |
 | Decoy services | Implement with limitations | Not built yet | Isolated listeners on private addresses only. |

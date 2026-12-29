@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- The lookout. It is off until the owner turns it on, and always shows a notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <!-- The names that apps ask for. Android asks the owner first, and it always shows a notification. -->
+    <!-- The names that the phone looks up. Android asks the owner first, and it always shows a notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <!-- How much data each app used. The owner turns it on in Android's settings. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />

@@ -116,7 +116,7 @@ Open **Phone** and choose **Turn the lock on**. It needs a screen lock on the ph
 Open **Island**, then **What your apps talk to**, then **Turn it on**. Android asks whether the app may set up a VPN. Say yes only if
 no other VPN is needed on this phone, because Android allows one at a time.
 
-- You see the names each app asks for, such as `ads.example.com`, and can block one. Names that end with it are blocked too.
+- You see the names that the phone looks up, such as `ads.example.com`, and can block one. Names that end with it are blocked too.
 - Only these questions pass through the app. They go on to the same server as before, and nothing goes to another computer.
 - For the data each app used, choose **Open usage access** and allow SENTINEL X there.
 
@@ -124,7 +124,7 @@ no other VPN is needed on this phone, because Android allows one at a time.
 |---|---|
 | It shows names, not what was said | Apps encrypt that, and this app does not break it open |
 | Some names are missing | Browsers with "secure DNS" ask under their own encryption, and "Private DNS" with a fixed server hides all of them |
-| Android 9 does not tell which app asked | Only Android 10 and later do |
+| It cannot tell which app asked | Android asks on behalf of every app, and names itself as the one who asks |
 | Blocking a name can break an app | Allow it again on the same page |
 | It ends when another VPN starts | The page then says so |
 

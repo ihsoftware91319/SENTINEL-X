@@ -42,18 +42,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The names of one app, newest first. */
-data class AppNames(val app: String?, val title: String, val names: List<Asked>) {
-    val count get() = names.sumOf { it.count }
-}
-
-fun byApp(book: NameBook, search: String, title: (String?) -> String): List<AppNames> =
-    book.asked.values.groupBy { it.app }.map { (app, all) -> AppNames(app, title(app), all.sortedByDescending { it.lastAt }) }.mapNotNull { row ->
-        // Looking for an app shows all its names, looking for a name shows only that.
-        if (search.isBlank() || search.trim().lowercase() in row.title.lowercase()) row
-        else row.copy(names = row.names.filter { search.trim().lowercase() in it.name }).takeIf { it.names.isNotEmpty() }
-    }.sortedWith(compareBy({ -it.count }, { it.title.lowercase() }))
-
 @Composable
 fun NamesPage() {
     val context = LocalContext.current
@@ -65,7 +53,7 @@ fun NamesPage() {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { if (it.resultCode == Activity.RESULT_OK) NamesService.turnOn(context); looked++ }
 
     Text("What your apps talk to", style = MaterialTheme.typography.headlineLarge)
-    Soft("Before an app reaches a server, it asks for the address of its name. This list shows those names, not what was said.")
+    Soft("Before an app reaches a server, it asks for the address of its name. This list shows those names, not what was said. Android does not tell which app asked.")
     if (live.running) {
         Text("On", color = MaterialTheme.colorScheme.primary)
         if (live.hidden) Text("Private DNS with a fixed server is set in Android's network settings. The names then go there encrypted, past this app.", color = MaterialTheme.colorScheme.tertiary)
@@ -79,9 +67,9 @@ fun NamesPage() {
         }) { Text("Turn it on") }
     }
     Blocking(live.book, context)
-    ByApp(live.book, context)
+    Sites(live.book, context)
     DataUsed(context, looked)
-    Soft("Some apps encrypt these questions themselves, such as browsers with \"secure DNS\". Those do not appear here. On Android 9 the list cannot say which app asked. Names go after 3 days and are never sent to the laptop.")
+    Soft("Some apps encrypt these questions themselves, such as browsers with \"secure DNS\". Those do not appear here. Names go after 3 days and are never sent to the laptop.")
 }
 
 @Composable
@@ -104,24 +92,23 @@ private fun Blocking(book: NameBook, context: Context) = Part {
 }
 
 @Composable
-private fun ByApp(book: NameBook, context: Context) = Part {
-    Text("Names by app", style = MaterialTheme.typography.titleMedium)
+private fun Sites(book: NameBook, context: Context) = Part {
+    Text("Names", style = MaterialTheme.typography.titleMedium)
     if (book.asked.isEmpty()) {
         Soft("Nothing noted yet.")
         return@Part
     }
     var search by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val titles = remember { HashMap<String, String>() }
-    val rows = byApp(book, search) { id -> if (id == null) "App not known" else titles.getOrPut(id) { appName(context, id) } }
-    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("Search for an app or a name") }, singleLine = true)
+    val rows = bySite(book, search)
+    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), label = { Text("Search for a name") }, singleLine = true)
     if (rows.isEmpty()) Soft("Nothing fits.")
-    rows.forEach { row ->
-        val key = row.app.orEmpty()
+    rows.take(SITES).forEach { row ->
+        val key = row.name
         val shown = open == key || search.isNotBlank()
         HorizontalDivider()
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = if (open == key) null else key }.padding(vertical = 8.dp)) {
-            Text(row.title, style = MaterialTheme.typography.titleSmall)
+            Text(row.name, style = MaterialTheme.typography.titleSmall)
             Soft("${row.names.size} ${if (row.names.size == 1) "name" else "names"}, asked ${row.count} ${if (row.count == 1) "time" else "times"}, last ${ago(row.names.first().lastAt)}")
         }
         if (shown) {
@@ -138,10 +125,12 @@ private fun ByApp(book: NameBook, context: Context) = Part {
             if (row.names.size > SHOWN) Soft("${row.names.size - SHOWN} more. Search for a name to see it.")
         }
     }
+    if (rows.size > SITES) Soft("${rows.size - SITES} more were asked for less often. Search for a name to see them.")
     TextButton({ NamesService.forget(context) }) { Text("Delete this list") }
 }
 
 private const val SHOWN = 40
+private const val SITES = 60
 private const val DAY = 24 * 3_600_000L
 
 @Composable

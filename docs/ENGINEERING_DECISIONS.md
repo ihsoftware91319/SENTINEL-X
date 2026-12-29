@@ -32,5 +32,5 @@ the whole, and what was rejected.
 | An own key to sign updates | It would lie in the same GitHub account it should protect against. GitHub's signature on each merge is checked instead. |
 | Reading the Qube watch by guessing its language | No public description was found, and the guesses could break with each update |
 | A watch over an email address in leaks | The service behind it costs money and would learn the address |
-| All traffic of the phone through this app | It would have to carry every packet, cost battery and speed, and could cut the phone off. The questions for names show nearly as much. |
+| All traffic of the phone through this app | It would have to carry every packet, cost battery and speed, and could cut the phone off. The questions for names show where it connects, only not by which app. |
 | The light sensor as a sign of theft | A lamp that is switched on looks the same as a phone taken from a pocket. The proximity sensor tells it better. |

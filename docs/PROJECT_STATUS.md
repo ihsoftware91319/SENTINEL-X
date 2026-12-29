@@ -18,7 +18,7 @@ Details and what is missing are in the [roadmap](ROADMAP.md).
 | Posture, capabilities, programs, sensors, biometrics screens | Yes | No |
 | Phone app: checks, look around | Yes | The look around ran on the Infinix |
 | Phone app: lookout | Yes | It ran and found devices, with long gaps |
-| Phone app: vault, lock, names that apps ask for | Yes, on emulated phones | No |
+| Phone app: vault, lock, names that the phone looks up | Yes, on emulated phones | No |
 | Phone app: guard with an alarm, drill | Yes, on emulated phones | No |
 | Qube watch | No, there is no public way | No |
 

@@ -153,12 +153,12 @@ F = [
      "An icon starts, opens, stops and updates SENTINEL X, and it starts when you sign in. Off until you run: "
      "bash scripts/icon.sh. " + SERVER_ONLY),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
-     "A map and a table. Computers only, one snapshot a minute. A phone shows the names its apps ask for in its own app. " + WIN10),
+     "A map and a table. Computers only, one snapshot a minute. A phone shows the names it looks up in its own app, not by which app. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",
      ("By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen "
      "from a real phone or on the Windows 10 laptop.")),
     ("dns", "network", "DNS visibility", "LIMITED", "PARTIAL", "net.dns", "net.vpn",
-     ("Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it uses Android's VPN switch, so no "
+     ("Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it cannot tell which app asked. It uses Android's VPN switch, so no "
      "other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or "
      "a real phone.")),
     ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,

@@ -73,6 +73,8 @@ def _joined(*parts: Any) -> str:
 
 
 def from_windows(r: dict[str, Any]) -> list[Item]:
+    # PowerShell hands a list of one back as that one thing, and most computers have one processor.
+    r = {k: v if isinstance(v, list) else [v] for k, v in r.items() if v is not None}
     p = _Parts()
     for c in r.get("cpu") or []:
         p.add("processor", c["name"], _joined(

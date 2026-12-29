@@ -219,7 +219,7 @@ private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, vault: Va
             },
         ) { turnTo(Page.VAULT) }
         val names by NamesService.now.collectAsStateWithLifecycle()
-        Line("What your apps talk to", if (names.running) "On. ${names.book.asked.values.distinctBy { it.name }.size} names in the last 3 days" else "Off. See and block the names that apps ask for") { turnTo(Page.NAMES) }
+        Line("What your apps talk to", if (names.running) "On. ${names.book.asked.values.distinctBy { it.name }.size} names in the last 3 days" else "Off. See and block the names that your apps look up") { turnTo(Page.NAMES) }
         ui.apps?.let { apps ->
             Line("${apps.size} ${if (apps.size == 1) "app" else "apps"} added by you", "${apps.count { it.origin == Origin.OUTSIDE }} not from a known store") { go(Stop.APPS) }
         }

@@ -1,7 +1,6 @@
 package app.sentinelx.agent
 
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.net.VpnService
@@ -9,7 +8,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -49,9 +47,7 @@ class NamesOnDeviceTest {
         Thread.sleep(2_000)
         assertTrue("names are still found", finds("www.example.com"))
         waitFor("noted") { book.asked.values.any { it.name == "www.example.com" } }
-        val noted = book.asked.values.first { it.name == "www.example.com" }
-        say("$noted")
-        assertEquals(if (Build.VERSION.SDK_INT >= 29) "com.android.shell" else null, noted.app)
+        say("${book.asked.values}")
 
         NamesService.block(context, "example.org", true)
         assertFalse("a blocked name is not found", finds("www.example.org"))
@@ -70,6 +66,15 @@ class NamesOnDeviceTest {
         waitFor("off") { !NamesService.now.value.running }
         Thread.sleep(2_000)
         assertTrue("the network works after", finds("www.example.net"))
+        assertFalse("nothing is noted any more", book.asked.values.any { it.name == "www.example.net" })
+        assertFalse("no VPN is left", shell("ip addr").contains("10.111.222.1"))
+        NamesService.turnOn(context)
+        waitFor("running again") { NamesService.now.value.running }
+        Thread.sleep(2_000)
+        assertTrue("names are found again", finds("example.com"))
+        waitFor("noted again") { book.asked.values.any { it.name == "example.com" } }
+        NamesService.turnOff(context)
+        waitFor("off again") { !NamesService.now.value.running }
         assertTrue("the list is kept", NamesState(context).read().asked.isNotEmpty())
         NamesService.forget(context)
         screen.close()

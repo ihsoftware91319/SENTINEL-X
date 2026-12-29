@@ -99,15 +99,14 @@ class NamesTest {
 
     @Test
     fun theListCountsForgetsAndSurvivesStoring() {
-        var book = NameBook().heard("a.b", "x.org", now, false).heard("a.b", "x.org", now + 5, true).heard(null, "x.org", now, false)
-        assertEquals(Asked("a.b", "x.org", 2, now, now + 5, 1), book.asked.getValue("a.b|x.org"))
-        assertEquals(2, book.asked.size)
+        var book = NameBook().heard("x.org", now, false).heard("x.org", now + 5, true).heard("2.0.0.10.in-addr.arpa", now, false)
+        assertEquals(mapOf("x.org" to Asked("x.org", 2, now, now + 5, 1)), book.asked)
         book = book.copy(blocked = setOf("x.org"))
         assertEquals(book, NameBook.of(JSONObject(book.toJson().toString())))
-        assertEquals(1, book.heard("a.b", "y.org", now + NameBook.KEPT + 3, false).tidy(now + NameBook.KEPT + 3).asked.count { it.value.name == "x.org" })
-        repeat(4_000) { book = book.heard("a.b", "n$it.org", now + it, false) }
+        assertEquals(setOf("y.org"), book.heard("y.org", now + NameBook.KEPT + 6, false).tidy(now + NameBook.KEPT + 6).asked.keys)
+        repeat(4_000) { book = book.heard("n$it.org", now + it, false) }
         assertTrue("never grows without end", book.asked.size <= NameBook.MOST * 11 / 10)
-        assertNotNull("the newest stay", book.asked["a.b|n3999.org"])
+        assertNotNull("the newest stay", book.asked["n3999.org"])
         assertEquals("what is blocked stays", setOf("x.org"), book.blocked)
     }
 
@@ -118,11 +117,10 @@ class NamesTest {
     }
 
     @Test
-    fun searchingFindsAppsAndNames() {
-        val book = NameBook().heard("a", "x.org", now, false).heard("a", "mail.net", now, false).heard("b", "x.org", now, false).heard("b", "x.org", now, false)
-        val title = { app: String? -> if (app == "a") "Mail" else "Browser" }
-        assertEquals(2, byApp(book, "", title).size)
-        assertEquals(listOf("Mail" to 2), byApp(book, "MAIL", title).map { it.title to it.names.size })
-        assertEquals(listOf("Browser" to 1, "Mail" to 1), byApp(book, "x.o", title).map { it.title to it.names.size })
+    fun namesAreGroupedByWhoOwnsThem() {
+        assertEquals(listOf("example.com", "bbc.co.uk", "example.pk", "localhost", "daraz.com.pk"), listOf("a.b.example.com", "www.bbc.co.uk", "www.example.pk", "localhost", "daraz.com.pk").map(::site))
+        val book = NameBook().heard("a.x.org", now, false).heard("b.x.org", now + 1, false).heard("mail.net", now, false)
+        assertEquals(listOf("x.org" to listOf("b.x.org", "a.x.org"), "mail.net" to listOf("mail.net")), bySite(book, "").map { it.name to it.names.map(Asked::name) })
+        assertEquals(listOf("mail.net"), bySite(book, " MAIL").map { it.name })
     }
 }

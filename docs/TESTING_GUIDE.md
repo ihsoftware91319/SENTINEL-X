@@ -56,7 +56,7 @@ Memory stayed at 165 MB over 3,000 reports, about a day of one computer. Not mea
 | Suite | Linux |
 |---|---|
 | Android, simulated 9, 10, 14 and 16 | 250 passed, 1 skipped |
-| Android, emulated 9 and 10 | runs in CI: a name noted under the right app (10 only), a blocked name refused, the network unharmed before and after, and the screens of the release build |
+| Android, emulated 9 and 10 | runs in CI: a name noted, a blocked name refused, switched off and on again, the network unharmed before and after, and the screens of the release build |
 
 Not tested: any real phone, its gyroscope and compass, a mobile network, "Private DNS", and the battery used in a day.
 

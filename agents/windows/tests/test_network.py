@@ -164,6 +164,14 @@ def test_hardware_as_windows_names_it():
     assert len({i["key"] for i in items}) == len(items)
 
 
+def test_a_computer_with_one_of_each_part():
+    items = from_windows(
+        {"cpu": {"name": "Xeon", "cores": 2, "threads": 4, "mhz": None}, "secure_boot": 1,
+         "tpm": "Trusted Platform Module 2.0", "graphics": None, "disks": []}
+    )  # fmt: skip
+    assert [i["name"] for i in items] == ["Xeon", "Secure Boot", "Security chip (TPM)"]
+
+
 def test_parts_that_do_not_answer_are_missing_and_not_made_up():
     assert from_windows({}) == [] and from_windows({"cpu": None, "secure_boot": []}) == []
     assert size(0) is None and size(1_500_000_000_000) == "1.5 TB"

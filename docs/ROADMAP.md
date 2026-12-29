@@ -151,7 +151,7 @@
 
 ## Done in 0.29.0 (phone only)
 
-- [x] A lock for the app, turning as a sign of theft, and the names, data and blocking of names for each app
+- [x] A lock for the app, turning as a sign of theft, the names that the phone looks up, blocking a name, and the data used by each app
 
 ## Before calling it verified
 
@@ -200,7 +200,7 @@
 - [ ] On the Windows 10 laptop: open Security Posture and Application Intelligence, and compare them with Windows Security and Task Manager
 - [ ] On the Infinix: turn on the lock under Phone, leave the app for two minutes, and open it with your fingerprint
 - [ ] On the Infinix: guard the phone, lift it level from the table, turn around with it, and see the warning
-- [ ] On the Infinix: turn on "What your apps talk to" for a day. See names under the right apps, block one, and note the battery used
+- [ ] On the Infinix: turn on "What your apps talk to" for a day. Open a website and find its name, block one, and note the battery used
   and whether the internet stays as fast as before
 - [ ] On the Infinix: give "usage access" and compare the amounts with Android's own list of data usage
 - [x] See CI pass, including the Windows job
@@ -247,7 +247,7 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 |---|---|---|
 | 1. Core vision | Partly | The twelve goals are covered by the sections below |
 | 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start, file integrity, camera and microphone use. Missing: checks before you sign in |
-| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, a lookout for new Wi-Fi devices, following tags and risky Wi-Fi, an encrypted vault, a lock for the app, and the names that apps ask for |
+| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, a lookout for new Wi-Fi devices, following tags and risky Wi-Fi, an encrypted vault, a lock for the app, and the names that the phone looks up. Android does not say which app asked |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
 | 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: change history from while the backend was off |
@@ -346,6 +346,7 @@ A screen that is not started has at most a page that says so. None shows made-up
 - An agent that starts by itself has no administrator rights, so sign-ins are then not checked
 - Python dependencies are not locked to exact versions
 - PostgreSQL untested
+- The names on the phone cannot be linked to an app. Linking whole connections would need all traffic to pass through the app
 - The names on the phone are read only from questions over UDP. An app that asks over TCP waits in vain, which is rare
 - Files in both vaults cannot be renamed or sorted into folders
 - The vault on the phone shows pictures only. Other files must be taken out to be read

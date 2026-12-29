@@ -427,7 +427,7 @@
     "windows": "net.connections",
     "android": "net.vpn"
    },
-   "note": "A map and a table. Computers only, one snapshot a minute. A phone shows the names its apps ask for in its own app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
+   "note": "A map and a table. Computers only, one snapshot a minute. A phone shows the names it looks up in its own app, not by which app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "bandwidth",
@@ -451,7 +451,7 @@
     "windows": "net.dns",
     "android": "net.vpn"
    },
-   "note": "Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone."
+   "note": "Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it cannot tell which app asked. It uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone."
   },
   {
    "id": "capture",

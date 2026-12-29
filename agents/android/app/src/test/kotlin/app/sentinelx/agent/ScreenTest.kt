@@ -511,10 +511,9 @@ class NamesScreenTest : ScreenTest() {
         shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_IGNORED)
         val now = System.currentTimeMillis()
         var book = NameBook()
-        repeat(6) { book = book.heard("com.example.torch", "ads.tracker.example", now - 60_000, false) }
-        book = book.heard("com.example.torch", "api.torch.example", now - 120_000, false).heard("com.example.mail", "mail.example", now - 240_000, false)
+        repeat(6) { book = book.heard("ads.tracker.example", now - 60_000, false) }
+        book = book.heard("api.tracker.example", now - 120_000, false).heard("mail.example", now - 240_000, false)
         NamesState(app).write(book)
-        install(app, "com.example.torch", "Torch", Manifest.permission.READ_SMS, launcher = true)
         ActivityScenario.launch(MainActivity::class.java)
         compose.onNodeWithText("Island").performClick()
         waitFor("What your apps talk to")
@@ -522,7 +521,7 @@ class NamesScreenTest : ScreenTest() {
         waitFor("Android will ask whether")
         shot("android-names")
         waitFor("2 names, asked 7 times")
-        compose.onNodeWithText("Torch").performScrollTo().performClick()
+        compose.onNodeWithText("tracker.example").performScrollTo().performClick()
         waitFor("ads.tracker.example")
         compose.onNodeWithText("Delete this list").performScrollTo()
         shot("android-names-app")
