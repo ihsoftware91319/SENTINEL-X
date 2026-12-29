@@ -156,10 +156,11 @@ see "It has a password of its own"
 # Without the keyboard on the screen, which would hide half of this small one. Typing works all the same.
 "$adb" shell 'for i in $(ime list -s); do ime disable $i; done'
 tap 'class="android.widget.EditText"' 1
-"$adb" shell input text "correct%shorse%sbattery"
-tap 'class="android.widget.EditText"' 2
-"$adb" shell input text "correct%shorse%sbattery"
-tap ' text="Make the vault"'
+# While a password field has the focus, Android 9 says that the screen never rests, and lets nobody read it. So on by keys.
+type_and_go_on() { "$adb" shell input text "correct%shorse%sbattery"; sleep 1; "$adb" shell input keyevent KEYCODE_TAB; sleep 1; }
+type_and_go_on
+type_and_go_on
+"$adb" shell input keyevent KEYCODE_ENTER
 see "Your recovery code"
 tap ' text="I wrote all eight groups on paper"'
 tap ' text="Go to the vault"'
@@ -170,7 +171,7 @@ sleep 3
 see "The vault is locked"
 "$adb" exec-out screencap -p >"agents/android/app/build/screens/android-$api-vault.png"
 tap 'class="android.widget.EditText"' 1
-"$adb" shell input text "correct%shorse%sbattery"
-tap ' text="Open"'
+type_and_go_on
+"$adb" shell input keyevent KEYCODE_ENTER
 see "The vault is open"
 if "$adb" logcat -d | grep -A15 "FATAL EXCEPTION"; then exit 1; fi
