@@ -16,7 +16,10 @@ from sentinel_agent import (
     capabilities,
     firewall,
     guard,
+    hardware,
     inventory,
+    listing,
+    neighbors,
     privacy,
     runner,
 )
@@ -56,7 +59,8 @@ def powershell(script, argument=None):
             "direction": 1 if r["Direction"] == "Inbound" else 2, "action": 0, "program": "*",
             "service": "*", "protocol": 6 if "Protocol" in r else 256, "remote_ports": "*",
             "local_ports": r.get("LocalPort", "*"),
-            "remote_addresses": f"{r['RemoteAddress']}/255.255.255.255"
+            "remote_addresses": ", ".join(r["RemoteAddress"]) if isinstance(r.get("RemoteAddress"), list)
+            else f"{r['RemoteAddress']}/255.255.255.255"
             if "RemoteAddress" in r else "*", "group": "SENTINEL X",
         })  # fmt: skip
     return {"good": len(argument["rules"]), "off": [], "ignored": []}
@@ -151,12 +155,43 @@ firewall.is_elevated = lambda: True
 runner.detect = detect
 guard.WINDOWS = False  # The real state of this machine is not part of the test.
 inventory.COLLECTORS["connections"] = inventory.Collector(connections, 60)
+inventory.COLLECTORS["processes"] = inventory.Collector(
+    lambda: inventory.Listing([
+        {"key": f"{1000 + n}:0", "name": name, "pid": 1000 + n, "user": "PC#sam".replace("#", "\\"),
+         "path": REAL_PATHS["browser"].replace("#", "\\") if name == "browser.exe" else None,
+         "started_at": START.isoformat(), "memory_bytes": 50_000_000 + n}
+        for n, (name, *_) in enumerate(TALK) if name
+    ], "Stand-in.", "LIMITED"), 60)  # fmt: skip
 guard.COLLECTORS = {
-    k: inventory.COLLECTORS[k] for k in ("firewall", "connections", "privacy")
+    k: inventory.COLLECTORS[k] for k in ("firewall", "connections", "privacy", "processes")
 }
 if sys.platform != "win32":
     inventory.COLLECTORS["firewall"] = inventory.Collector(firewall.firewall, 900)
     guard.COLLECTORS["firewall"] = inventory.COLLECTORS["firewall"]
+
+inventory.COLLECTORS["names"] = inventory.Collector(
+    lambda: listing.Listing([
+        {"key": "search.example", "name": "search.example", "exists": True,
+         "addresses": "142.250.0.40, 142.250.1.41"},
+        {"key": "typo.example", "name": "typo.example", "exists": False, "addresses": None},
+    ], "2 names. Stand-in.", "LIMITED"), 5, optional=True)  # fmt: skip
+HOME = neighbors.Place("Stand-in Wi-Fi", "192.168.1.7", 24, "192.168.1.1")
+# Nobody is really asked: a test must not look around in the network of the machine it runs on.
+inventory.COLLECTORS["neighbors"] = inventory.Collector(
+    lambda: listing.Listing(neighbors.items_of(HOME, [
+        {"address": "192.168.1.1", "mac": "10-00-00-00-00-01"},
+        {"address": "192.168.1.20", "mac": "0A-00-00-00-00-02"},
+    ]), "2 devices answered on Stand-in Wi-Fi.", "LIMITED"), 5, optional=True)  # fmt: skip
+inventory.COLLECTORS["hardware"] = inventory.Collector(
+    lambda: listing.Listing(hardware.from_windows({
+        "cpu": [{"name": "Stand-in processor", "cores": 2, "threads": 4, "mhz": 2400}],
+        "memory": [{"bytes": 8 * 1024**3, "mhz": 1600, "slot": "DIMM A"}],
+        "disks": [{"name": "Stand-in disk", "kind": "SSD", "bus": "SATA", "bytes": 512 * 10**9,
+                   "health": "Healthy"}],
+        "secure_boot": [0],
+    }), "Stand-in."), 3600)  # fmt: skip
+for kind in ("names", "neighbors", "hardware"):
+    guard.COLLECTORS[kind] = inventory.COLLECTORS[kind]
 
 privacy.read_consent = consent
 privacy.running = lambda: [

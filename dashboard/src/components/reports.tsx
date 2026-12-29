@@ -2,14 +2,36 @@
 
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Download, Printer } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { api, type Device, type SavedFile } from "@/lib/api";
 import { save } from "@/lib/files";
-import { useMe } from "@/lib/hooks";
+import { useMe, useNow } from "@/lib/hooks";
 import { deviceName } from "@/lib/scope";
 import { DAYS } from "@/lib/wake";
 import { FileCheck } from "./file-check";
-import { Button, cx, ErrorNote, Loading } from "./ui";
+import { Answer, canAsk, useAnalyst, useAnswers, useAsk } from "./analyst";
+import { Button, cx, ErrorNote, Loading, Panel } from "./ui";
+
+/** The same period in the words of an AI. The report above holds the facts and no AI. */
+function Written({ days, owner }: { days: number; owner: boolean }) {
+  const analyst = useAnalyst(), answers = useAnswers(50), ask = useAsk(() => undefined);
+  const covered = days > 7 ? 30 : 7;
+  const rows = (answers.data ?? []).filter((a) => a.subject === "report"), busy = answers.data?.some((a) => a.state === "running") ?? false;
+  const now = useNow(busy ? 1_000 : 10_000);
+  return (
+    <Panel title="Written by the AI" flush>
+      <div className="px-4 sm:px-5">
+        <p className="max-w-[70ch] text-soft">The AI reads the counts and the most serious records of the last {covered} days, compares them with the {covered} days before, and writes it up. It can be wrong, so every sentence leads to its records.</p>
+        {analyst.data && !canAsk(analyst.data) ? <p className="mt-2 text-soft">{analyst.data.problem} <Link href="/m/analyst" className="text-accent underline underline-offset-4">Set it up</Link></p>
+          : owner && <div className="mt-3"><Button busy={ask.isPending} disabled={busy} onClick={() => ask.mutate({ subject: "report", subject_id: covered })}>Write about the last {covered} days</Button></div>}
+        <div className="mt-2"><ErrorNote error={ask.error} /></div>
+        {ask.dialog}
+      </div>
+      <ul>{rows.map((a) => <Answer key={a.id} a={a} owner={owner} now={now} analyst={analyst.data} />)}</ul>
+    </Panel>
+  );
+}
 
 /** The report is one file. What is shown here is that file, so saving and printing give exactly this. */
 export function Reports({ devices }: { devices: Device[] }) {
@@ -52,6 +74,7 @@ export function Reports({ devices }: { devices: Device[] }) {
             style={{ height }} className={cx("mx-auto mt-6 block w-full max-w-[72rem] rounded-lg shadow-[0_30px_90px_rgb(0_0_0/0.45)] transition-opacity", report.isPlaceholderData && "opacity-50")} />
         </>
       )}
+      <Written days={days} owner={owner} />
       <div className="mt-8 grid gap-x-12 gap-y-6 px-4 sm:px-5 lg:grid-cols-2">
         {owner && (
           <div>

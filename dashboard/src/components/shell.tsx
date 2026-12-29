@@ -10,6 +10,7 @@ import { useCatalog, useLive, useMe } from "@/lib/hooks";
 import { moduleHref, PAGES, spotOf, SPOTS, type Spot } from "@/lib/places";
 import { placeHref } from "@/lib/space";
 import { AskBar } from "./ask-bar";
+import { NoticeBell } from "./notices";
 import { Chime } from "./sound";
 import { Button, cx, ErrorNote } from "./ui";
 
@@ -157,6 +158,7 @@ function SignedIn({ children }: { children: ReactNode }) {
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 p-3 *:pointer-events-auto sm:p-5">
         <Link href="/" className="mr-auto flex min-h-10 items-center rounded-full bg-base/75 px-4"><Brand /></Link>
         <AskBar pages={PAGES} />
+        <NoticeBell />
         <span role="status" className="flex min-h-10 items-center gap-2 rounded-full bg-base/75 px-3 sm:px-4">
           <Radio size={16} className={live ? "text-ok" : "text-warn"} aria-hidden /> <span className="sr-only sm:not-sr-only">{live ? "Live" : "Reconnecting"}</span>
         </span>

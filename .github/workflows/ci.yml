@@ -16,7 +16,7 @@ jobs:
         # The Windows job is the only place the Windows probes and DPAPI run for real.
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         shell: bash
@@ -32,7 +32,9 @@ jobs:
           cache-dependency-path: dashboard/package-lock.json
       - run: bash scripts/setup.sh
       - run: cd dashboard && npx playwright install chromium
+      # Less than the job, so that the record of a run that hangs is kept.
       - run: bash scripts/test.sh
+        timeout-minutes: 35
 
   upgrade:
     strategy:

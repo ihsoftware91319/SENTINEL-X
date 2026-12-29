@@ -7,15 +7,16 @@ while the backend is off gets lost, and sending it twice changes nothing.
 import json
 import logging
 import os
-import sqlite3
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from sentinel_core import private
 from sentinel_core.events import LEVELS, MAX_OPEN_PER_DEVICE, Found, join, merge
 from sentinel_core.kinds import EventState, ThreatLevel
+from sentinel_core.private import dbapi2 as sqlite3
 from sentinel_core.rules import FIRST_USE
 
 log = logging.getLogger("sentinel.history")
@@ -109,13 +110,36 @@ class History:
             if os.name == "posix":
                 path.parent.chmod(0o700)
                 os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
-        self._db = sqlite3.connect(path or ":memory:", timeout=20)
+        if path:
+            key = self._key(path)
+            try:
+                if private.encrypt(path, key):
+                    log.info("the local history is encrypted from now on")
+            except (sqlite3.Error, OSError):
+                log.exception("the local history could not be encrypted yet")
+            self._db = private.connect(path, key, timeout=20)
+        else:
+            self._db = sqlite3.connect(":memory:")
         self._db.row_factory = sqlite3.Row
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
         if version > _VERSION:
             raise ValueError("The local history was written by a newer version of SENTINEL X.")
         if version == 0:
             self._db.executescript(f"BEGIN; {_SCHEMA} PRAGMA user_version = {_VERSION}; COMMIT;")
+
+    @staticmethod
+    def _key(path: Path) -> bytes:
+        file = path.with_name(f"{path.stem}.key")
+        try:
+            return private.load_or_create_key(file)
+        except ValueError as exc:
+            # Without its key the history cannot be read by anyone. The checks must go on.
+            log.error("the local history starts again, because its key cannot be used: %s", exc)
+            for old in (file, path):
+                if old.exists():
+                    os.replace(old, old.with_name(f"{old.stem}.locked{old.suffix}"))
+            os.close(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
+            return private.load_or_create_key(file)
 
     def close(self) -> None:
         self._db.close()

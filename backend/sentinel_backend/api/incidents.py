@@ -96,6 +96,12 @@ def list_incidents(
     return IncidentPage(items=items, next_before=items[-1].id if len(rows) > limit else None)
 
 
+@router.get("/incidents/{incident_id}")
+def read_incident(incident_id: int, _: CurrentUser, state: State) -> IncidentOut:
+    with state.db.read() as db:
+        return _describe(db, _find(db, incident_id))
+
+
 @router.post("/events/{event_id}/incident", status_code=201)
 def start(event_id: int, user: Owner, state: State) -> IncidentOut:
     """Follow one event as an incident, for example to keep notes on it."""

@@ -5,7 +5,7 @@ import { Shield } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Island } from "@/components/island";
-import { api, type Health, type User } from "@/lib/api";
+import { api, ApiError, type Health, type User } from "@/lib/api";
 import type { Place, Space } from "@/lib/space";
 import type { Inset } from "@/lib/world";
 import { Button, ErrorNote, Field, Loading } from "@/components/ui";
@@ -29,6 +29,11 @@ export default function Login() {
       router.replace("/");
     },
   });
+
+  // The backend asks for it only after the right password. A wrong code keeps the question open.
+  const refusal = submit.error instanceof ApiError ? submit.error.code : null;
+  const [codeAsked, setCodeAsked] = useState(false);
+  useEffect(() => { if (refusal === "code_needed" || refusal === "wrong_code") setCodeAsked(true); else if (refusal === "bad_credentials") setCodeAsked(false); }, [refusal]);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -56,8 +61,9 @@ export default function Login() {
             {...(setup ? { pattern: "[A-Za-z0-9_.\\-]{3,64}", title: "3 to 64 letters, digits, dots, dashes or underscores" } : {})} />
           <Field label="Password" name="password" type="password" required autoComplete={setup ? "new-password" : "current-password"}
             {...(setup ? { minLength: 12, hint: "At least 12 characters. There is no online recovery." } : {})} />
+          {codeAsked && <Field label="Code from your authenticator app" name="code" autoFocus required minLength={6} maxLength={11} autoComplete="one-time-code" spellCheck={false} hint="Or one of your spare codes, if your phone is not here." />}
           {setup && <Field label="Repeat password" name="repeat" type="password" required autoComplete="new-password" />}
-          {mismatch ? <p role="alert" className="text-sm text-bad">The passwords do not match.</p> : <ErrorNote error={submit.error} />}
+          {mismatch ? <p role="alert" className="text-sm text-bad">The passwords do not match.</p> : refusal !== "code_needed" && <ErrorNote error={submit.error} />}
           <Button kind="primary" type="submit" busy={submit.isPending} className="w-full">{setup ? "Create account" : "Sign in"}</Button>
         </form>
       )}

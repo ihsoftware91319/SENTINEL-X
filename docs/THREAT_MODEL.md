@@ -6,7 +6,9 @@
 | Threat | Defence | Tested | What remains |
 |---|---|---|---|
 | Someone claims a fresh install first | Console token | Yes | Anyone who can see the console |
-| Password guessing | Argon2id, rate limits | Yes | Slow guessing. No second factor. |
+| Password guessing | Argon2id, rate limits, and a second step if you turn it on | Yes | Slow guessing without the second step |
+| Somebody copies the files of the server or agent, or takes the disk | Encrypted database and history, with a key bound to the Windows account | Yes, on Linux and Windows Server | A backup lies next to its key. Malware that runs as you. |
+| A false version of SENTINEL X is offered as an update | Only versions signed by GitHub are installed | Yes | A taken-over GitHub account, and the packages it installs |
 | Stolen session cookie | HttpOnly, expiry, password for critical actions | Yes | Reading data until expiry |
 | Malicious website targets the local server | Header, origin and host checks | Yes | A browser flaw |
 | Fake device enrolls | One-time code, key possession, fingerprint shown | Yes | Someone who sees a live code. Compare the fingerprint. |
@@ -19,6 +21,7 @@
 | A hidden camera or tracking tag near you | The look around lists devices that give themselves away, with reasons | Yes, with made-up devices | Cameras without a radio or on another network, tags that copy an ordinary device |
 | A hidden tag travels with you | The lookout, after three different places | Yes, with made-up tags and places | Tags with other formats, trackers with a SIM card, phones stopped by battery saving |
 | A stranger joins your Wi-Fi | The lookout knows hardware addresses | Yes, on emulated phones with one router | A copied address, Android 13 and later |
+| The same, seen from the computer | Network Discovery tells of devices that arrive after the first day | Yes, with made-up devices | One that was there from the start, a copied address, a sleeping or silent device |
 | A fake or open Wi-Fi | The lookout compares name and protection when you join | Yes, with made-up networks, and an open one on emulated phones | A copy that knows the password |
 | A spying app on the phone | Rules on origin, special access and hidden icons | Yes, on emulated phones | Apps from a store, and preinstalled ones |
 | Lost or stolen device | Revoke | Yes | Data already on the device |
@@ -44,7 +47,7 @@
 | Oversized or malformed input | Size limit, strict schemas | Yes | Sustained flooding from the LAN |
 | A file or program name gives the AI analyst orders | Names are cleaned, answers are checked against the records, advice comes from a fixed list, no route to any action, warning on the screen | Yes, with a hostile stand-in and with two real models | A misleading but plausible sentence. The records are shown next to it. |
 | The online AI gets more than the owner wants | Off without a key, exact preview, one sending per preview, private names replaced, no redirects | Yes, with a stand-in | A private detail that is not recognised and that you overlook. What Groq does with it. |
-| The key of the online AI leaks | Encrypted in the database, never returned, logged or audited, sent only to Groq | Yes | Whoever has the database and `server.key` |
+| The key of the online AI leaks | Encrypted in the database, never returned, logged or audited, sent only to Groq | Yes | Whoever can open `server.key` |
 | Records leave the computer through the local AI | Loopback only, no proxy, no redirects, models on other servers refused | Yes | Ollama itself, or another program on its port, being malicious |
 | Compromised dependency | Lock file for npm, audits in CI | Audited | Python versions are ranges, not locked |
 

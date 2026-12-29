@@ -22,7 +22,10 @@ import psutil
 from .capabilities import ProbeError, is_elevated, powershell
 from .defender import defender
 from .firewall import firewall
+from .hardware import hardware
 from .listing import Item, Listing, text
+from .names import names
+from .neighbors import neighbors
 from .privacy import privacy
 from .security_log import security_log
 
@@ -248,6 +251,8 @@ class Collector:
     collect: Callable[[], Listing]
     every_seconds: int
     windows_only: bool = False
+    # Private, so it is read only while the owner has it switched on in the dashboard.
+    optional: bool = False
 
 
 COLLECTORS: dict[str, Collector] = {
@@ -260,6 +265,9 @@ COLLECTORS: dict[str, Collector] = {
     "defender": Collector(defender, 300, windows_only=True),
     "firewall": Collector(firewall, 900, windows_only=True),
     "privacy": Collector(privacy, 60, windows_only=True),
+    "hardware": Collector(hardware, 6 * 3600),
+    "names": Collector(names, 60, windows_only=True, optional=True),
+    "neighbors": Collector(neighbors, 300, optional=True),
 }
 
 

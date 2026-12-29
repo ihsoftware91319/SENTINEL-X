@@ -61,7 +61,7 @@ function Strip({ w, at, setAt }: { w: Wake; at: number | null; setAt: (t: number
   );
 }
 
-function Entry({ e, open, choose, devices }: { e: TimelineEntry; open: boolean; choose: () => void; devices: Device[] }) {
+export function Entry({ e, open, choose, devices }: { e: TimelineEntry; open: boolean; choose: () => void; devices: Device[] }) {
   const [Icon, tone] = LOOK[toneOf(e)], device = devices.find((d) => d.id === e.device_id);
   return (
     <li data-entry={e.id}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api, type Device, type Incident, type IncidentPage } from "@/lib/api";
 import { ago, dateTime, describeSubject, EVIDENCE_TEXT } from "@/lib/facts";
@@ -62,6 +63,7 @@ function IncidentRow({ i, device, owner, now }: { i: Incident; device: string; o
               </div>
             </>
           )}
+          <p className="mt-2 text-sm"><Link href={`/investigate?id=${i.id}`} aria-label={`Open the workspace: ${i.title}`} className="text-accent underline underline-offset-4">Open the workspace</Link></p>
           <ErrorNote error={act.error} />
         </div>
       </div>

@@ -34,6 +34,8 @@ WAIT = timedelta(days=7)
 CARRY_OUT = timedelta(hours=1)
 MAX_WAITING = 50
 MAX_SUGGESTED = 10
+# Cutting a computer off because of something older would come too late to help.
+FRESH = timedelta(days=1)
 
 S = ApprovalState
 
@@ -239,14 +241,50 @@ def _suggest(
     seen = _same(db, device.id, kind, target)
     if kind == ActionKind.FIREWALL_ON:
         seen = [r for r in seen if r.state != S.DONE]  # Someone turned it off again.
+    if kind == ActionKind.CUT_INTERNET:  # Each attack is a new reason.
+        over = ("undone", "declined", "expired", "failed")
+        seen = [r for r in seen if r.event_id == event_id or state_of(r, now) not in over]
     if seen or _waiting(db, device.id, now) >= MAX_SUGGESTED:
         return False
     if policy.refusal(db, device, kind, target, state.settings.port):
         return False
-    request(
+    row = request(
         db, state, device, kind, target, now, actor=SYSTEM, reason=reason, event_id=event_id
     )  # fmt: skip
+    if kind == ActionKind.BLOCK_ADDRESS and policy.enabled(db, policy.AUTO_ADDRESS):
+        if _automatic(db, device.id, now) < policy.MAX_AUTOMATIC:
+            decide(db, state, row, True, now, SYSTEM)
     return True
+
+
+def _automatic(db: Session, device_id: str, now: datetime) -> int:
+    """How many changes a policy approved for one computer in the last 24 hours."""
+    rows = db.scalars(
+        select(ApprovalRequest.id).where(
+            ApprovalRequest.device_id == device_id,
+            ApprovalRequest.decided_by == SYSTEM.label,
+            ApprovalRequest.decided_at > now - timedelta(days=1),
+        )
+    )
+    return len(rows.all())
+
+
+def _open(db: Session, device_id: str, rule: str) -> list[SecurityEvent]:
+    found = db.scalars(
+        select(SecurityEvent).where(
+            SecurityEvent.device_id == device_id,
+            SecurityEvent.state == EventState.OPEN,
+            SecurityEvent.rule == rule,
+        )
+    )
+    return list(found.all())
+
+
+def _ports(event: SecurityEvent) -> list[dict[str, Any]]:
+    ports = {int(s.rpartition(":")[2]) for s in event.seen}
+    return [
+        {"kind": ActionKind.BLOCK_PORT, "port": p, "protocol": "tcp"} for p in sorted(ports)
+    ]  # fmt: skip
 
 
 def suggest(db: Session, state: "AppState", device_id: str, now: datetime) -> bool:
@@ -263,16 +301,22 @@ def suggest(db: Session, state: "AppState", device_id: str, now: datetime) -> bo
                 reason = f"Windows reported that the firewall is off for {name} networks."
                 target = {"profile": name}
                 news |= _suggest(db, state, device, ActionKind.FIREWALL_ON, target, now, reason)
-    if policy.enabled(db, policy.SUGGEST_ADDRESS):
-        events = db.scalars(
-            select(SecurityEvent).where(
-                SecurityEvent.device_id == device_id,
-                SecurityEvent.state == EventState.OPEN,
-                SecurityEvent.level == ThreatLevel.MALICIOUS,
-                SecurityEvent.rule == "intel.listed",
-            )
-        )
-        for e in events.all():
+    if policy.enabled(db, policy.SUGGEST_CUT):
+        for e in _open(db, device_id, "files.scrambled"):
+            # The attack drill of the owner. The event itself still says what to do if it was not.
+            if e.last_at > now - FRESH and not e.title.startswith("Drill: "):
+                news |= _suggest(
+                    db, state, device, ActionKind.CUT_INTERNET, {}, now, e.title, e.id
+                )  # fmt: skip
+    if policy.enabled(db, policy.SUGGEST_PORT):
+        for e in _open(db, device_id, "network.open_service"):
+            for change in _ports(e):
+                kind, target = change["kind"], {k: v for k, v in change.items() if k != "kind"}
+                news |= _suggest(db, state, device, kind, target, now, e.title, e.id)
+    if policy.enabled(db, policy.SUGGEST_ADDRESS) or policy.enabled(db, policy.AUTO_ADDRESS):
+        for e in _open(db, device_id, "intel.listed"):
+            if e.level != ThreatLevel.MALICIOUS:
+                continue
             for a in incidents.addresses(e.subjects):
                 target = {"address": a}
                 news |= _suggest(
@@ -288,8 +332,9 @@ def offers(event: SecurityEvent) -> list[ChangeOffer]:
         for a in incidents.addresses(event.subjects)[:5]
     ]
     if event.rule == "network.open_service":
-        ports = {int(s.rpartition(":")[2]) for s in event.seen}
-        changes += [{"kind": ActionKind.BLOCK_PORT, "port": p, "protocol": "tcp"} for p in ports]
+        changes += _ports(event)
+    if event.rule == "files.scrambled":
+        changes.append({"kind": ActionKind.CUT_INTERNET})
     return [
         ChangeOffer.model_validate({"title": policy.title(c["kind"], c), "change": c})
         for c in changes

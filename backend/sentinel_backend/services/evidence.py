@@ -9,6 +9,7 @@ Names of files, programs, apps and accounts come from outside and can be chosen 
 
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -21,6 +22,7 @@ from sqlalchemy.orm import Session
 
 from ..config import Settings
 from ..models import (
+    AuditLog,
     CapabilityStatus,
     Device,
     DeviceChange,
@@ -374,6 +376,107 @@ def about_incident(db: Session, settings: Settings, incident: Incident) -> Evide
         ev.add("note", f"Note by the owner, {when(n.at)}: {clean(n.text, 400)}", evidence=None,
                device_id=incident.device_id, at=n.at)  # fmt: skip
     return ev
+
+
+_DECISIONS = {
+    "event.reviewed": "findings reviewed", "action.approved": "changes approved",
+    "action.declined": "changes declined", "action.done": "changes made",
+    "action.failed": "changes that failed",
+}  # fmt: skip
+
+
+def about_period(db: Session, settings: Settings, days: int, now: datetime) -> Evidence:
+    """What happened in the last days, next to the same number of days before them."""
+    span = timedelta(days=days)
+    start, before = now - span, now - 2 * span
+    ev = Evidence(f"Report on the last {days} days")
+    found = _active(db, settings)
+    names = {d.id: clean(d.name, 80) for d in found}
+    order = {level: i for i, level in enumerate(LEVELS)}
+    rows = list(
+        db.scalars(
+            select(SecurityEvent).where(
+                SecurityEvent.device_id.in_(names), SecurityEvent.first_at > before
+            )
+        )
+    )
+    new = [e for e in rows if e.first_at > start]
+    old = [e for e in rows if e.first_at <= start]
+
+    def said(events: list[SecurityEvent]) -> str:
+        counts = ", ".join(f"{sum(e.level == v for e in events)} {v}" for v in LEVELS)
+        return f"{len(events)} ({counts})"
+
+    waiting = [e for e in rows if e.state == EventState.OPEN]
+    ev.add(
+        "count",
+        f"This report covers {when(start)} to {when(now)}. Security events first seen in these "
+        f"{days} days: {said(new)}. In the {days} days before: {said(old)}. "
+        f"Still waiting for the owner's review: {len(waiting)}.",
+    )
+    fresh = sorted({e.title for e in new if e.rule not in {o.rule for o in old}})
+    if fresh:
+        ev.add(
+            "count",
+            f"Kinds of events that were not there in the {days} days before: "
+            + "; ".join(clean(t, 100) for t in fresh[:5]) + ".",
+        )  # fmt: skip
+    for d in found[:6]:
+        ev.add("device", _device(d), device_id=d.id, at=d.last_seen_at)
+        ev.add("count", _compared(db, d, names[d.id], start, before, days), device_id=d.id)
+    ev.left_out += len(found[6:])
+    actions = Counter(
+        db.scalars(
+            select(AuditLog.action).where(AuditLog.at > start, AuditLog.action.in_(_DECISIONS))
+        )
+    )
+    decided = [f"{actions[a]} {word}" for a, word in _DECISIONS.items() if actions[a]]
+    ev.add(
+        "count",
+        f"Decisions of the owner in these {days} days: {', '.join(decided) or 'none'}.",
+    )
+    serious = sorted(
+        new, key=lambda e: (e.state != EventState.OPEN, order[ThreatLevel(e.level)], -e.id)
+    )
+    for e in detection.describe(db, serious[:8]):
+        _add_event(ev, e, names[e.device_id])
+    ev.left_out += len(serious[8:])
+    for c in db.scalars(
+        select(DeviceChange)
+        .where(DeviceChange.device_id.in_(names), DeviceChange.at > start)
+        .order_by(DeviceChange.id.desc())
+        .limit(8)
+    ):
+        ev.add(
+            "change", _change(c, names[c.device_id]), evidence=c.evidence, device_id=c.device_id,
+            at=c.at,
+        )  # fmt: skip
+    return _finish(ev, db, found)
+
+
+def _compared(
+    db: Session, d: DeviceOut, name: str, start: datetime, before: datetime, days: int
+) -> str:
+    if d.platform == Platform.ANDROID:
+        return f"{name} is a phone. It sends findings, but no list of what changed on it."
+    rows = db.execute(
+        select(DeviceChange.kind, DeviceChange.at).where(
+            DeviceChange.device_id == d.id, DeviceChange.at > before
+        )
+    ).all()
+    new, old = (Counter(k for k, at in rows if (at > start) == newer) for newer in (True, False))
+    kinds = sorted(new.keys() | old.keys())
+    told = ", ".join(
+        f"{_THING.get(k, 'privacy setting')} changes {new[k]} (before: {old[k]})" for k in kinds
+    )
+    text = f"Changes on {name} in these {days} days, and in the {days} days before: "
+    text += f"{told or 'none in either period'}."
+    if d.enrolled_at > before:
+        text += (
+            f" {name} was added on {when(d.enrolled_at)}, so the period before cannot be compared "
+            "fully."
+        )
+    return text
 
 
 _COMMON = set(

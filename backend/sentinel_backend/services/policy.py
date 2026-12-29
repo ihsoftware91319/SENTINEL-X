@@ -3,7 +3,8 @@
 Every change passes `refusal` three times: when it is asked for, when the owner approves it and when
 the computer collects it. The agent then applies its own, stricter copy of these rules.
 
-No policy can approve a change. The optional ones only prepare a request for the owner.
+The optional policies prepare a request for the owner. Only one of them can also approve, for one
+kind of change that can be undone, and only after the owner turned it on with the password.
 """
 
 import re
@@ -24,7 +25,12 @@ from ..models import (
 
 Target = dict[str, Any]
 
-BLOCKS = {ActionKind.BLOCK_ADDRESS, ActionKind.BLOCK_PORT, ActionKind.BLOCK_PROGRAM}
+BLOCKS = {
+    ActionKind.BLOCK_ADDRESS,
+    ActionKind.BLOCK_PORT,
+    ActionKind.BLOCK_PROGRAM,
+    ActionKind.CUT_INTERNET,
+}
 
 # Windows gets its network address through these. A block would cut the computer off.
 _NEEDED_UDP = {67, 68, 546, 547}
@@ -36,9 +42,15 @@ class Policy:
     name: str
     about: str
     default: bool
+    # Makes the change without asking each time.
+    automatic: bool = False
 
 
 SUGGEST_ADDRESS, SUGGEST_FIREWALL = "suggest_address", "suggest_firewall"
+SUGGEST_CUT, SUGGEST_PORT = "suggest_cut", "suggest_port"
+AUTO_ADDRESS = "auto_address"
+# A wrong list must not be able to block half the internet before anyone looks.
+MAX_AUTOMATIC = 10  # In 24 hours, for one computer.
 POLICIES = {
     SUGGEST_ADDRESS: Policy(
         "Suggest blocking known malicious addresses",
@@ -50,6 +62,26 @@ POLICIES = {
         "Suggest turning Windows Firewall back on",
         "When the firewall is off for a type of network, turning it on is prepared.",
         True,
+    ),
+    SUGGEST_CUT: Policy(
+        "Suggest cutting off the internet when files are being made unreadable",
+        "When many files in your watched folders turn into unreadable data, as ransomware does it, "
+        "cutting that computer off the internet is prepared.",
+        True,
+    ),
+    SUGGEST_PORT: Policy(
+        "Suggest closing ports that other devices can reach",
+        "When a service that attackers often try, such as Remote Desktop, can be reached from "
+        "other devices, blocking its port is prepared.",
+        False,
+    ),
+    AUTO_ADDRESS: Policy(
+        "Block known malicious addresses without asking",
+        "When a threat database you turned on lists an address as malicious and your computer was "
+        f"in contact with it, it is blocked at once, at most {MAX_AUTOMATIC} a day. You see each "
+        "one here and can undo it. A database can be wrong, and then a website stops working.",
+        False,
+        automatic=True,
     ),
 }
 
@@ -96,6 +128,8 @@ def title(kind: str, target: Target) -> str:
             return f"Keep {target['path'].rsplit(chr(92), 1)[-1]} off the network"
         case ActionKind.FIREWALL_ON:
             return f"Turn on the firewall for {target['profile']} networks"
+        case ActionKind.CUT_INTERNET:
+            return "Cut this computer off the internet"
         case _:
             return f"Undo: {target['title']}"
 
@@ -135,6 +169,16 @@ def effects(kind: str, target: Target) -> list[str]:
                 "A program that other devices connect to may stop working until Windows allows it.",
                 "SENTINEL X cannot turn the firewall off. If you ever need that, use Windows "
                 "Security.",
+            ]
+        case ActionKind.CUT_INTERNET:
+            return [
+                "Adds two rules to Windows Firewall, so nothing on this computer can reach the "
+                "internet or be reached from it. Websites, mail, calls and cloud storage stop.",
+                "Your home network keeps working, so your phone can still reach SENTINEL X. A "
+                "harmful program could still reach other devices at home.",
+                "It does not remove a harmful program and does not stop it from changing files.",
+                "The AI on the internet and the threat databases cannot answer meanwhile.",
+                "You can undo this here, also without the internet.",
             ]
         case _:
             return ["Removes the rules that SENTINEL X added for this. No other rule is touched."]

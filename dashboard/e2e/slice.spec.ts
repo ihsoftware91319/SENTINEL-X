@@ -3,7 +3,7 @@
  * machine, real browser. Only the threat databases and the AI on the internet, Ollama (backend.py) and a second computer for the firewall screens (windows.py) are stand-ins. Build the dashboard first (npm run build).
  */
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:net";
 import { tmpdir } from "node:os";
@@ -21,6 +21,16 @@ let backend: ChildProcess, agent: ChildProcess | undefined, windows: ChildProces
 let database: Server;
 let dir: string, base: string, token: string;
 const agentEnv = () => ({ ...process.env, SENTINEL_AGENT_DIR: join(dir, "agent") });
+
+/** What an authenticator app shows for this setup key, some half minutes from now. */
+const codeOf = (key: string, ahead = 0) => {
+  const bits = [...key.replace(/\s/g, "")].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+  const secret = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + ahead));
+  const mac = createHmac("sha1", secret).update(time).digest();
+  return String((mac.readUInt32BE(mac.at(-1)! & 15) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+};
 
 const freePort = () =>
   new Promise<number>((done) => {
@@ -285,9 +295,10 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
 
     await page.goto(`${base}/m/automation`);
     await expect(page.getByRole("heading", { name: "Undo: Block 93.184.216.34" })).toBeVisible();
+    await shot(page, "22-automation");
+    await page.getByRole("link", { name: "Policy Editor", exact: true }).last().click();
     await page.getByRole("button", { name: "Turn off: Suggest turning Windows Firewall back on" }).click();
     await expect(page.getByRole("button", { name: "Turn on: Suggest turning Windows Firewall back on" })).toBeVisible();
-    await shot(page, "22-automation");
   });
 
   await test.step("the radar draws who each program talks to, and marks the address of an open event", async () => {
@@ -340,6 +351,31 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(page.getByRole("list", { name: "Devices" }).getByRole("link")).toHaveCount(3);
     await expect(page.getByRole("region", { name: "AI recommendations" })).toContainText("Ollama is not running on this computer. Everything else works without it.");
     await shot(page, "27-command-center");
+  });
+
+  await test.step("posture, capabilities, programs, sensors and biometrics put the reports together", async () => {
+    await page.goto(`${base}/posture`);
+    await expect(page.getByRole("region", { name: "In one sentence" })).toContainText(/protections? (is|are) off that should be on/);
+    const phone = page.getByRole("region", { name: "Stand-in phone" });
+    await expect(phone.getByText("Screen lock", { exact: true })).toBeVisible();
+    await expect(page.getByText("With it, a stolen password is not enough to get in.")).toBeVisible();
+    await shot(page, "78-posture");
+    await page.goto(`${base}/devices`);
+    await page.getByRole("button", { name: "Available", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Capability matrix" }).last().getByRole("rowheader").first()).toBeVisible();
+    await shot(page, "79-capabilities");
+    await page.goto(`${base}/m/apps`);
+    const pc = page.getByRole("region", { name: "Stand-in PC", exact: true });
+    await pc.getByRole("button", { name: /^Connected \(/ }).click();
+    await expect(pc.getByRole("list", { name: "Running programs" }).getByText(/^Connected to /).first()).toBeVisible();
+    await expect(page.getByText("The list of apps stays on the phone")).toBeVisible();
+    await shot(page, "80-programs");
+    await page.goto(`${base}/m/sensors`);
+    await expect(page.getByRole("list", { name: "Weight of each sign" }).getByRole("listitem")).toHaveCount(4);
+    await shot(page, "81-signals");
+    await page.goto(`${base}/m/biometric`);
+    await expect(page.getByText("No fingerprint, face or voice is ever read, stored or sent.")).toBeVisible();
+    await shot(page, "82-biometrics");
   });
 
   await test.step("flying in, asking, and flying out again", async () => {
@@ -630,19 +666,138 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await bar.getByRole("button", { name: "Close" }).click();
   });
 
+  await test.step("an incident has a workspace, and the AI writes a report that can be saved", async () => {
+    await page.goto(`${base}/m/threats`);
+    await page.getByRole("button", { name: /^Incidents \(\d+\)$/ }).click();
+    await page.getByRole("listitem").filter({ hasText: "You started this incident." }).getByRole("link", { name: /^Open the workspace/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: /^Port \d+ is open/ })).toBeVisible();
+    const notes = page.getByRole("list", { name: "Notes" }), near = page.getByRole("region", { name: "Around the incident" });
+    await expect(notes).toContainText("Opened by the browser test");
+    await near.getByRole("button", { name: /^A device was enrolled: E2E machine/ }).click();
+    await near.getByRole("button", { name: "Keep it in this incident" }).click();
+    await expect(notes).toContainText(/Kept from .*: A device was enrolled: E2E machine/);
+    await expect(near.getByText("Kept in your notes.")).toBeVisible();
+    await page.getByRole("button", { name: "Explain this incident" }).click();
+    await expect(page.getByText("A program on this computer accepts connections from other devices.").first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Explain this incident" })).toBeEnabled({ timeout: 30_000 });
+    await shot(page, "68-workspace");
+    const evidence = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save the evidence as a file" }).click();
+    expect((await evidence).suggestedFilename()).toMatch(/evidence.*\.json$/);
+
+    await page.goto(`${base}/m/reports`);
+    await page.getByRole("button", { name: "Write about the last 7 days" }).click();
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save as a file: Report on the last 7 days" }).click({ timeout: 30_000 });
+    await shot(page, "69-ai-report");
+    const written = join(dir, "ai-report.html");
+    await (await file).saveAs(written);
+    const alone = await page.context().newPage();
+    alone.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+    await alone.goto(pathToFileURL(written).href);
+    await expect(alone.getByRole("heading", { name: "The records behind it" })).toBeVisible();
+    await expect(alone.getByText(/An AI can be wrong/)).toBeVisible();
+    await shot(alone, "70-ai-report-file");
+    await alone.close();
+  });
+
+  await test.step("an emergency cuts a computer off, and a leaked password is found", async () => {
+    await page.goto(`${base}/emergency`);
+    await expect(page.getByText("No computer is cut off")).toBeVisible();
+    await page.getByRole("button", { name: "Cut off Stand-in PC" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Your home network keeps working");
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await shot(page, "71-emergency");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByRole("heading", { name: "Cut off right now" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(/In place, seen in Windows' own list/)).toBeVisible({ timeout: 30_000 });
+    await shot(page, "72-cut-off");
+    await page.getByRole("button", { name: "Undo: Cut this computer off the internet" }).click();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText("No computer is cut off")).toBeVisible({ timeout: 30_000 });
+
+    await page.goto(`${base}/leaks`);
+    const candidate = page.getByLabel("Password to check"), asked: string[] = [];
+    page.on("request", (r) => { if (r.url().endsWith("/leaks/passwords")) asked.push(r.postData() ?? ""); });
+    await candidate.fill("password");
+    await page.getByRole("button", { name: "Check this password" }).click();
+    await expect(page.getByText("This password has leaked, 12 times.")).toBeVisible();
+    await expect(candidate).toHaveValue("");
+    expect(asked).toEqual(['{"prefix":"5BAA6"}']);
+    await shot(page, "73-leaks");
+    await candidate.fill("nobody leaked this one");
+    await page.getByRole("button", { name: "Check this password" }).click();
+    await expect(page.getByText("This password is in no leak that Pwned Passwords knows.")).toBeVisible();
+
+    await page.goto(`${base}/policies`);
+    await page.getByRole("button", { name: "Turn on: Block known malicious addresses without asking" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByRole("dialog"), "it takes the password").toBeVisible();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("dialog").getByRole("button", { name: "Turn on" }).click();
+    await expect(page.getByRole("button", { name: "Turn off: Block known malicious addresses without asking" })).toBeVisible();
+    await shot(page, "74-policies");
+    await page.getByRole("button", { name: "Turn off: Block known malicious addresses without asking" }).click();
+    await expect(page.getByRole("button", { name: "Turn on: Block known malicious addresses without asking" })).toBeVisible();
+
+    await page.goto(`${base}/integrations`);
+    await expect(page.getByRole("heading", { name: "Pwned Passwords" })).toBeVisible();
+    await shot(page, "75-integrations");
+  });
+
   await test.step("every navigation entry opens a page", async () => {
     const links = page.getByRole("navigation", { name: "Main" }).getByRole("link"), menu = page.getByRole("button", { name: "All rooms" });
     await menu.click();
-    expect(await links.count()).toBe(25);
+    expect(await links.count()).toBe(38);
     await shot(page, "07-rooms");
     await page.getByRole("button", { name: "Close" }).click();
-    for (let n = 0; n < 25; n++) {
+    for (let n = 0; n < 38; n++) {
       await menu.click();
       const link = links.nth(n), name = (await link.innerText()).split("\n")[0]!;
       await link.click();
       await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-      if (["Smartwatch Integration", "Device Intelligence", "Settings"].includes(name)) await shot(page, `06-${name}`);
+      if (["Smartwatch Integration", "Settings"].includes(name)) await shot(page, `06-${name}`);
     }
+  });
+
+  await test.step("notices, live activity, search and diagnostics show what was recorded", async () => {
+    await page.goto(base);
+    await page.getByRole("button", { name: /^Notices/ }).click();
+    const notices = page.getByRole("dialog", { name: "Notices" });
+    await expect(notices.getByRole("link").first()).toBeVisible();
+    await shot(page, "60-notices");
+    await notices.getByRole("button", { name: "Close" }).click();
+    // Looking takes the count away. What arrives a moment later, such as a device that fell silent, is new again.
+    await expect(async () => {
+      const bell = page.getByRole("button", { name: /^Notices/ });
+      if ((await bell.getAttribute("aria-label")) !== "Notices") {
+        await bell.click();
+        await notices.getByRole("button", { name: "Close" }).click();
+      }
+      await expect(page.getByRole("button", { name: "Notices", exact: true })).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 40_000 });
+
+    await page.goto(`${base}/activity`);
+    await expect(page.getByRole("list", { name: "Earlier" }).getByRole("button").first()).toBeVisible();
+    await shot(page, "61-activity");
+
+    await page.keyboard.press("/");
+    const bar = page.getByRole("dialog", { name: "Ask or find anything" });
+    await bar.getByLabel("Your question").fill("enroll");
+    await bar.getByRole("button", { name: /in everything that was recorded/ }).click();
+    await expect(page.getByLabel("Words to look for")).toHaveValue("enroll");
+    await expect(page.getByRole("list", { name: "Audit log" }).getByText("Device enroll").first()).toBeVisible();
+    await shot(page, "62-search");
+    await page.getByLabel("Words to look for").fill("no such thing anywhere");
+    await expect(page.getByText("Nothing recorded holds “no such thing anywhere”")).toBeVisible();
+
+    await page.goto(`${base}/diagnostics`);
+    const own = page.getByRole("list", { name: "This computer" });
+    await expect(own.getByText("It can be read completely and is not damaged.")).toBeVisible();
+    await expect(own.getByText(/entries are there and unchanged/)).toBeVisible();
+    await expect(page.getByRole("list", { name: "E2E machine" }).getByText("Reports", { exact: true })).toBeVisible();
+    await shot(page, "63-diagnostics");
   });
 
   await test.step("every landmark leads to its rooms", async () => {
@@ -827,6 +982,41 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await expect(run(join(bin, "sentinel-agent"), ["run", "--once"], { env: agentEnv() })).rejects.toThrow(/revoked/);
   });
 
+  // After the revocation, so that only the stand-in looks for devices, and it asks nobody.
+  await test.step("private lists are off, and show names, devices at home and hardware once wanted", async () => {
+    await page.goto(`${base}/names`);
+    await expect(page.getByText("The list of names is off")).toBeVisible();
+    await page.getByRole("button", { name: "Turn on", exact: true }).click();
+    const asked = page.getByRole("row", { name: /search\.example/ });
+    await expect(asked.getByText("browser.exe")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText("No such name")).toBeVisible();
+    await shot(page, "64-names");
+
+    await page.goto(`${base}/home`);
+    await page.getByRole("button", { name: "Turn on", exact: true }).click();
+    const list = page.getByRole("list", { name: "Devices on Stand-in Wi-Fi" });
+    await expect(list.getByText("Your router")).toBeVisible({ timeout: 40_000 });
+    await page.getByRole("button", { name: "Name Device without a name, 192.168.1.20" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Test phone");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(list.getByText("Test phone")).toBeVisible();
+    await expect(list.getByText("Named by you")).toBeVisible();
+    await shot(page, "65-home");
+    await page.getByRole("button", { name: "Turn off and delete" }).click();
+    await expect(page.getByText("Looking for devices is off")).toBeVisible();
+    await expect(list).toBeHidden();
+
+    await page.goto(`${base}/hardware`);
+    await expect(page.getByRole("list", { name: "Disks" }).getByText("512 GB, SSD, SATA, Windows says: healthy")).toBeVisible();
+    await shot(page, "66-hardware");
+
+    await page.goto(`${base}/traffic`);
+    await expect(page.getByRole("heading", { name: "Received" })).toBeVisible();
+    await page.getByText("Every hour as a table").click();
+    await expect(page.getByRole("table").getByRole("row").nth(1)).toBeVisible();
+    await shot(page, "67-traffic");
+  });
+
   await test.step("audit log verifies", async () => {
     await page.goto(`${base}/audit`);
     await page.getByRole("button", { name: "Verify log" }).click();
@@ -844,6 +1034,42 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  });
+
+  await test.step("a second step at sign-in asks for the code of the phone", async () => {
+    await page.goto(`${base}/settings`);
+    const panel = page.getByRole("region", { name: "Second step at sign-in" });
+    await panel.getByRole("button", { name: "Turn on" }).click();
+    await page.getByLabel("Your password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("img", { name: /^Square code/ })).toBeVisible();
+    await shot(page, "76-second-step");
+    await page.getByText("I cannot scan it").click();
+    const key = await page.getByRole("dialog").locator("p.font-mono").innerText();
+    await page.getByLabel("The six digits the app shows now").fill(codeOf(key));
+    await page.getByRole("button", { name: "Turn on" }).last().click();
+    await expect(page.getByRole("list", { name: "Spare codes" }).getByRole("listitem")).toHaveCount(8);
+    await page.getByRole("button", { name: "I wrote them down" }).click();
+    await expect(panel.getByText("On. 8 of 8 spare codes are left.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.getByLabel("Username").fill("owner");
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Code from your authenticator app").fill("000000");
+    await shot(page, "77-code");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText(/That code is not correct/)).toBeVisible();
+    await page.getByLabel("Code from your authenticator app").fill(codeOf(key, 1));
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: "Command Center" })).toBeVisible();
+  });
+
+  await test.step("nothing of it can be read from the disk", async () => {
+    const files = readdirSync(join(dir, "data")).filter((f) => f.startsWith("sentinel.db"));
+    expect(files.length).toBeGreaterThan(0);
+    const bytes = Buffer.concat(files.map((f) => readFileSync(join(dir, "data", f))));
+    for (const text of ["SQLite format", "Stand-in PC", "free-game.exe"]) expect(bytes.includes(text), text).toBe(false);
   });
 
   // Wrong passwords, wrong keys, private addresses and asking an AI that is not there are refused on purpose.

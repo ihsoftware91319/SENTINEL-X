@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentinel-backend"
-version = "0.22.0"
+version = "0.28.0"
 description = "SENTINEL X central backend"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.9", "pip-audit>=2.7"]
+dev = ["pytest>=9", "ruff>=0.9", "pip-audit>=2.7"]
 
 [project.scripts]
 sentinel-backend = "sentinel_backend.cli:main"
@@ -47,3 +47,6 @@ ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A test that hangs says where, and ends the run instead of the whole job running out of time.
+faulthandler_timeout = 300
+faulthandler_exit_on_timeout = true

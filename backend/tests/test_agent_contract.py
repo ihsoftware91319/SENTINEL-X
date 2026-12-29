@@ -47,6 +47,9 @@ def test_agent_end_to_end(owner, agent):
     # Whatever this machine really runs must pass the server's own rules.
     for kind in inventory.COLLECTORS:
         inv = owner.get(f"{API}/devices/{device_id}/inventory/{kind}").json()
+        if inventory.COLLECTORS[kind].optional:
+            assert inv is None  # Never read before the owner wants it.
+            continue
         if kind in ("security_log", "defender", "privacy"):
             continue  # Can be empty, and may need administrator rights.
         windows_only = inventory.COLLECTORS[kind].windows_only and sys.platform != "win32"

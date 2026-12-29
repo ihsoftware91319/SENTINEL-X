@@ -1,5 +1,78 @@
 # Changelog
 
+## 0.28.0 (unreleased)
+
+The screens that were still missing.
+
+- Security Posture, under Threats: which protections are on, which are off, and what to do about each, for every device and for
+  SENTINEL X itself. In words, without a score.
+- Application Intelligence, under Programs: each running program once, with who it talks to, whether it starts by itself and whether it
+  used the camera or microphone. What was installed, updated or removed stands below.
+- Capability Center, under Devices: what you can still allow, and what a device can never do.
+- Sensor Fusion Studio, under You: what each sensor of the phone can tell, and how the signs add up.
+- Biometric Security Center, under You: what your devices report, and what no program ever gets.
+- `scripts/measure.py` measures how fast it answers with 90 days of records, and whether its memory grows.
+
+## 0.27.0 (unreleased)
+
+Stronger locks. Update with "Update SENTINEL X" in the Start menu. The first start takes a little longer, because it encrypts what is there.
+
+- The database of the server and the history on the computer are encrypted. A copy of those files is unreadable without its key, and
+  Windows opens the key only for your account on that computer. Malware that runs as you can still read them.
+- A second step at sign-in, under Settings, off at first: after the password, a code from an authenticator app on your phone.
+  Eight spare codes open the door without the phone. If both are lost, `reset-password` on the computer itself turns it off.
+- "Update SENTINEL X" installs a new version only if GitHub signed it, and otherwise changes nothing.
+- Diagnostics tells whether the database is encrypted.
+
+## 0.26.0 (unreleased)
+
+What to do when something is wrong. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+
+- Emergency, under Firewall: what to do first, in order. One button cuts a computer off the internet while your home network keeps
+  working, after your password, and can be undone at any time. It needs the agent to run as administrator. Another button signs out
+  every other browser.
+- When many files are being made unreadable, that cut is now prepared by itself and waits for your decision.
+- Leak Check, under You: whether a password was stolen from some website. The password stays in the browser. Only 5 of the 40
+  characters of its fingerprint go out, to Pwned Passwords, and nothing about the check is stored.
+- Policy Editor, under Analyst: five rules for what may be prepared or done. One of them, off at first, blocks addresses that a threat
+  database lists as malicious without asking each time. Turning it on takes your password, it stops at 10 a day, and each block can be undone.
+- Integrations, under Devices: every outside service, whether it is on, and what it gets to see.
+
+## 0.25.0 (unreleased)
+
+A workspace for one incident, and reports in the AI's words.
+
+- Investigation Workspace, under Threats: an incident with its evidence, what else happened on that device around then, your notes, and
+  what the AI makes of it. Anything around it can be kept in the notes, and all of it saved as an evidence file.
+- Under Reports, the AI can write about the last 7 or 30 days and compare them with the time before. Each statement names the records
+  behind it, and those are printed below. What has no support in them is left out.
+- Such a report can be saved as one file, like the other reports.
+
+## 0.24.0 (unreleased)
+
+The network around your laptop, and what the laptop is made of. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+
+- Traffic Inspector, under Network: data received and sent in each hour, for every device. It is not split by program, because Windows
+  gives that only with a driver or administrator rights.
+- DNS Intelligence, under Network: the names Windows remembers having looked up, and programs connected to those addresses now. Off until
+  you turn it on. Only the newest list is kept, and turning it off deletes it.
+- Network Discovery, under Network: devices on your home network. After a first day of learning, new ones ring the bell until you name them.
+  Off until you turn it on, and never on a network that Windows treats as public. One empty packet to each address, no ports are tried.
+- Hardware Intelligence, under Devices, and on each computer's own page: processor, memory, disks with their health, network adapters,
+  Secure Boot and the security chip. Serial numbers and hardware addresses are not read.
+
+## 0.23.0 (unreleased)
+
+Finding your way: search, notices, live activity and diagnostics. Update with "Update SENTINEL X" in the Start menu or `bash scripts/setup.sh`.
+
+- Search, under Analyst and in the bar that Ctrl and K opens: finds words in findings, your notes, the lists of your computers, changes,
+  connections, decisions and the audit log. Nothing leaves the computer, and what you look for is not written to a log.
+- A bell at the top holds what needs you: findings, decisions that wait, changes that failed, devices that fell silent and refused
+  sign-ins. New ones are counted until you look. Looking does not mark a finding as dealt with.
+- Live Activity, under Threats: what is recorded, as it arrives.
+- Diagnostics, under Devices: whether SENTINEL X itself works, from the database and the audit log to the reports of each device. What
+  could not be checked is never called fine.
+
 ## 0.22.0 (unreleased)
 
 An encrypted vault in the phone app. Install the new app over the old one: everything it knows stays. Update the computer too, because

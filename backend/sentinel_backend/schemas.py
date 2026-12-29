@@ -9,6 +9,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    IPvAnyAddress,
     StringConstraints,
     field_validator,
     model_validator,
@@ -59,9 +60,34 @@ class SetupIn(In):
     password: NewPassword
 
 
+Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=6, max_length=20)]
+
+
 class LoginIn(In):
     username: Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
     password: Password
+    # Only with the second step on: from the app, or a spare one.
+    code: Code | None = None
+
+
+class SecondStepOut(Out):
+    enabled: bool
+    spare_codes_left: int
+
+
+class SecondStepStartOut(Out):
+    """Not on yet. It is once a code from the app proves that the app has the secret."""
+
+    secret: str
+    link: str
+
+
+class CodeIn(In):
+    code: Code
+
+
+class SpareCodesOut(Out):
+    spare_codes: list[str]
 
 
 class PasswordChangeIn(In):
@@ -144,6 +170,8 @@ class HeartbeatAck(Out):
     # Whether to ask for approved changes.
     actions_waiting: bool
     server_key: str
+    # Private lists the owner switched on. The agent reads no other private list.
+    optional_lists: list[InventoryKind]
 
 
 class CapabilityIn(In):
@@ -298,6 +326,33 @@ class PrivacyItem(Item):
     first_use_at: AwareDatetime | None
 
 
+class NameItem(Item):
+    """A name this computer looked up, as long as Windows remembers it."""
+
+    name: Label
+    exists: bool
+    addresses: Line | None
+
+
+class NeighborItem(Item):
+    """A device that answered on the home network."""
+
+    mac: Annotated[str, StringConstraints(pattern=r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")]
+    address: IPvAnyAddress
+    name: Label | None
+    router: bool
+    made_up: bool
+    network: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class HardwareItem(Item):
+    group: Literal["processor", "memory", "graphics", "disk", "network", "system", "security"]
+    name: Label
+    value: Line
+    # Null when it is neither.
+    good: bool | None
+
+
 KindT = TypeVar("KindT")
 ItemT = TypeVar("ItemT", bound=Item)
 
@@ -332,7 +387,10 @@ InventoryIn = Annotated[
     | _InventoryIn[Literal[InventoryKind.SECURITY_LOG], SecurityLogItem]
     | _InventoryIn[Literal[InventoryKind.DEFENDER], DefenderItem]
     | _InventoryIn[Literal[InventoryKind.FIREWALL], FirewallItem]
-    | _InventoryIn[Literal[InventoryKind.PRIVACY], PrivacyItem],
+    | _InventoryIn[Literal[InventoryKind.PRIVACY], PrivacyItem]
+    | _InventoryIn[Literal[InventoryKind.NAMES], NameItem]
+    | _InventoryIn[Literal[InventoryKind.NEIGHBORS], NeighborItem]
+    | _InventoryIn[Literal[InventoryKind.HARDWARE], HardwareItem],
     Field(discriminator="kind"),
 ]
 
@@ -499,9 +557,14 @@ class FirewallOn(In):
     profile: Literal["Domain", "Private", "Public"]
 
 
+class CutInternet(In):
+    kind: Literal[ActionKind.CUT_INTERNET]
+
+
 # UNBLOCK is missing on purpose: it exists only as the undo of an earlier block.
 Change = Annotated[
-    BlockAddress | BlockPort | BlockProgram | FirewallOn, Field(discriminator="kind")
+    BlockAddress | BlockPort | BlockProgram | FirewallOn | CutInternet,
+    Field(discriminator="kind"),
 ]
 
 
@@ -562,10 +625,25 @@ class PolicyOut(Out):
     name: str
     about: str
     enabled: bool
+    # True when it makes changes by itself, so that turning it on takes the password.
+    automatic: bool
 
 
 class PolicyIn(In):
     enabled: bool
+    password: Password | None = None
+
+
+class LeakIn(In):
+    """The first 5 of 40 characters of a password's SHA-1 fingerprint, made in the browser."""
+
+    prefix: Annotated[str, StringConstraints(pattern=r"^[0-9A-F]{5}$")]
+
+
+class LeakOut(Out):
+    """Every leaked fingerprint with that beginning: the rest of it, and how often it leaked."""
+
+    found: dict[str, int]
 
 
 class ChangeOffer(Out):
@@ -726,7 +804,8 @@ class DeviceRenameIn(In):
 
 
 class AskIn(In):
-    subject: Literal["question", "event", "incident"]
+    subject: Literal["question", "event", "incident", "report"]
+    # For a report, how many days it covers.
     subject_id: Annotated[int, Field(ge=1, lt=2**31)] | None = None
     question: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
@@ -739,6 +818,8 @@ class AskIn(In):
         wants_id = self.subject != "question"
         if (self.subject_id is not None) != wants_id or (self.question is not None) == wants_id:
             raise ValueError("send a question, or the id of an event or incident")
+        if self.subject == "report" and self.subject_id not in (7, 30):
+            raise ValueError("a report covers 7 or 30 days")
         return self
 
 
@@ -783,7 +864,7 @@ class AnswerOut(Out):
     id: int
     asked_at: datetime
     asked_by: str
-    subject: Literal["question", "event", "incident"]
+    subject: Literal["question", "event", "incident", "report"]
     subject_id: int | None
     title: str
     model: str
@@ -890,6 +971,81 @@ class TimelineOut(Out):
     silences_from: datetime
 
 
+class SearchIn(In):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=200)]
+
+
+class SearchHit(Out):
+    kind: Literal["found", "note", "item", "changed", "connected", "decided", "log"]
+    # Of the record it comes from. For a note, the incident.
+    id: str
+    title: str
+    detail: str
+    at: datetime | None
+    device_id: str | None = None
+    level: ThreatLevel | None = None
+    evidence: EvidenceClass | None = None
+    # Which list it is in, for things and changes.
+    list: InventoryKind | None = None
+    # How many records look the same.
+    count: int = 1
+
+
+class SearchGroup(Out):
+    kind: Literal["found", "note", "item", "changed", "connected", "decided", "log"]
+    total: int
+    # The newest ones.
+    hits: list[SearchHit]
+
+
+class SearchOut(Out):
+    groups: list[SearchGroup]
+    # More is recorded than was looked at.
+    truncated: bool
+
+
+class Notice(Out):
+    id: str
+    kind: Literal["found", "decision", "failed", "silent", "sign_in", "arrived"]
+    at: datetime
+    title: str
+    detail: str
+    device_id: str | None = None
+    level: ThreatLevel | None = None
+    event_id: int | None = None
+    new: bool = False
+
+
+class NoticesOut(Out):
+    items: list[Notice]
+    new: int
+    # Send this back to say that you have seen them.
+    as_of: datetime
+
+
+class SeenIn(In):
+    as_of: AwareDatetime
+
+
+class DiagnosticCheck(Out):
+    name: str
+    state: Literal["ok", "warn", "bad", "unknown"]
+    text: str
+    # What to do, if something is wrong.
+    advice: str = ""
+
+
+class DeviceDiagnostics(Out):
+    device_id: str
+    checks: list[DiagnosticCheck]
+
+
+class DiagnosticsOut(Out):
+    at: datetime
+    server: list[DiagnosticCheck]
+    devices: list[DeviceDiagnostics]
+
+
 class PeriodIn(In):
     start: AwareDatetime
     end: AwareDatetime
@@ -976,6 +1132,57 @@ class SystemOut(Out):
     event_retention_days: int
     session_idle_minutes: int
     session_absolute_hours: int
+
+
+# --- Network -------------------------------------------------------------------------------
+
+
+class TrafficHour(Out):
+    at: datetime
+    received: int
+    sent: int
+
+
+class TrafficOut(Out):
+    since: datetime
+    # False means no report in this period had the counters.
+    measured: bool
+    restarts: int
+    # Moved while no report came, so it is not known in which hour.
+    unplaced_received: int
+    unplaced_sent: int
+    hours: list[TrafficHour]
+
+
+class OptionIn(In):
+    enabled: bool
+
+
+class OptionsOut(Out):
+    names: bool
+    neighbors: bool
+
+
+class HomeDeviceIn(In):
+    label: Name
+
+
+class HomeDeviceOut(Out):
+    id: int
+    network: str
+    mac: str
+    address: str
+    name: str | None
+    label: str | None
+    router: bool
+    made_up: bool
+    state: Literal["first", "new", "known"]
+    first_at: datetime
+    last_at: datetime
+
+
+class HomeNetworkOut(Out):
+    items: list[HomeDeviceOut]
 
 
 # --- Vault ---------------------------------------------------------------------------------

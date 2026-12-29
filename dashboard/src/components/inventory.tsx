@@ -12,6 +12,7 @@ import { Button, Empty, ErrorNote, Facts, Loading, Panel } from "./ui";
 const MAX_ROWS = 200;
 const KIND: Record<InventoryKind, string> = {
   processes: "Processes", connections: "Connections", services: "Services", startup: "Startup and tasks", software: "Software", security_log: "Sign-ins and accounts", defender: "Defender detections", firewall: "Firewall rules", privacy: "Camera, microphone and location",
+  names: "Names looked up", neighbors: "Devices on the home network", hardware: "Hardware",
 };
 
 type Column = [title: string, cell: (i: Item, now: number) => ReactNode];
@@ -85,6 +86,9 @@ const COLUMNS: Record<InventoryKind, Column[]> = {
     ["Program", (i) => i.name], ["Used", (i) => i.resource], ["Access", (i) => text(i.access)],
     ["Latest use", (i, now) => (i.last_start === null ? "None recorded" : ago(String(i.last_start), now))], ["File", (i) => path(i.path)],
   ],
+  names: [["Name", (i) => i.name], ["Found", (i) => (i.exists ? "Yes" : "No such name")], ["Addresses", (i) => text(i.addresses)]],
+  neighbors: [["Device", (i) => i.name ?? i.address], ["Address", (i) => i.address], ["Hardware address", (i) => i.mac]],
+  hardware: [["Part", (i) => i.name], ["Details", (i) => i.value]],
   software: [
     ["Program", (i) => i.name], ["Version", (i) => (i.version ? i.version : <span className="text-faint">Not stated</span>)],
     ["Publisher", (i) => (i.publisher ? i.publisher : <span className="text-faint">Not stated</span>)],

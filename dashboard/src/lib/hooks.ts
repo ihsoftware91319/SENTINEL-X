@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, type Actions, type Catalog, type Detection, type Device, type EventPage, type User } from "./api";
+import { api, type Actions, type Catalog, type Detection, type Device, type EventPage, type Notices, type User } from "./api";
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => api<User>("/auth/me") });
 
@@ -19,6 +19,9 @@ export const useOpenEvents = () =>
 
 export const useActions = () =>
   useQuery({ queryKey: ["actions"], queryFn: () => api<Actions>("/actions"), refetchInterval: 20_000 });
+
+export const useNotices = () =>
+  useQuery({ queryKey: ["notices"], queryFn: () => api<Notices>("/notices"), refetchInterval: 60_000 });
 
 export const useCatalog = () =>
   useQuery({ queryKey: ["catalog"], queryFn: () => api<Catalog>("/catalog"), staleTime: Infinity });
@@ -50,6 +53,9 @@ export function useLive(enabled: boolean): boolean {
         if (topic === "inventory") {
           void client.invalidateQueries({ queryKey: ["inventory"] });
           void client.invalidateQueries({ queryKey: ["changes"] });
+          void client.invalidateQueries({ queryKey: ["home"] });
+          void client.invalidateQueries({ queryKey: ["notices"] });
+          void client.invalidateQueries({ queryKey: ["activity"] });
           return;
         }
         if (topic === "intel") {
@@ -63,6 +69,11 @@ export function useLive(enabled: boolean): boolean {
         }
         if (topic === "vault") void client.invalidateQueries({ queryKey: ["vault"] });
         if (topic === "events") void client.invalidateQueries({ queryKey: ["events"] });
+        // A report every few seconds changes neither of these two.
+        if (topic !== "devices") {
+          void client.invalidateQueries({ queryKey: ["notices"] });
+          void client.invalidateQueries({ queryKey: ["activity"] });
+        }
         void client.invalidateQueries({ queryKey: ["audit"] });
       };
       socket.onclose = () => {

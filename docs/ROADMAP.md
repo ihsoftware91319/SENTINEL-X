@@ -124,6 +124,31 @@
 
 - [x] An encrypted vault on the phone, which needs no laptop, and whose saved copy the laptop can open
 
+## Done in 0.23.0 (computer only)
+
+- [x] Search in everything that is recorded, notices, live activity, and diagnostics of SENTINEL X itself
+
+## Done in 0.24.0 (computer only)
+
+- [x] Data used by hour, names looked up, devices on the home network, and hardware
+
+## Done in 0.25.0 (computer only)
+
+- [x] A workspace for one incident, and written AI reports that compare two periods
+
+## Done in 0.26.0 (computer only)
+
+- [x] Cutting a computer off the internet, a leak check for passwords, a policy editor with one automatic policy, and a list of integrations
+
+## Done in 0.27.0 (computer only)
+
+- [x] Encrypted database and history, a second step at sign-in, and updates that must be signed by GitHub
+
+## Done in 0.28.0 (computer only)
+
+- [x] Screens for the security posture, programs, capabilities, sensors and biometrics
+- [x] A measurement with 90 days of records, and the documents that were missing
+
 ## Before calling it verified
 
 - [x] Run the agent on a Windows 10 laptop. It read processes, services, startup items, connections,
@@ -158,6 +183,17 @@
 - [ ] On the Windows 10 laptop: make the vault, store a file, download it again, copy the folder to a USB drive and open the copy
 - [ ] On the Infinix: make the vault, note how many seconds opening takes, add a photo, look at it, and see it lock when you leave the app
 - [ ] On the Infinix: save a copy of the vault, and open it on the Windows 10 laptop
+- [ ] On the Windows 10 laptop: open the bell, Live Activity, Search and Diagnostics, and compare Diagnostics with what you know
+- [ ] On the Windows 10 laptop: turn on Network Discovery and compare the devices with the list in your router, then connect a new one
+  on the next day and see the notice
+- [ ] On the Windows 10 laptop: turn on DNS Intelligence, open a website and find its name. Compare Hardware Intelligence with Task Manager
+- [ ] On the Windows 10 laptop: open the workspace of an incident, and let the AI write about the last 7 days. Note how long it takes
+- [ ] On the Windows 10 laptop, with the agent started as administrator: cut the laptop off the internet under Emergency. See a website
+  stop loading and the phone still report, then undo it
+- [ ] On the Windows 10 laptop: check an old password under Leak Check
+- [ ] On the Windows 10 laptop: update to 0.27.0, see that everything from before is still there, and that Diagnostics says "encrypted"
+- [ ] On the Windows 10 laptop: turn on the second step under Settings with an authenticator app, sign out, and sign in with a code
+- [ ] On the Windows 10 laptop: open Security Posture and Application Intelligence, and compare them with Windows Security and Task Manager
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -185,8 +221,13 @@ phase 7), so the order is:
     Another, encoded PowerShell commands, was closed in 0.19.0 for those that run when the agent looks.
 11. **The vault.** Built in 0.21.0 for computers, still to be tried on the Windows 10 laptop. The one for the phone was built in 0.22.0,
     still to be tried on the Infinix. Opening it with a fingerprint is not built.
-12. **Design pass:** the screens that are still missing. Screens for a
-   new module are built with that module.
+12. **Finding your way.** Built in 0.23.0: search, notices, live activity and diagnostics. Still to be tried on the Windows 10 laptop.
+13. **The network and the hardware of the computer.** Built in 0.24.0, still to be tried on the Windows 10 laptop.
+14. **Investigation workspace and AI reports.** Built in 0.25.0, still to be tried on the Windows 10 laptop.
+15. **Emergency, leak check and policies.** Built in 0.26.0, still to be tried on the Windows 10 laptop.
+16. **Stronger locks.** Built in 0.27.0: encryption, a second step at sign-in and checked updates. Still to be tried on the Windows 10 laptop.
+17. **The missing screens.** Built in 0.28.0, still to be tried on the Windows 10 laptop.
+18. **The rest of the phone:** a lock for the app with your fingerprint, more sensors and the phone's own traffic.
 
 ## The whole master plan
 
@@ -200,27 +241,27 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 | 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, a lookout for new Wi-Fi devices, following tags and risky Wi-Fi, and an encrypted vault. Missing: the phone's own traffic, biometric lock |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
-| 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: synchronization health on a screen, and change history from while the backend was off |
+| 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: change history from while the backend was off |
 | 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
 | 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Of network (C), only the lookout. Missing: the rest of C, biometric workflows (D), and the gyroscope, light and compass in E |
-| 6. Windows application | Partly | 10 of 12 modules, and the AI analyst in the dashboard. Incident response is limited to firewall changes. |
-| 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Missing: DNS, bandwidth per program, network discovery, and the levels "low risk" and "verified safe" |
-| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Missing: written reports, comparison over longer times |
+| 6. Windows application | Partly | 10 of 12 modules, and the AI analyst in the dashboard. Incident response is limited to firewall changes, which include cutting off the internet. |
+| 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Since 0.24.0 also data used, names looked up and devices at home. Missing: bandwidth per program, and the levels "low risk" and "verified safe" |
+| 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Since 0.25.0 also written reports that compare two periods. Missing: comparison over months |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
-| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports, vault on the computer and on the phone. Missing: the others. |
+| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports, vault on the computer and on the phone, investigation workspace, emergency, leak check for passwords, list of integrations. Missing: a watch over an email address, which needs a paid service |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
 | 13. Colours | Replaced | The owner chose a new look on 2026-12-24. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). |
 | 13. Fonts | Replaced | Outfit, Unbounded and JetBrains Mono |
 | 13. Spacing, motion, responsive | Partly | 4 px spacing, reduced motion and phone layouts work. The app has its own simple screen. |
 | 14. The 34 screens | Partly | See the table below |
-| 15. Flagship experiences | Partly | Command Center, Live Map and Network Radar are built. The device page is basic. Investigation has no workspace. |
-| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals and AI answers. Missing: search, notification center |
-| 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the databases, signed updates, second factor |
-| 18. Testing | Partly | Unit, integration, browser, offline, synchronization. Missing: performance and long runs, and most checks on your own devices |
-| 19. Workflow, phases 1 to 5 | Partly | Working, except the design of all 34 screens (phase 3) |
+| 15. Flagship experiences | Partly | Command Center, Live Map and Network Radar are built. The device page has the hardware, and an incident has a workspace. |
+| 16. Shared components | Partly | Buttons, dialogs, states, charts, evidence, approvals, AI answers, search and notices |
+| 17. Security and privacy | Partly | See [SECURITY_MODEL.md](SECURITY_MODEL.md). Missing: encryption of the phone's history by the app itself |
+| 18. Testing | Partly | Unit, integration, browser, offline, synchronization, and speed with 90 days of records. Missing: runs of several days, and most checks on your own devices |
+| 19. Workflow, phases 1 to 5 | Done | |
 | 19. Phase 6 | Partly | Both built. Android has not run on a real phone. |
 | 19. Phases 7 to 9 | Partly | Threat detection is built. The rest is in the order above. |
 | 20. Documents | Partly | See the table below |
@@ -238,39 +279,39 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | Screen | State | Today |
 |---|---|---|
 | 1. Main Command Center | Done | Everything the plan lists |
-| 2. Security Posture | Partly | "Needs attention" on the Command Center and the Live Map |
-| 3. Live Activity Feed | Partly | "Recent activity" on the Live Map |
-| 4. Global Search | Not started | |
+| 2. Security Posture | Built | Every protection in words, without a score, on purpose |
+| 3. Live Activity Feed | Done | The last 24 hours, new records as they arrive |
+| 4. Global Search | Done | Everything stored on the computer. The apps of a phone stay on the phone |
 | 5. Device Manager | Done | |
-| 6. Device Detail | Partly | Readings and capabilities |
-| 7. Hardware Intelligence | Not started | |
-| 8. Capability Center | Partly | Per device, on its page |
-| 9. Application Intelligence | Partly | Software list for Windows. The app list of a phone is on the phone. |
+| 6. Device Detail | Done | Readings, capabilities and hardware |
+| 7. Hardware Intelligence | Built | Tested on Linux and with sample answers of Windows |
+| 8. Capability Center | Built | What can be allowed, what is limited, what is impossible |
+| 9. Application Intelligence | Built | For computers. The app list of a phone stays on the phone |
 | 10. Network Radar | Done | Map and table of live connections, for computers |
-| 11. Traffic Inspector | Not started | |
-| 12. DNS Intelligence | Not started | |
-| 13. Network Discovery | Partly | On the phone, for its owner's Wi-Fi. Not in the dashboard |
+| 11. Traffic Inspector | Built | By device and hour, not by program |
+| 12. DNS Intelligence | Built | Without lookups that browsers encrypt themselves |
+| 13. Network Discovery | Built | From the computer. The phone has its own |
 | 14. Threat Center | Done | |
-| 15. Threat Investigation | Partly | Incidents with evidence and notes |
+| 15. Threat Investigation | Done | Incidents with evidence, notes and a workspace |
 | 16. Firewall Control | Done | |
 | 17. Privacy Guard | Done | For computers. Android does not tell which other app uses the camera. Permissions are changed in Windows |
 | 18. Ransomware and File Integrity | Done | Folders are chosen on the computer, not here |
-| 19. Biometric Security Center | Not started | |
-| 20. Sensor Fusion Studio | Partly | Sensor list, and which sensors answered on the phone |
+| 19. Biometric Security Center | Partly | What the devices report. A lock for the phone app is missing |
+| 20. Sensor Fusion Studio | Partly | What each sensor tells and how the signs add up. Turning, light and compass are not used yet |
 | 21. Owner Presence Intelligence | Partly | The state, its confidence and every sign, as last reported. No history |
 | 22. Anti-Theft Command | Partly | State of the guard, the last run and what to review. It is controlled on the phone only |
-| 23. Security Policy Editor | Partly | Two policies to switch on or off |
-| 24. AI Security Analyst | Partly | Questions, events and incidents. Missing: reports |
-| 25. AI Investigation Workspace | Not started | |
-| 26. Automation Center | Partly | Policies and approvals |
+| 23. Security Policy Editor | Built | Five fixed policies to switch on or off. Writing your own is not possible, on purpose |
+| 24. AI Security Analyst | Done | Questions, events, incidents and reports |
+| 25. AI Investigation Workspace | Built | Evidence, what happened around it, notes and the AI |
+| 26. Automation Center | Done | Approvals, blocks in place and what was done |
 | 27. Approval Center | Done | Part of the Automation Center |
 | 28. Digital Forensics Timeline | Done | Up to 90 days. A phone sends findings, but no list of changes |
 | 29. Security Reports | Done | On the screen, as a file, on paper, and from the computer itself |
 | 30. Audit Logs | Done | |
-| 31. Integrations Hub | Partly | Threat databases, inside the Threat Center |
+| 31. Integrations Hub | Built | Every outside service, its state and what it gets |
 | 32. Device Enrollment | Done | A dialog |
-| 33. System Settings | Partly | Account, sessions and system facts |
-| 34. System Diagnostics | Not started | |
+| 33. System Settings | Built | Account, second step, sessions and system facts |
+| 34. System Diagnostics | Done | The server and each device |
 
 A screen that is not started has at most a page that says so. None shows made-up data.
 
@@ -278,13 +319,13 @@ A screen that is not started has at most a page that says so. None shows made-up
 
 | Document in the plan | State | Today |
 |---|---|---|
-| PROJECT_STATUS.md | Not started | This page holds the same facts |
+| PROJECT_STATUS.md | Done | [PROJECT_STATUS.md](PROJECT_STATUS.md) |
 | FEATURE_COMPATIBILITY.md | Partly | [FEATURE_MATRIX.md](FEATURE_MATRIX.md) and [COMPATIBILITY.md](COMPATIBILITY.md) |
-| ENGINEERING_DECISIONS.md | Partly | "Decisions" in [PROJECT_ARCHITECTURE.md](PROJECT_ARCHITECTURE.md). Missing: rejected approaches. |
+| ENGINEERING_DECISIONS.md | Done | [ENGINEERING_DECISIONS.md](ENGINEERING_DECISIONS.md), with what was rejected |
 | README.md, INSTALLATION.md, API_DOCUMENTATION.md, CHANGELOG.md | Done | |
-| SECURITY.md | Partly | [SECURITY_MODEL.md](SECURITY_MODEL.md) and [THREAT_MODEL.md](THREAT_MODEL.md). Missing: how to report a flaw. |
+| SECURITY.md | Done | [SECURITY.md](../SECURITY.md), [SECURITY_MODEL.md](SECURITY_MODEL.md) and [THREAT_MODEL.md](THREAT_MODEL.md) |
 | TESTING.md | Done | [TESTING_GUIDE.md](TESTING_GUIDE.md) |
-| CONTRIBUTING.md | Not started | |
+| CONTRIBUTING.md | Done | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
 ## Technical debt
 
@@ -298,4 +339,3 @@ A screen that is not started has at most a page that says so. None shows made-up
 - PostgreSQL untested
 - Files in both vaults cannot be renamed or sorted into folders
 - The vault on the phone shows pictures only. Other files must be taken out to be read
-- No second factor for sign-in

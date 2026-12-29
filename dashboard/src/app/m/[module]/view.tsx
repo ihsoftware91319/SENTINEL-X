@@ -15,6 +15,8 @@ import { Forensics } from "@/components/forensics";
 import { PrivacyGuard } from "@/components/privacy-guard";
 import { Reports } from "@/components/reports";
 import { SecureVault } from "@/components/vault";
+import { ProgramIntelligence } from "@/components/programs";
+import { Biometrics, SignalStudio } from "@/components/signals";
 import { SensorTable } from "@/components/sensor-table";
 import { sensors } from "@/lib/facts";
 import { useCatalog, useDevices } from "@/lib/hooks";
@@ -69,6 +71,9 @@ function PlainModule({ id }: { id: string }) {
       {id === "privacy" && devices.data && <div className="mb-5"><PrivacyGuard devices={active} /></div>}
       {id === "automation" && devices.data && <div className="mb-5"><AutomationCenter devices={active} /></div>}
       {(id === "presence" || id === "antitheft") && devices.data && <div className="mb-5"><PhoneGuard devices={active} view={id} /></div>}
+      {id === "apps" && devices.data && <div className="mb-5"><ProgramIntelligence devices={active} /></div>}
+      {id === "sensors" && devices.data && <div className="mb-5"><SignalStudio devices={active} /></div>}
+      {id === "biometric" && devices.data && <div className="mb-5"><Biometrics devices={active} /></div>}
       {id === "reports" && devices.data && <div className="mb-5"><Reports devices={active} /></div>}
       {id === "vault" && <div className="mb-5"><SecureVault /></div>}
       {id === "analyst" && <div className="mb-5"><AnalystModule /></div>}

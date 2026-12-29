@@ -19,6 +19,19 @@ update() {
     # The code is merged before it is installed, and a closed window or a lost connection can come between.
     echo "You have the newest version, but its installation was not finished. Finishing it now."
   fi
+  if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ] && [ "${1:-}" != --unsigned ]; then
+    source scripts/signature.sh
+    signed_by_github FETCH_HEAD && signed=0 || signed=$?
+    if [ "$signed" = 1 ]; then
+      echo "STOPPED: the new version was not signed by GitHub, so it may not come from the project. Nothing was changed." >&2
+      return 1
+    elif [ "$signed" != 0 ]; then
+      echo "STOPPED: it could not be checked who made the new version. Nothing was changed. Try again later." >&2
+      echo "To install it without this check, open Git Bash in this folder and run: bash scripts/update.sh --unsigned" >&2
+      return 1
+    fi
+    echo "The new version is signed by GitHub."
+  fi
   git merge --quiet --ff-only FETCH_HEAD || { echo "STOPPED: the new version does not fit this folder. Nothing was changed." >&2; return 1; }
   bash scripts/setup.sh
 }

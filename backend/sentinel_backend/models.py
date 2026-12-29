@@ -60,6 +60,7 @@ class ActionKind(StrEnum):
     BLOCK_PORT = "block_port"
     BLOCK_PROGRAM = "block_program"
     FIREWALL_ON = "firewall_on"
+    CUT_INTERNET = "cut_internet"
     UNBLOCK = "unblock"
 
 
@@ -128,6 +129,13 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    # Notices up to this moment are no longer new to them.
+    notices_seen_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    # The second step at sign-in: its secret (encrypted), the time step of the last code, so that
+    # none works twice, and MACs of the spare codes that are left. None while it is off.
+    second_step: Mapped[str | None] = mapped_column(String(200))
+    second_step_used: Mapped[int | None] = mapped_column(BigInteger)
+    spare_codes: Mapped[list[str] | None] = mapped_column(JSON)
 
 
 class UserSession(Base):
@@ -448,6 +456,31 @@ class SecurityPolicy(Base):
     enabled: Mapped[bool]
 
 
+class HomeDevice(Base):
+    """A device that a computer saw on the home network. Kept only while the owner wants it."""
+
+    __tablename__ = "home_devices"
+    __table_args__ = (
+        UniqueConstraint("network", "mac"),
+        CheckConstraint("state IN ('first', 'new', 'known')", name="state"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    network: Mapped[str] = mapped_column(String(200))
+    mac: Mapped[str] = mapped_column(String(17))
+    address: Mapped[str] = mapped_column(String(45))
+    # What the device calls itself, and what the owner calls it.
+    name: Mapped[str | None] = mapped_column(String(200))
+    label: Mapped[str | None] = mapped_column(String(80))
+    router: Mapped[bool]
+    # Phones make up a hardware address for each network.
+    made_up: Mapped[bool]
+    # "first" was there from the start, "known" was named by the owner.
+    state: Mapped[str] = mapped_column(String(8))
+    first_at: Mapped[datetime] = mapped_column(UtcDateTime)
+    last_at: Mapped[datetime] = mapped_column(UtcDateTime)
+
+
 class OnlineAI(Base):
     """The AI on the internet that the owner turned on. No row means nothing is ever sent to it."""
 
@@ -468,7 +501,7 @@ class AnalystAnswer(Base):
     __tablename__ = "analyst_answers"
     __table_args__ = (
         CheckConstraint(_in("state", AnswerState), name="state"),
-        CheckConstraint("subject IN ('question', 'event', 'incident')", name="subject"),
+        CheckConstraint("subject IN ('question', 'event', 'incident', 'report')", name="subject"),
     )
 
     id: Mapped[int] = mapped_column(
@@ -477,6 +510,7 @@ class AnalystAnswer(Base):
     asked_at: Mapped[datetime] = mapped_column(UtcDateTime)
     asked_by: Mapped[str] = mapped_column(String(64))
     subject: Mapped[str] = mapped_column(String(16))
+    # The event, the incident, or how many days a report covers.
     subject_id: Mapped[int | None]
     # The question, or the title of the event or incident.
     title: Mapped[str] = mapped_column(String(500))
