@@ -86,14 +86,18 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.delay
 
+/** Pages that belong to no landmark. */
+enum class Page { DRILL, VAULT, NAMES }
+
 @Composable
-fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
+fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel(), vault: VaultModel = viewModel()) {
     val ui by model.ui.collectAsStateWithLifecycle()
     val near by around.view.collectAsStateWithLifecycle()
     var at by rememberSaveable { mutableStateOf(Stop.AROUND) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    var drill by rememberSaveable { mutableStateOf(false) }
-    fun go(stop: Stop) { at = stop; drill = false }
+    var page by rememberSaveable { mutableStateOf<Page?>(null) }
+    val kept by vault.view.collectAsStateWithLifecycle()
+    fun go(stop: Stop) { at = stop; page = null }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -107,10 +111,10 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
         }
     }
     val scroll = rememberScrollState()
-    LaunchedEffect(at, drill, near.search == null) { scroll.scrollTo(0) }
+    LaunchedEffect(at, page, near.search == null, kept.door, kept.code == null, kept.picture == null) { scroll.scrollTo(0) }
     // The search uses the radio at full power, so it does not outlive a look away.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { around.stopSearch() }
-    BackHandler(drill || at != Stop.AROUND || near.search != null) { if (drill) drill = false else if (at == Stop.AROUND) around.stopSearch() else at = Stop.AROUND }
+    BackHandler(page != null || at != Stop.AROUND || near.search != null) { if (page == Page.VAULT && kept.picture != null) vault.closePicture() else if (page != null) page = null else if (at == Stop.AROUND) around.stopSearch() else at = Stop.AROUND }
     val open = ui.events.filter { it.open }
     val checked = ui.checked
     val shield = when {
@@ -125,7 +129,7 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Box(Modifier.weight(1f)) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (drill) Spacer(Modifier.statusBarsPadding().height(56.dp))
+                if (page != null) Spacer(Modifier.statusBarsPadding().height(56.dp))
                 else if (at != Stop.AROUND) Island(at, shield, open.size) { at = it }
                 else if (near.search == null) Sea(near.things, near.scanning, chosen) { chosen = it.id }
                 else Spacer(Modifier.statusBarsPadding().height(56.dp))
@@ -133,10 +137,10 @@ fun App(model: MainViewModel = viewModel(), around: AroundModel = viewModel()) {
                     Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(22.dp, 4.dp, 22.dp, 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    if (drill) DrillPage(ui.drill, model::drill, ::go) else when (at) {
+                    if (page == Page.DRILL) DrillPage(ui.drill, model::drill, ::go) else if (page == Page.VAULT) VaultPage(kept, vault) else if (page == Page.NAMES) NamesPage() else when (at) {
                         Stop.AROUND -> Around(near, chosen, open.size, actions, { LookoutPart(ui.lookout, near.net, lookout, ui.events.filter { it.rule == "tag.follows" && !it.open }.mapNotNull(Event::tagAddress).toSet()) }) { at = Stop.SAFETY }
-                        Stop.ISLAND -> Home(ui, model, open, { drill = true }) { at = it }
-                        Stop.SAFETY -> Safety(ui, model, { drill = true }) { tag -> at = Stop.AROUND; around.search(tag) }
+                        Stop.ISLAND -> Home(ui, model, open, kept, { page = it }) { at = it }
+                        Stop.SAFETY -> Safety(ui, model, { page = Page.DRILL }) { tag -> at = Stop.AROUND; around.search(tag) }
                         Stop.GUARD -> GuardTab(ui, model)
                         Stop.APPS -> Apps(ui)
                         Stop.LAPTOP -> Laptop(ui, model)
@@ -187,7 +191,7 @@ private fun Horizon(at: Stop, go: (Stop) -> Unit) {
 // --- Island -------------------------------------------------------------------------------
 
 @Composable
-private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, drill: () -> Unit, go: (Stop) -> Unit) {
+private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, vault: VaultView, turnTo: (Page) -> Unit, go: (Stop) -> Unit) {
     val checked = ui.checked
     Text(status(ui, open), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
     ui.checkError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -204,7 +208,18 @@ private fun Home(ui: UiState, model: MainViewModel, open: List<Event>, drill: ()
             if (!watch.on) "The anti-theft guard is off" else watch.estimate?.holder?.text ?: "The anti-theft guard is on",
             if (watch.on && watch.estimate != null) "${watch.estimate.confidence} of 100, an estimate" else null,
         ) { go(Stop.GUARD) }
-        Line("Attack drill", ui.drill.last?.let { "${it.summary.trimEnd('.')}, ${ago(it.at)}" } ?: "See what this phone would notice, and what not", go = drill)
+        Line("Attack drill", ui.drill.last?.let { "${it.summary.trimEnd('.')}, ${ago(it.at)}" } ?: "See what this phone would notice, and what not") { turnTo(Page.DRILL) }
+        Line(
+            "Secure Vault",
+            when {
+                vault.door == Door.NONE || vault.door == Door.UNKNOWN -> "Encrypted, for photos and documents that nobody else should see"
+                vault.copiedAt == null -> "Locked. There is no copy of it yet"
+                vault.changed -> "Locked. It has changed since the last copy"
+                else -> "Locked"
+            },
+        ) { turnTo(Page.VAULT) }
+        val names by NamesService.now.collectAsStateWithLifecycle()
+        Line("What your apps talk to", if (names.running) "On. ${names.book.asked.values.distinctBy { it.name }.size} names in the last 3 days" else "Off. See and block the names that apps ask for") { turnTo(Page.NAMES) }
         ui.apps?.let { apps ->
             Line("${apps.size} ${if (apps.size == 1) "app" else "apps"} added by you", "${apps.count { it.origin == Origin.OUTSIDE }} not from a known store") { go(Stop.APPS) }
         }
@@ -521,6 +536,7 @@ private fun Enrolled(ui: UiState, enrollment: Enrollment, model: MainViewModel) 
 @Composable
 private fun Phone(ui: UiState, model: MainViewModel) {
     Heading("What this phone supports")
+    LockPart()
     SensorTest(ui, model)
     ui.capabilities.forEach { c ->
         Column {

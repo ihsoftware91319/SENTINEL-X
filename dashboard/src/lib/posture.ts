@@ -70,10 +70,10 @@ export function sources(device: Device): Source[] {
   const status = (key: string) => { const c = device.capabilities.find((x) => x.key === key); return c ? c.status === "AVAILABLE" || c.status === "LIMITED" : null; };
   return [
     { name: "Acceleration", there: has("accelerometer"), tells: "Picked up, put down, carried or dropped", limit: "Not who moved it" },
-    { name: "Turning", there: has("gyroscope"), tells: "How it is turned in the hand", limit: "Not used yet for any conclusion" },
+    { name: "Turning", there: has("gyroscope"), tells: "Whether the guarded phone is turned while it stays level", limit: "Used only while you guard the phone" },
     { name: "Nearness", there: has("proximity"), tells: "Covered, as in a pocket, or lying open", limit: "A hand and a pocket look the same" },
-    { name: "Light", there: has("light"), tells: "Whether it went from a dark place to a bright one", limit: "Not used yet for any conclusion" },
-    { name: "Compass", there: has("magnetic_field"), tells: "Which way it points", limit: "Disturbed by metal. Not used yet for any conclusion" },
+    { name: "Light", there: has("light"), tells: "Whether it went from a dark place to a bright one", limit: "Not used. A lamp that is switched on looks the same as a phone taken from a pocket" },
+    { name: "Compass", there: has("magnetic_field"), tells: "Which way it points", limit: "Disturbed by metal. Used while you guard a phone that cannot measure turning" },
     { name: "Bluetooth device", there: status("bluetooth.companion"), tells: "Whether your headphones or watch are near", limit: "Two people walking together look like one" },
     { name: "SIM card", there: status("telephony.sim"), tells: "Whether the card was changed", limit: "Not a new card of the same operator" },
   ];

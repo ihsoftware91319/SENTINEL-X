@@ -40,3 +40,22 @@ with httpx.Client(base_url=f"http://127.0.0.1:{os.environ['SENTINEL_PORT']}/api/
         assert len(rules) == len(set(rules)), f"something arrived twice: {rules}"
 PY
 }
+
+# Opens the copy of a phone's vault with the program of the laptop, and counts the files in it. The password is the one in the tests.
+open_phone_vault() {
+  "$BIN/python" - "$1" "$work/from-phone" "$2" <<'PY'
+import sys
+from pathlib import Path
+from sentinel_backend import cli
+
+cli.ask_secret = lambda _: "a password for the vault"
+assert cli.open_vault(Path(sys.argv[1]), Path(sys.argv[2]), False) == 0
+files = list(Path(sys.argv[2]).iterdir())
+print("The laptop read:", [(f.name, f.stat().st_size) for f in files])
+assert len(files) == int(sys.argv[3])
+for f in files:
+    if f.name.endswith(".txt"):
+        data = f.read_bytes()
+        assert data == bytes(i % 251 for i in range(len(data))), f.name
+PY
+}

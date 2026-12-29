@@ -120,6 +120,10 @@
 
 - [x] An encrypted vault for files, with its own password, a recovery code and copies that open without the dashboard
 
+## Done in 0.22.0
+
+- [x] An encrypted vault on the phone, which needs no laptop, and whose saved copy the laptop can open
+
 ## Done in 0.23.0 (computer only)
 
 - [x] Search in everything that is recorded, notices, live activity, and diagnostics of SENTINEL X itself
@@ -144,6 +148,10 @@
 
 - [x] Screens for the security posture, programs, capabilities, sensors and biometrics
 - [x] A measurement with 90 days of records, and the documents that were missing
+
+## Done in 0.29.0 (phone only)
+
+- [x] A lock for the app, turning as a sign of theft, and the names, data and blocking of names for each app
 
 ## Before calling it verified
 
@@ -177,6 +185,8 @@
 - [ ] On the Windows 10 laptop: make the icon, restart, and see SENTINEL X open with one click and update from the Start menu
 - [ ] On the Infinix: change the laptop's address in the router, and see the phone report again by itself
 - [ ] On the Windows 10 laptop: make the vault, store a file, download it again, copy the folder to a USB drive and open the copy
+- [ ] On the Infinix: make the vault, note how many seconds opening takes, add a photo, look at it, and see it lock when you leave the app
+- [ ] On the Infinix: save a copy of the vault, and open it on the Windows 10 laptop
 - [ ] On the Windows 10 laptop: open the bell, Live Activity, Search and Diagnostics, and compare Diagnostics with what you know
 - [ ] On the Windows 10 laptop: turn on Network Discovery and compare the devices with the list in your router, then connect a new one
   on the next day and see the notice
@@ -188,6 +198,11 @@
 - [ ] On the Windows 10 laptop: update to 0.27.0, see that everything from before is still there, and that Diagnostics says "encrypted"
 - [ ] On the Windows 10 laptop: turn on the second step under Settings with an authenticator app, sign out, and sign in with a code
 - [ ] On the Windows 10 laptop: open Security Posture and Application Intelligence, and compare them with Windows Security and Task Manager
+- [ ] On the Infinix: turn on the lock under Phone, leave the app for two minutes, and open it with your fingerprint
+- [ ] On the Infinix: guard the phone, lift it level from the table, turn around with it, and see the warning
+- [ ] On the Infinix: turn on "What your apps talk to" for a day. See names under the right apps, block one, and note the battery used
+  and whether the internet stays as fast as before
+- [ ] On the Infinix: give "usage access" and compare the amounts with Android's own list of data usage
 - [x] See CI pass, including the Windows job
 
 ## Next, in order
@@ -213,14 +228,15 @@ phase 7), so the order is:
     still to be tried on the Infinix.
     One gap it showed, programs that start with Windows from an ordinary folder, was closed in 0.18.0 for programs without a signature.
     Another, encoded PowerShell commands, was closed in 0.19.0 for those that run when the agent looks.
-11. **The vault.** Built in 0.21.0 for computers, still to be tried on the Windows 10 laptop. One for the phone is not started.
+11. **The vault.** Built in 0.21.0 for computers, still to be tried on the Windows 10 laptop. The one for the phone was built in 0.22.0,
+    still to be tried on the Infinix. Opening it with a fingerprint is not built.
 12. **Finding your way.** Built in 0.23.0: search, notices, live activity and diagnostics. Still to be tried on the Windows 10 laptop.
 13. **The network and the hardware of the computer.** Built in 0.24.0, still to be tried on the Windows 10 laptop.
 14. **Investigation workspace and AI reports.** Built in 0.25.0, still to be tried on the Windows 10 laptop.
 15. **Emergency, leak check and policies.** Built in 0.26.0, still to be tried on the Windows 10 laptop.
 16. **Stronger locks.** Built in 0.27.0: encryption, a second step at sign-in and checked updates. Still to be tried on the Windows 10 laptop.
 17. **The missing screens.** Built in 0.28.0, still to be tried on the Windows 10 laptop.
-18. **The rest of the phone:** a lock for the app with your fingerprint, more sensors and the phone's own traffic.
+18. **The rest of the phone.** Built in 0.29.0: a lock for the app, turning as a sign of theft, and what the apps talk to. Still to be tried on the Infinix.
 
 ## The whole master plan
 
@@ -231,19 +247,19 @@ was tried on your own devices. **Partly** and **not started** mean what they say
 |---|---|---|
 | 1. Core vision | Partly | The twelve goals are covered by the sections below |
 | 2. Independent nodes: Windows | Partly | Own checks, history, incidents, alerts, queue, automatic start, file integrity, camera and microphone use. Missing: checks before you sign in |
-| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, and a lookout for new Wi-Fi devices, following tags and risky Wi-Fi. Missing: the phone's own traffic, biometric lock |
+| 2. Independent nodes: Android | Partly | Own checks of apps, permissions and settings, history, alerts, offline queue. Also a guard with an alarm, owner presence, a lookout for new Wi-Fi devices, following tags and risky Wi-Fi, an encrypted vault, a lock for the app, and the names that apps ask for |
 | 2. Independent nodes: wearable, future devices | Not started | The contract any new agent must meet is written down |
 | 2. Central dashboard is optional | Done | Laptop and phone check, record and alert without it |
 | 2. Synchronization | Partly | Queue, retries, no duplicates, signed verdicts, device identity. Missing: change history from while the backend was off |
-| 3. Device identity | Partly | Name, model, system, memory, disk, battery, own key. Missing: processor name, network interfaces, last completed scan |
+| 3. Device identity | Partly | Name, model, system, processor, memory, disks, network adapters, battery, own key. Missing: last completed scan |
 | 4. Capability states | Done | All eight states, measured by each agent |
-| 5. Android application | Partly | Modules A, B and F, and part of E, with Room and WorkManager. Of network (C), only the lookout. Missing: the rest of C, biometric workflows (D), and the gyroscope, light and compass in E |
+| 5. Android application | Partly | Modules A to F, with Room and WorkManager. Of network (C), the lookout, names, data used and blocking names, not single connections. The light sensor is left out on purpose |
 | 6. Windows application | Partly | 10 of 12 modules, and the AI analyst in the dashboard. Incident response is limited to firewall changes, which include cutting off the internet. |
 | 7. Network intelligence | Partly | Live connections, connection history (3 days), addresses, three threat databases. Since 0.24.0 also data used, names looked up and devices at home. Missing: bandwidth per program, and the levels "low risk" and "verified safe" |
 | 8. AI security intelligence | Partly | Explains, summarises and answers with evidence, on Ollama or online. Since 0.25.0 also written reports that compare two periods. Missing: comparison over months |
 | 9. Smartwatch | Partly | No public interface was found. A paired Bluetooth device can be followed for being connected. Not tried with the Qube. |
 | 10. Owner presence and anti-theft | Partly | The five states with a confidence, a guard with an alarm, SIM changes. Missing: remote actions, a protective lock, handling patterns while the phone is unlocked |
-| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports, vault on the computer, investigation workspace, emergency, leak check for passwords, list of integrations. Missing: a watch over an email address, which needs a paid service |
+| 11. Additional modules | Partly | Device enrollment, audit log, policies, investigation basics, ransomware warning, file integrity, privacy guard, forensics timeline, reports, vault on the computer and on the phone, investigation workspace, emergency, leak check for passwords, list of integrations. Missing: a watch over an email address, which needs a paid service |
 | 12. Technology | Partly | As planned, except no Framer Motion yet. PostgreSQL is prepared but untested. |
 | 12. Folder layout | Partly | One repository with `packages/security-core`. Other folders keep their names until there is a reason to move them. |
 | 13. Colours | Replaced | The owner chose a new look on 2026-12-24. See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). |
@@ -289,8 +305,8 @@ Contrast must be checked when they are applied, because text needs enough of it 
 | 16. Firewall Control | Done | |
 | 17. Privacy Guard | Done | For computers. Android does not tell which other app uses the camera. Permissions are changed in Windows |
 | 18. Ransomware and File Integrity | Done | Folders are chosen on the computer, not here |
-| 19. Biometric Security Center | Partly | What the devices report. A lock for the phone app is missing |
-| 20. Sensor Fusion Studio | Partly | What each sensor tells and how the signs add up. Turning, light and compass are not used yet |
+| 19. Biometric Security Center | Partly | What the devices report, and a lock for the phone app. Failed unlocks are not counted |
+| 20. Sensor Fusion Studio | Built | What each sensor tells and how the signs add up. Light is not used, on purpose |
 | 21. Owner Presence Intelligence | Partly | The state, its confidence and every sign, as last reported. No history |
 | 22. Anti-Theft Command | Partly | State of the guard, the last run and what to review. It is controlled on the phone only |
 | 23. Security Policy Editor | Built | Five fixed policies to switch on or off. Writing your own is not possible, on purpose |
@@ -330,4 +346,6 @@ A screen that is not started has at most a page that says so. None shows made-up
 - An agent that starts by itself has no administrator rights, so sign-ins are then not checked
 - Python dependencies are not locked to exact versions
 - PostgreSQL untested
-- Files in the vault cannot be renamed or sorted into folders
+- The names on the phone are read only from questions over UDP. An app that asks over TCP waits in vain, which is rare
+- Files in both vaults cannot be renamed or sorted into folders
+- The vault on the phone shows pictures only. Other files must be taken out to be read

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.29.0 (unreleased)
+
+The rest of the phone app. Install the new app over the old one: everything it knows stays.
+
+- A lock for the app, under Phone, off at first: it asks for your fingerprint or the screen lock when it was closed for a minute. Until
+  then nothing of the app can be seen. Checks and warnings go on.
+- What your apps talk to, on the Island, off at first: the names each app asks for, and a button that blocks one. Android calls this a VPN,
+  but nothing goes to another computer, and the list never leaves the phone. No other VPN can run meanwhile.
+- On the same page, how much data each app used in the last day or 7 days, once you give "usage access" in Android's settings.
+- The guard notices when the phone is carried away level and turned on the way, with the gyroscope or the compass. Carried away level in
+  a straight line, it still notices nothing. The attack drill has an imitation for each.
+
 ## 0.28.0 (unreleased)
 
 The screens that were still missing.
@@ -72,6 +84,20 @@ Finding your way: search, notices, live activity and diagnostics. Update with "U
 - Live Activity, under Threats: what is recorded, as it arrives.
 - Diagnostics, under Devices: whether SENTINEL X itself works, from the database and the audit log to the reports of each device. What
   could not be checked is never called fine.
+
+## 0.22.0 (unreleased)
+
+An encrypted vault in the phone app. Install the new app over the old one: everything it knows stays. Update the computer too, because
+only then can it open a copy of the phone's vault.
+
+- Secure Vault, on the Island: photos and documents of up to 2 GB each, encrypted on the phone with their names. It needs no laptop, sends
+  nothing, and does not tell the laptop that it exists.
+- It has a password of its own and a recovery code that is shown once. Without both, nobody can open it, SENTINEL X included.
+- It locks when you leave its page or the app, when the screen goes dark, and after three minutes without use.
+- Pictures can be looked at inside the vault, in memory only. Everything else can be taken out. Screenshots are blocked while it is open.
+- "Save a copy" writes the whole vault, still encrypted, into one file. The app can bring it back, and says when a copy is missing or old.
+- `sentinel-backend open-vault` also opens that file, so a broken or lost phone does not take the files with it.
+- When you remove the app, Android 10 and later ask whether to keep its data.
 
 ## 0.21.0 (unreleased)
 

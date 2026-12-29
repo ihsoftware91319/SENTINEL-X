@@ -11,6 +11,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- The lookout. It is off until the owner turns it on, and always shows a notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- The names that apps ask for. Android asks the owner first, and it always shows a notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <!-- How much data each app used. The owner turns it on in Android's settings. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -38,9 +42,12 @@
         android:dataExtractionRules="@xml/no_backup"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:largeHeap="true"
+        android:hasFragileUserData="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sentinel"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="false"
+        tools:targetApi="29">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -62,6 +69,19 @@
             android:name=".LookoutService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- Android allows this type to a VPN that the owner said yes to. The check of the build knows only alarms. -->
+        <service
+            tools:ignore="ForegroundServicePermission"
+            android:name=".NamesService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="systemExempted">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <!-- "Always-on" would cut off the internet whenever this app is stopped. -->
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false" />
+        </service>
         <receiver android:name=".StartReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

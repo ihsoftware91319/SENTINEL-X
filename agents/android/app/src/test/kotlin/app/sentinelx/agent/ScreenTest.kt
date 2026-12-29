@@ -1,18 +1,32 @@
 package app.sentinelx.agent
 
 import android.Manifest
+import android.app.Activity
+import android.app.AppOpsManager
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
+import android.content.ClipData
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.database.MatrixCursor
+import android.graphics.Bitmap
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import android.location.LocationManager
+import android.net.Uri
 import android.net.wifi.ScanResult
 import android.net.wifi.WifiManager
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.os.SystemClock
-import android.graphics.Bitmap
+import android.provider.OpenableColumns
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -27,12 +41,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -42,10 +58,13 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.testing.WorkManagerTestInitHelper
 import java.io.File
+import java.time.Duration
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +74,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
@@ -426,7 +446,7 @@ class DrillScreenTest : ScreenTest() {
         compose.onNodeWithText("Open Guard").performScrollTo().performClick()
         waitFor("Anti-theft is off")
         compose.onNodeWithText("Safety").performClick()
-        waitFor("Last drill just now: 5 of 20 imitated attacks noticed, 15 missed.")
+        waitFor("Last drill just now: 5 of 21 imitated attacks noticed, 16 missed.")
     }
 }
 
@@ -443,8 +463,239 @@ class DrillPictureTest : ScreenTest() {
                 Look { Surface { Column(Modifier.verticalScroll(rememberScrollState()).padding(22.dp, 24.dp), Arrangement.spacedBy(16.dp)) { DrillPage(DrillView(last = report), {}) { asked += it } } } }
             }
         }
-        waitFor("14 of 20")
+        waitFor("15 of 21")
         compose.onAllNodesWithText("Missed for now").assertCountEquals(0)
         shot("android-drill-full")
+    }
+}
+
+/** Nothing of the app can be read or pressed before Android has said yes. */
+class LockScreenTest : ScreenTest() {
+    @Test
+    fun opensOnlyAfterAndroidSaidYes() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        app.getSharedPreferences("lock", Context.MODE_PRIVATE).edit().putBoolean("on", true).commit()
+        val screen = ActivityScenario.launch(MainActivity::class.java)
+        fun answer(code: Int) = screen.onActivity { shadowOf(it).run { receiveResult(nextStartedActivityForResult.intent, code, null) } }
+        waitFor("SENTINEL X is locked")
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Island").assertCountEquals(0)
+        screen.onActivity { assertTrue("not in the list of recent apps", it.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) }
+        answer(Activity.RESULT_CANCELED)
+        compose.waitForIdle()
+        compose.onNodeWithText("SENTINEL X is locked").assertIsDisplayed()
+        shot("android-locked")
+        compose.onNodeWithText("Unlock").performClick()
+        compose.waitForIdle()
+        answer(Activity.RESULT_OK)
+        waitFor("Island")
+        compose.onAllNodesWithText("SENTINEL X is locked").assertCountEquals(0)
+
+        screen.onActivity { activity ->
+            val lock = ViewModelProvider(activity)[AppLock::class.java]
+            lock.left(1_000)
+            lock.returned(1_000 + AppLock.GRACE - 1)
+            assertFalse("a moment away", lock.view.value.locked)
+            lock.left(1_000)
+            lock.returned(1_000 + AppLock.GRACE)
+            assertTrue(lock.view.value.locked)
+        }
+    }
+}
+
+class NamesScreenTest : ScreenTest() {
+    @Test
+    fun showsTheNamesAndBlocksOne() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), app.packageName, AppOpsManager.MODE_IGNORED)
+        val now = System.currentTimeMillis()
+        var book = NameBook()
+        repeat(6) { book = book.heard("com.example.torch", "ads.tracker.example", now - 60_000, false) }
+        book = book.heard("com.example.torch", "api.torch.example", now - 120_000, false).heard("com.example.mail", "mail.example", now - 240_000, false)
+        NamesState(app).write(book)
+        install(app, "com.example.torch", "Torch", Manifest.permission.READ_SMS, launcher = true)
+        ActivityScenario.launch(MainActivity::class.java)
+        compose.onNodeWithText("Island").performClick()
+        waitFor("What your apps talk to")
+        compose.onNodeWithText("What your apps talk to").performScrollTo().performClick()
+        waitFor("Android will ask whether")
+        shot("android-names")
+        waitFor("2 names, asked 7 times")
+        compose.onNodeWithText("Torch").performScrollTo().performClick()
+        waitFor("ads.tracker.example")
+        compose.onNodeWithText("Delete this list").performScrollTo()
+        shot("android-names-app")
+        compose.onAllNodesWithText("Block")[0].performScrollTo().performClick()
+        waitFor("Allow again")
+        assertEquals(setOf("ads.tracker.example"), NamesState(app).read().blocked)
+        compose.onNodeWithText("Name to block").performScrollTo().performTextInput("com")
+        compose.onNodeWithText("Block it").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Delete this list").performScrollTo().performClick()
+        waitFor("Nothing noted yet.")
+        assertEquals("what is blocked stays", 1, NamesState(app).read().blocked.size)
+        compose.onNodeWithText("Data used by each app").performScrollTo()
+        waitFor("Open usage access")
+        shot("android-names-data")
+    }
+}
+
+/** Files that another app offers, as the file chooser of Android hands them over. */
+class Files : ContentProvider() {
+    override fun onCreate() = true
+    override fun query(uri: Uri, columns: Array<String>?, what: String?, args: Array<String>?, order: String?) =
+        MatrixCursor(arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE)).apply { addRow(arrayOf<Any?>(uri.lastPathSegment, file(uri).length())) }
+    override fun getType(uri: Uri) = if (uri.path!!.endsWith(".png")) "image/png" else "text/plain"
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.parseMode(mode))
+    override fun insert(uri: Uri, values: ContentValues?) = null
+    override fun delete(uri: Uri, what: String?, args: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, what: String?, args: Array<String>?) = 0
+
+    companion object {
+        lateinit var place: File
+        fun uri(name: String): Uri = Uri.parse("content://files/$name")
+        fun file(uri: Uri) = File(place, uri.lastPathSegment!!)
+    }
+}
+
+/** From making the vault to bringing back its copy, with the real activity. */
+class VaultScreenTest : ScreenTest() {
+    private lateinit var activity: MainActivity
+
+    /** What Android's file chooser would answer. */
+    private fun choose(vararg names: String) {
+        val asked = shadowOf(activity).nextStartedActivityForResult
+        val answer = if (names.size == 1) Intent().setData(Files.uri(names[0]))
+        else Intent().apply { clipData = ClipData.newRawUri("", Files.uri(names[0])).apply { names.drop(1).forEach { addItem(ClipData.Item(Files.uri(it))) } } }
+        activity.runOnUiThread { shadowOf(activity).receiveResult(asked.intent, Activity.RESULT_OK, answer) }
+    }
+
+    private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun type(label: String, text: String) = compose.onNodeWithText(label).performScrollTo().performTextInput(text)
+    private fun gone(text: String) {
+        val deadline = System.nanoTime() + 15_000_000_000
+        while (compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()) check(System.nanoTime() < deadline) { "\"$text\" stayed" }.also { Thread.sleep(25) }
+    }
+    private val secure get() = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+
+    @Test
+    fun keepsWhatNobodyElseShouldSee() {
+        VaultModel.cost = Cost(64, 1, 4)
+        var clock = 0L
+        VaultModel.now = { clock }
+        Robolectric.setupContentProvider(Files::class.java, "files")
+        Files.place = File.createTempFile("files", "").apply { delete(); mkdirs() }
+        File(Files.place, "Passport.png").outputStream().use {
+            Bitmap.createBitmap(3_000, 2_000, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF7C3D2B.toInt()) }.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        File(Files.place, "Rent contract.txt").writeText("PLAINTEXT")
+        val screen = ActivityScenario.launch(MainActivity::class.java)
+        screen.onActivity { activity = it }
+
+        compose.onNodeWithText("Island").performClick()
+        waitFor("Encrypted, for photos and documents")
+        tap("Secure Vault")
+        waitFor("It has a password of its own")
+        shot("android-vault-make")
+        type("Password for the vault", "correct horse battery")
+        type("Repeat it", "correct horse")
+        waitFor("The two are not the same yet")
+        compose.onNodeWithText("Make the vault").assertIsNotEnabled()
+        type("Repeat it", " battery")
+        tap("Make the vault")
+        waitFor("Your recovery code")
+        assertTrue("no screenshot of the code", secure)
+        shot("android-vault-code")
+        val code = compose.onAllNodes(hasText("   ", substring = true)).fetchSemanticsNodes().single().config[SemanticsProperties.Text].joinToString(" ") { it.text }
+        assertEquals(32, code.count { it.isLetterOrDigit() })
+        compose.onNodeWithText("Go to the vault").assertIsNotEnabled()
+        tap("I wrote all eight groups on paper")
+        tap("Go to the vault")
+        waitFor("Nothing in it yet")
+
+        tap("Add files")
+        choose("Passport.png", "Rent contract.txt")
+        waitFor("2 stored, encrypted")
+        waitFor("Rent contract.txt")
+        waitFor("There is no copy yet")
+        shot("android-vault-open")
+        tap("Passport.png")
+        tap("Look at it")
+        waitFor("Decrypted in memory only")
+        shot("android-vault-picture")
+        tap("Close it")
+        waitFor("Lock it now")
+        tap("Rent contract.txt")
+        tap("Take out")
+        choose("out.txt")
+        waitFor("Saved outside the vault")
+        assertEquals("PLAINTEXT", File(Files.place, "out.txt").readText())
+        tap("Save a copy")
+        choose("copy.zip")
+        waitFor("Copy saved, with 2 files")
+
+        // Three minutes without use, then leaving the app.
+        clock += VaultModel.IDLE_MS
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        waitFor("The vault is locked")
+        compose.onAllNodesWithText("Passport.png").assertCountEquals(0)
+        assertFalse(secure)
+        shot("android-vault-locked")
+        type("Vault password", "wrong password")
+        tap("Open")
+        waitFor("That vault password is not correct")
+        type("Vault password", "correct horse battery")
+        tap("Open")
+        waitFor("The vault is open")
+        screen.moveToState(Lifecycle.State.CREATED)
+        screen.moveToState(Lifecycle.State.RESUMED)
+        waitFor("The vault is locked")
+
+        // The password is forgotten, but the paper is there.
+        tap("I forgot the password")
+        type("Recovery code", code)
+        type("New password for the vault", "another good password")
+        type("Repeat it", "another good password")
+        tap("Set the new password")
+        waitFor("Your recovery code")
+        // Left before it was written down. That must not go unnoticed, and there is a way to a new one.
+        screen.moveToState(Lifecycle.State.CREATED)
+        screen.moveToState(Lifecycle.State.RESUMED)
+        waitFor("You left before the recovery code was on paper")
+        type("Vault password", "another good password")
+        tap("Open")
+        waitFor("The vault is open")
+        tap("Change the password")
+        type("Vault password now", "another good password")
+        type("New password for the vault", "a third good password")
+        type("Repeat it", "a third good password")
+        tap("Set the new password")
+        waitFor("Your recovery code")
+        tap("I wrote all eight groups on paper")
+        tap("Go to the vault")
+        gone("You left before")
+        waitFor("Rent contract.txt")
+        tap("Rent contract.txt")
+        tap("Delete")
+        tap("Delete for good")
+        gone("Rent contract.txt")
+        waitFor("The vault has changed since")
+        // Leaving the page locks it too.
+        compose.onNodeWithText("Island").performClick()
+        waitFor("Locked. It has changed since the last copy")
+
+        // Everything is lost, and the copy brings it back with its old password.
+        tap("Secure Vault")
+        tap("I forgot the password")
+        tap("Delete the vault")
+        tap("Delete it for good")
+        waitFor("Do you have a copy?")
+        tap("Bring a copy back")
+        choose("copy.zip")
+        waitFor("The vault is back, with 2 files")
+        type("Vault password", "correct horse battery")
+        tap("Open")
+        waitFor("Rent contract.txt")
+        assertTrue(activity.noBackupFilesDir.walk().filter { it.isFile }.none { "PLAINTEXT" in it.readBytes().toString(Charsets.ISO_8859_1) })
     }
 }

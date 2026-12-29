@@ -14,8 +14,8 @@ android {
         applicationId = "app.sentinelx.agent"
         minSdk = 28 // Android 9: sources disagree on whether the Hot 9 Play shipped with 9 or 10.
         targetSdk = 36
-        versionCode = 2000
-        versionName = "0.20.0"
+        versionCode = 2900
+        versionName = "0.29.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
@@ -48,7 +48,7 @@ android {
             test.setForkEvery(1)
             test.maxParallelForks = 2
             // Passed through for the contract test against a running backend.
-            listOf("SENTINEL_TEST_URL", "SENTINEL_TEST_PIN", "SENTINEL_TEST_CODE", "SCREENSHOT_DIR").forEach { name ->
+            listOf("SENTINEL_TEST_URL", "SENTINEL_TEST_PIN", "SENTINEL_TEST_CODE", "SCREENSHOT_DIR", "SENTINEL_TEST_VAULT").forEach { name ->
                 System.getenv(name)?.let { test.environment(name, it) }
             }
             // Robolectric downloads Android itself; let it use the same proxy settings as Gradle.
@@ -73,6 +73,8 @@ dependencies {
     implementation("androidx.biometric:biometric:1.4.0")
     implementation("androidx.room:room-runtime:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
+    // Argon2id, which Android does not have. Everything else in the vault uses the encryption of Android.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

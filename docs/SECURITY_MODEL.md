@@ -28,6 +28,9 @@
 | Camera, microphone and location | Only Windows' record of their use is read. Program, times and permission go to your backend, never a picture, a sound or a place. |
 | Names looked up and devices at home | Two switches, off at first. The newest names only. Off deletes them. Never on a network that Windows treats as public. Names the owner gives do not reach the audit log. |
 | Vault | Off until you make it. Files and names encrypted on this computer, key only in memory, for one session, 10 minutes after the last use. No name reaches the database, a log or the AI. |
+| Vault on the phone | A separate one, off until you make it, in storage that only the app can read. The key is in memory only while the vault is on the screen. Screenshots are blocked. Nothing about it is reported. |
+| Lock for the phone app | Off at first. Android asks for the fingerprint or the screen lock and answers yes or no. Turning it on or off asks too. It hides the app, it encrypts nothing. |
+| Names that apps ask for | Off at first, and Android asks before it starts. Questions for names are read on the phone, sent on to the server that the network names, and an answer is passed on only if it fits its question. Packets that are not understood are dropped. |
 | Verdicts sent to a computer | Signed, bound to the device, older ones ignored |
 | Automatic start | Off by default, visible, normal rights only |
 | Audit | HMAC chain with a key kept outside the database, written in the same transaction as the action |
@@ -153,12 +156,21 @@
   copy put in its place.
 - **Changing the vault password does not change older copies.** They still open with the old password or code.
 - **Originals and downloads are ordinary files.** SENTINEL X does not delete them, and a deleted file can often be restored.
+- **A guess at the phone's vault costs less than at the laptop's:** 64 MB of memory instead of 256, the value that RFC 9106 names for
+  devices with little memory. A longer password makes up for it.
+- **Anyone who can use the unlocked phone can delete its vault,** or remove the app. Only a saved copy helps against that.
+- **An app that controls the screen or is the keyboard can read along** while the phone's vault is open. The check of the apps points such
+  apps out, but only those that did not come from a store.
 - **Ransomware can destroy the vault like any other file.** Keep a copy on a drive that is not plugged in.
 - **A backup holds `server.key` next to the database,** so whoever has it can read the API keys.
 
 ## Never collected
 
 The list of apps on a phone stays there. Only an app that a rule points out is sent, by name.
+
+With "What your apps talk to" on, the phone stores which app asked for which name, how often and when, for 3 days, and deletes it when you
+say so. That tells a lot about you, so it is in storage only the app can read, is in no backup, and your computer learns only whether
+it is on. The amounts of data are read from Android when you open the page, and not stored.
 
 With anti-theft on, the phone keeps only the latest time of each sign, such as the last unlock, and no history
 of them. The estimate goes to your computer with each report, which keeps the newest one. The phone's

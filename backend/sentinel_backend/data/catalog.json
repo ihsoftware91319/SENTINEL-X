@@ -427,7 +427,7 @@
     "windows": "net.connections",
     "android": "net.vpn"
    },
-   "note": "A map and a table. Computers only, one snapshot a minute. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
+   "note": "A map and a table. Computers only, one snapshot a minute. A phone shows the names its apps ask for in its own app. Read on a Windows 10 laptop and on Windows Server, not yet on Windows 11."
   },
   {
    "id": "bandwidth",
@@ -439,7 +439,7 @@
     "windows": "net.bandwidth",
     "android": "net.usage"
    },
-   "note": "By hour for up to 7 days, not split by program. Not yet seen from a real phone or on the Windows 10 laptop."
+   "note": "By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen from a real phone or on the Windows 10 laptop."
   },
   {
    "id": "dns",
@@ -451,7 +451,7 @@
     "windows": "net.dns",
     "android": "net.vpn"
    },
-   "note": "Off until you turn it on. Apps that use their own encrypted DNS are not visible. Not yet tried on the Windows 10 laptop."
+   "note": "Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it uses Android's VPN switch, so no other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or a real phone."
   },
   {
    "id": "capture",
@@ -600,14 +600,14 @@
   {
    "id": "bio-gate",
    "module": "biometric",
-   "name": "Biometric app gate",
+   "name": "Lock for the phone app",
    "classification": "LIMITED",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
-    "windows": "biometric.hello",
+    "windows": null,
     "android": "biometric.prompt"
    },
-   "note": "The OS returns only success or failure. Templates are never available to apps."
+   "note": "Off until you turn it on. The app then asks for your fingerprint or the screen lock when it was closed for a minute. Android says only yes or no, so whoever knows your PIN gets in too. Not yet tried on a real phone."
   },
   {
    "id": "bio-events",
@@ -643,7 +643,7 @@
     "windows": null,
     "android": "sensors.motion"
    },
-   "note": "While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 and 10, not yet on a real phone."
+   "note": "While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being taken from a knock or a vibration. The gyroscope, or the compass where there is none, notices being turned. The light sensor is not used. Run on emulated Android 9 and 10, not yet on a real phone."
   },
   {
    "id": "around-look",
@@ -931,7 +931,7 @@
     "windows": null,
     "android": "agent.drill"
    },
-   "note": "Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix."
+   "note": "Twenty-one imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix."
   },
   {
    "id": "timeline",
@@ -974,12 +974,12 @@
    "module": "vault",
    "name": "Vault on the phone",
    "classification": "NOW",
-   "state": "PLANNED",
+   "state": "PARTIAL",
    "capability": {
     "windows": null,
-    "android": "identity.key"
+    "android": null
    },
-   "note": "A separate vault in the app, so that the phone needs no computer for it."
+   "note": "A separate vault in the app, which needs no computer. Photos and documents of up to 2 GB each, encrypted with their names. It locks when you leave it. A saved copy opens in the app and on a computer. Run on emulated Android 9 and 10, not yet on a real phone. The app does not report that the vault exists."
   },
   {
    "id": "ai-explain",

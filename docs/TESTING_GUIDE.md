@@ -51,6 +51,15 @@ and a browser test running beside it:
 
 Memory stayed at 165 MB over 3,000 reports, about a day of one computer. Not measured: the Windows 10 laptop, and runs of several days.
 
+## Report for 0.29.0
+
+| Suite | Linux |
+|---|---|
+| Android, simulated 9, 10, 14 and 16 | 250 passed, 1 skipped |
+| Android, emulated 9 and 10 | runs in CI: a name noted under the right app (10 only), a blocked name refused, the network unharmed before and after, and the screens of the release build |
+
+Not tested: any real phone, its gyroscope and compass, a mobile network, "Private DNS", and the battery used in a day.
+
 ## Report for 0.28.0
 
 | Suite | Linux | Windows Server |
@@ -106,6 +115,19 @@ Not tested: a real home network, the Windows 10 laptop, disks that report a prob
 | End to end, with notices, live activity, search and diagnostics | runs in CI | runs in CI |
 
 Not tested: the Windows 10 laptop, and a search in 90 real days.
+
+## Report for 0.22.0
+
+| Suite | Linux |
+|---|---|
+| Android, simulated 9, 10, 14 and 16 | 236 passed, one of them against the real backend |
+| Laptop's `open-vault` with a copy that the app's code wrote | passed, 3 files unchanged |
+| Backend | 471 passed, 3 skipped (Windows only) |
+| Agent | 208 passed, 33 skipped (Windows only) |
+| Android, emulated 9 and 10 | runs in CI: 40 MB in and out, a photo, locking by the dark screen, a copy opened by `open-vault`, and the screens of the release build |
+
+The windows in which Android lets you choose files are imitated. Not tested: any real phone, how long opening takes on an Infinix, a full
+storage, and files from cloud apps. Nobody outside the project has reviewed the encryption.
 
 ## Report for 0.21.0
 

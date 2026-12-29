@@ -396,9 +396,12 @@ test("owner sets up, enrolls this machine, watches it, then revokes it", async (
       expect(Math.hypot(word.x - before.x, word.y - before.y)).toBeLessThan(3);
     }).toPass({ timeout: 30_000 });
     await shot(page, "30-fly-device");
-    word = await place();
-    await page.mouse.click(word.x + word.width / 2, word.y + word.height / 2);
-    await expect(panel.getByRole("heading", { name: "Firewall" })).toBeVisible();
+    // Drawing in software can pause in the middle of the flight, which looks like standing still. Then the first click misses.
+    await expect(async () => {
+      word = await place();
+      await page.mouse.click(word.x + word.width / 2, word.y + word.height / 2);
+      await expect(panel.getByRole("heading", { name: "Firewall" })).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.press("Escape");
     await panel.getByRole("button", { name: /^browser\.exe/ }).click();
     await expect(panel.getByRole("list", { name: "Connected to" }).getByRole("listitem")).toHaveCount(16);

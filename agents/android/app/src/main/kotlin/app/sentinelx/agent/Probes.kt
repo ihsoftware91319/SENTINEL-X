@@ -61,11 +61,18 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         },
         check("apps.inventory") { apps() },
         check("net.vpn") {
-            if (Build.VERSION.SDK_INT >= 29) result(Status.PERMISSION_REQUIRED, "You must approve the local VPN when that module is built.")
-            else result(Status.LIMITED, "A local VPN is possible, but linking traffic to apps needs Android 10.")
+            val live = NamesService.now.value
+            // Only that it runs. Which names were asked for stays on the phone.
+            when {
+                !live.running -> result(Status.PERMISSION_REQUIRED, "Off until you turn it on in the app, under \"What your apps talk to\". Android asks you first.")
+                live.hidden -> result(Status.LIMITED, "On, but Private DNS hides the names from it.", JSONObject().put("on", true))
+                Build.VERSION.SDK_INT < 29 -> result(Status.LIMITED, "Notes which names are asked for. Android 9 does not tell which app asks.", JSONObject().put("on", true))
+                else -> result(Status.AVAILABLE, "Notes which names each app asks for, and refuses those you blocked. The names stay on the phone.", JSONObject().put("on", true))
+            }
         },
         check("net.usage") {
             if (TrafficStats.getTotalRxBytes() == TrafficStats.UNSUPPORTED.toLong()) result(Status.UNAVAILABLE, "This phone does not report traffic totals.")
+            else if (mayReadUsage(context)) result(Status.AVAILABLE, "Phone totals, and on the phone also the totals of each app.")
             else result(Status.LIMITED, "Phone totals are readable. Totals for each app need usage access.")
         },
         check("power.battery") {
@@ -132,14 +139,17 @@ class Probes(private val context: Context, private val keyStorage: String?, priv
         )
     }
 
-    private fun biometric(): Outcome =
-        when (BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> result(Status.AVAILABLE, "A strong biometric is enrolled. Android returns only success or failure.")
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> result(Status.LIMITED, "The sensor works, but no fingerprint or face is enrolled.")
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> result(Status.HARDWARE_REQUIRED, "No strong biometric sensor was found.")
-            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> result(Status.UNAVAILABLE, "The biometric sensor is busy or switched off.")
-            else -> result(Status.NOT_TESTED, "Android could not say whether biometrics work.")
+    private fun biometric(): Outcome {
+        val locked = AppLock.wanted(context)
+        fun answer(status: Status, text: String) = result(status, text + if (locked) " This app asks for your screen lock before it opens." else "", JSONObject().put("app_lock", locked))
+        return when (BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> answer(Status.AVAILABLE, "A strong biometric is enrolled. Android returns only success or failure.")
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> answer(Status.LIMITED, "The sensor works, but no fingerprint or face is enrolled.")
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> answer(Status.HARDWARE_REQUIRED, "No strong biometric sensor was found.")
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> answer(Status.UNAVAILABLE, "The biometric sensor is busy or switched off.")
+            else -> answer(Status.NOT_TESTED, "Android could not say whether biometrics work.")
         }
+    }
 
     private fun motion(): Outcome {
         val sensors = context.getSystemService(SensorManager::class.java)

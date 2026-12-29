@@ -153,12 +153,14 @@ F = [
      "An icon starts, opens, stops and updates SENTINEL X, and it starts when you sign in. Off until you run: "
      "bash scripts/icon.sh. " + SERVER_ONLY),
     ("connections", "network", "Live connections by application", "NOW", "PARTIAL", "net.connections", "net.vpn",
-     "A map and a table. Computers only, one snapshot a minute. " + WIN10),
+     "A map and a table. Computers only, one snapshot a minute. A phone shows the names its apps ask for in its own app. " + WIN10),
     ("bandwidth", "network", "Bandwidth per device", "NOW", "PARTIAL", "net.bandwidth", "net.usage",
-     "By hour for up to 7 days, not split by program. Not yet seen from a real phone or on the Windows 10 laptop."),
+     ("By hour for up to 7 days, not split by program. The phone app also shows the amounts of each app, on the phone only. Not yet seen "
+     "from a real phone or on the Windows 10 laptop.")),
     ("dns", "network", "DNS visibility", "LIMITED", "PARTIAL", "net.dns", "net.vpn",
-     ("Off until you turn it on. Apps that use their own encrypted DNS are not visible. Not yet tried on the "
-     "Windows 10 laptop.")),
+     ("Off until you turn it on. Apps that use their own encrypted DNS are not visible. On the phone it uses Android's VPN switch, so no "
+     "other VPN can run, and it can refuse names that you block. Its list stays on the phone. Not yet tried on the Windows 10 laptop or "
+     "a real phone.")),
     ("capture", "network", "Packet metadata capture", "LIMITED", "PLANNED", "net.capture", None,
      "Needs Npcap. Encrypted payloads stay unreadable."),
     ("discovery", "network", "Unknown devices on your network", "LIMITED", "PARTIAL", None, "around.lookout",
@@ -192,15 +194,16 @@ F = [
      "for one program, never yet on a whole computer.")),
     ("bio-state", "biometric", "What the devices report", "NOW", "PARTIAL", "biometric.hello", "biometric.prompt",
      "Whether a sensor is there and set up. Nothing about whose finger or face it is, because no program is told."),
-    ("bio-gate", "biometric", "Biometric app gate", "LIMITED", "PLANNED", "biometric.hello", "biometric.prompt",
-     "The OS returns only success or failure. Templates are never available to apps."),
+    ("bio-gate", "biometric", "Lock for the phone app", "LIMITED", "PARTIAL", None, "biometric.prompt",
+     ("Off until you turn it on. The app then asks for your fingerprint or the screen lock when it was closed for a minute. Android says only "
+     "yes or no, so whoever knows your PIN gets in too. Not yet tried on a real phone.")),
     ("bio-events", "biometric", "Device unlock events", "LIMITED", "PLANNED", None, "security.config",
      "Failed unlock counts need the device admin role."),
     ("sensor-registry", "sensors", "Sensor registry", "NOW", "PARTIAL", None, "sensors.registry",
      "Vendor, type, rate and power for each sensor the phone lists. A test in the app shows which of them answer. Not yet run on a real phone."),
     ("fusion", "sensors", "Motion fusion", "LIMITED", "PARTIAL", None, "sensors.motion",
      ("While you guard the phone, it combines the accelerometer, the proximity sensor and the charger to tell being "
-     "taken from a knock or a vibration. Gyroscope, light and compass are not used yet. Run on emulated Android 9 "
+     "taken from a knock or a vibration. The gyroscope, or the compass where there is none, notices being turned. The light sensor is not used. Run on emulated Android 9 "
      "and 10, not yet on a real phone.")),
     ("around-look", "sensors", "Look around when the app opens", "LIMITED", "PARTIAL", None, None,
      ("The phone app lists Wi-Fi networks, Bluetooth devices, tracking tags and possible cameras near it, with the reason "
@@ -274,7 +277,7 @@ F = [
      "it removes what it made. It cannot imitate an attack on the network, on your password, or with the camera. Tested "
      "on Windows Server and the laptop.")),
     ("drill-phone", "drill", "Attack drill on the phone", "LIMITED", "PARTIAL", None, "agent.drill",
-     ("Twenty imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular "
+     ("Twenty-one imitations, started in the app. Made-up attacks are added to a copy of what the phone knows, and the regular "
      "rules judge them. It shows how the phone judges and which senses are off, not whether its radio hears a real device or "
      "its sensor feels a real thief. Tested on emulated Android 9 and 10, not yet on the Infinix.")),
     ("timeline", "forensics", "Event timeline", "NOW", "PARTIAL", "system.info", "system.info",
@@ -288,8 +291,10 @@ F = [
      ("Files of up to 2 GB, encrypted with their names (AES-256-GCM). It has a password of its own and a recovery code, and "
      "locks after 10 minutes without use. A copy opens without the dashboard. It cannot keep out malware that runs while it is "
      "open. Tested on Linux and Windows Server, not yet on the laptop.")),
-    ("vault-phone", "vault", "Vault on the phone", "NOW", "PLANNED", None, "identity.key",
-     "A separate vault in the app, so that the phone needs no computer for it."),
+    ("vault-phone", "vault", "Vault on the phone", "NOW", "PARTIAL", None, None,
+     ("A separate vault in the app, which needs no computer. Photos and documents of up to 2 GB each, encrypted with their "
+     "names. It locks when you leave it. A saved copy opens in the app and on a computer. Run on emulated Android 9 and 10, "
+     "not yet on a real phone. The app does not report that the vault exists.")),
     ("ai-explain", "analyst", "Explain recorded evidence", "LIMITED", "PARTIAL", None, None,
      ("Explains an event or incident, and answers questions about your devices. Runs on Ollama on this computer. "
      "Read-only: it can never run commands. Answered on Linux and on a Windows 10 laptop.")),
